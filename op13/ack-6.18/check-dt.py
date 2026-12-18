@@ -173,6 +173,15 @@ def check(tree):
     strings("pmih010x_eusb2_repeater", "compatible", ["qcom,pmih010x-eusb2-repeater"])
     expect("pmih010x_eusb2_repeater", "vdd18-supply", "dodge_l15b")
     expect("pmih010x_eusb2_repeater", "vdd3-supply", "dodge_l5b")
+    strings("gpucc", "compatible", ["qcom,sun-gpucc syscon"])
+    expect("gpucc", "#clock-cells", 1)
+    expect("gpucc", "#reset-cells", 1)
+    expect("gpucc", "#power-domain-cells", 1)
+    expect("gpucc", "reg", 0x3d90000, 0x9800)
+    expect("gpucc", "clocks", "rpmhcc", 0, "gcc", 35, "gcc", 36)
+    strings("gpucc", "clock-names", ["bi_tcxo gpll0_out_main gpll0_out_main_div"])
+    strings("gxclkctl", "compatible", ["qcom,sun-gx_clkctl"])
+    expect("gxclkctl", "power-domains", "gpucc", 0)
 
 
 def main():

@@ -12,3 +12,10 @@ config SM_TCSRCC_SUN
 	help
 	  Support the PCIe, UFS and USB reference clocks described by the
 	  qcom,sun-tcsrcc binding, which supplies no input clock phandles.
+
+config SM_GPUCC_SUN
+	tristate "Qualcomm Sun GPU clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM && QCOM_GDSC
+	help
+	  Support the downstream Sun GPU_CC and GX_CLKCTL clocks, resets and
+	  power domains used by the Adreno GPU and KGSL drivers.

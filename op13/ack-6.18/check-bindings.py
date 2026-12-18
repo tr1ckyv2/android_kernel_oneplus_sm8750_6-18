@@ -59,4 +59,24 @@ def gates(root):
     return text.split("static struct clk_branch ", 1)[1].split(
         "static int tcsr_cc_sun_probe", 1)[0]
 require(gates(lineage) == gates(ack), "Changed TCSR clock or register layout")
-print("Verified 25 RPMh slots, Sun pin and PDC tables, and TCSR clock gates")
+gpu_source = Path("drivers/clk/qcom/gpucc-sun.c")
+for name in ("qcom,gpucc-sun.h", "qcom,gxclkctl-sun.h"):
+    rel = bindings / name
+    require((ack / rel).read_bytes() == (lineage / rel).read_bytes(),
+            f"Changed {name} binding")
+original_gpu = (lineage / gpu_source).read_text()
+ported_gpu = (ack / gpu_source).read_text()
+for table in ("gpu_cc_sun_clocks", "gpu_cc_sun_gdscs", "gx_clkctl_gdscs",
+              "gpu_cc_sun_resets"):
+    def rows(text):
+        return text.split(table + "[] = {", 1)[1].split("};", 1)[0]
+    require(rows(original_gpu) == rows(ported_gpu), f"Changed {table} table")
+for token in ("vdd_data", "DEFINE_VDD", "clk_regulators", "qcom_cc_sync_state",
+              "enable_safe_config", "HW_CLK_CTRL_MODE", "cal_l", "DISABLE_TO_OFF",
+              "vdd-level.h"):
+    require(token not in ported_gpu, f"ACK-incompatible token {token} in gpucc-sun.c")
+require('{ .compatible = "qcom,sun-gpucc" }' in ported_gpu,
+        "Missing Sun GPU clock compatible")
+require('{ .compatible = "qcom,sun-gx_clkctl" }' in ported_gpu,
+        "Missing Sun GX clock control compatible")
+print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates and GPU clock tables")

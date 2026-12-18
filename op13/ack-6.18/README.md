@@ -85,6 +85,18 @@ probe or runtime support. Macro-generated matches can be missed.
 Run the inventory independently with
 `python3 op13/ack-6.18/inventory.py /path/to/ack /path/to/dist`.
 
+## GPU clocks
+
+ACK 6.18 has no SM8750 GPU clock controller. The port stages the downstream
+Sun `gpucc-sun` driver with its original register, clock, reset and GDSC
+tables. The stage removes the downstream VDD voting fields that the ACK
+clock framework no longer provides, so CX and MX votes must come from
+elsewhere. The two RCGs use ACK shared ops with hardware clock control, and
+the PLL setup uses the ACK configuration path without the vendor calibration
+field. The driver registers the GPU_CC controller and the GX_CLKCTL power
+domain provider. Clock rates, GDSC power-on and power collapse need device
+testing before a GPU driver is enabled.
+
 ## GENI buses and thermal monitoring
 
 The private copy of sun-qupv3.dtsi uses three-cell GPI requests for the
