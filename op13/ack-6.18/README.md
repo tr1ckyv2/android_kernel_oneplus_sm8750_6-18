@@ -114,11 +114,12 @@ The port stages the downstream `camcc-sun` and `cambistmclkcc-sun` drivers
 with their original clock and reset tables and vendor bindings. The stage
 removes VDD voting and CRM performance hooks, uses shared RCG ops with
 hardware clock control and the ACK runtime PM helpers. CAMCC PLLs use the
-ACK Taycan ELU path. The camera BIST MCLK PLL uses the ACK RIVIAN EVO
-names. The vendor RIVIAN ELU register map has a zero-valued extra control
-register and zero test registers, so sharing the EVO register offsets needs
-device validation. Camera parent clocks, MCLK output and resets need
-testing with the camera drivers before enabling image sensors.
+ACK Taycan ELU path. The camera BIST MCLK PLL uses true RIVIAN ELU
+support added to the staged ACK `clk-alpha-pll` files: the extra
+CONFIG_CTL_U2 register at 0x28 and TEST_CTL/TEST_CTL_U at 0x2c/0x30 match
+the vendor register map and configure sequence. Camera parent clocks, MCLK
+output and resets need testing with the camera drivers before enabling
+image sensors.
 
 ## Video and EVA clocks
 
@@ -126,9 +127,18 @@ The port stages the downstream `videocc-sun` and `evacc-sun` drivers with
 their original clock, reset and GDSC tables and vendor bindings. The stage
 removes VDD voting, uses shared RCG ops with hardware clock control and the
 ACK runtime PM helpers. The sunv1 video divider fixup and the v2 register
-updates stay in the probe. Video GDSCs need device testing. The downstream
-debug clock provider needs the vendor `clk-debug` framework, which ACK 6.18
-does not provide, so `debugcc-sun` is not ported yet.
+updates stay in the probe. Video GDSCs need device testing.
+
+## Debug clocks
+
+The port adds a minimal ACK-compatible `clk-debug` framework and stages the
+downstream Sun `debugcc-sun` driver for `qcom,sun-debugcc`. It registers the
+measurement-only dummy clocks and the per-controller debug muxes, maps their
+regmaps from the DT phandles, and exposes the `clk_measure` debugfs file.
+The adaptation drops downstream VDD, CRM, trace, GDSC dump and runtime PM
+clock-regmap hooks, and keeps a minimal `clk_dummy` implementation. Clock
+measurement and debugfs access need device testing; the debugfs path uses
+direct regmap access while the controller runtime PM state is unchanged.
 
 ## GENI buses and thermal monitoring
 

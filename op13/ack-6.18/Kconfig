@@ -46,6 +46,20 @@ config SM_VIDEOCC_SUN
 	  Support the downstream Sun video clock controller clocks, resets and
 	  power domains.
 
+config QCOM_CLK_DEBUG
+	tristate "Qualcomm clock debug measurement framework (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM
+	help
+	  Minimal downstream-compatible clock debug measurement framework for
+	  the Sun debug clock controller.
+
+config SM_DEBUGCC_SUN
+	tristate "Qualcomm Sun debug clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM && QCOM_CLK_DEBUG
+	help
+	  Support the downstream Sun debug clock controller and its debugfs
+	  clock measurement muxes.
+
 config SM_EVACC_SUN
 	tristate "Qualcomm Sun EVA clock controller (OnePlus 13)"
 	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM

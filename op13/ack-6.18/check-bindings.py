@@ -118,8 +118,8 @@ for source_name, tables, tokens, compatibles in (
      ("cam_bist_mclk_cc_sun_clocks",),
      ("vdd_data", "DEFINE_VDD", "clk_regulators", "qcom_cc_runtime",
       "qcom_cc_sync_state", "enable_safe_config", "HW_CLK_CTRL_MODE",
-      "DISABLE_TO_OFF", "vdd-level.h", "cal_l", "RIVIAN_ELU",
-      "clk_alpha_pll_rivian_elu", "clk_rivian_elu_pll_configure"),
+      "DISABLE_TO_OFF", "vdd-level.h", "cal_l", "RIVIAN_EVO",
+      "clk_alpha_pll_rivian_evo", "clk_rivian_evo_pll_configure"),
      ('{ .compatible = "qcom,sun-cambistmclkcc" }',
       '{ .compatible = "qcom,sun-cambistmclkcc-v2" }')),
 ):
@@ -136,9 +136,23 @@ for source_name, tables, tokens, compatibles in (
     for compatible in compatibles:
         require(compatible in ported_cam,
                 f"Missing compatible {compatible} in {source_name}")
-require("clk_rivian_evo_pll_configure" in
-        (ack / "drivers/clk/qcom/cambistmclkcc-sun.c").read_text(),
-        "Missing RIVIAN EVO configure call")
+cambist_source = (ack / "drivers/clk/qcom/cambistmclkcc-sun.c").read_text()
+require("clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_RIVIAN_ELU]" in cambist_source,
+        "Missing RIVIAN ELU register map")
+require("clk_rivian_elu_pll_configure" in cambist_source,
+        "Missing RIVIAN ELU configure call")
+pll_h = (ack / "drivers/clk/qcom/clk-alpha-pll.h").read_text()
+pll_c = (ack / "drivers/clk/qcom/clk-alpha-pll.c").read_text()
+require("CLK_ALPHA_PLL_TYPE_RIVIAN_ELU" in pll_h and
+        "#define clk_alpha_pll_rivian_elu_ops clk_alpha_pll_rivian_evo_ops" in pll_h,
+        "Missing RIVIAN ELU header support")
+require("clk_rivian_elu_pll_configure" in pll_h and
+        "clk_rivian_elu_pll_configure" in pll_c,
+        "Missing RIVIAN ELU PLL support")
+elu_regs = pll_c.split("[CLK_ALPHA_PLL_TYPE_RIVIAN_ELU] = {", 1)[1].split("},", 1)[0]
+for row in ("[PLL_OFF_CONFIG_CTL] = 0x1c,", "[PLL_OFF_CONFIG_CTL_U2] = 0x28,",
+            "[PLL_OFF_TEST_CTL] = 0x2c,", "[PLL_OFF_TEST_CTL_U] = 0x30,"):
+    require(row in elu_regs, f"Missing RIVIAN ELU register {row}")
 for name in ("qcom,videocc-sun.h", "qcom,evacc-sun.h"):
     rel = bindings / name
     require((ack / rel).read_bytes() == (lineage / rel).read_bytes(),
@@ -172,4 +186,15 @@ for source_name, tables, tokens, compatibles in (
     for compatible in compatibles:
         require(compatible in ported_ve,
                 f"Missing compatible {compatible} in {source_name}")
-print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates, GPU, display, camera, video and EVA clock tables")
+debug_source = Path("drivers/clk/qcom/debugcc-sun.c")
+require('{ .compatible = "qcom,sun-debugcc" }' in (ack / debug_source).read_text(),
+        "Missing Sun debug clock compatible")
+for token in ("clk_debug_mux_ops", "devm_clk_register_debug_mux",
+              "clk_debug_measure_register", "map_debug_bases"):
+    require(token in (ack / "drivers/clk/qcom/clk-debug.c").read_text(),
+            f"Missing clk-debug symbol {token}")
+for token in ("vdd_data", "clk_regulators", "linux/clk/qcom.h",
+              "gdsc-debug.h", "trace.h"):
+    require(token not in (ack / "drivers/clk/qcom/clk-debug.c").read_text(),
+            f"ACK-incompatible token {token} in clk-debug.c")
+print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates, GPU, display, camera, video, EVA and debug clock tables, and RIVIAN ELU PLL support")

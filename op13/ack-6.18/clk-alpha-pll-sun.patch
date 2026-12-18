@@ -1,0 +1,91 @@
+diff --git a/drivers/clk/qcom/clk-alpha-pll.c b/drivers/clk/qcom/clk-alpha-pll.c
+index a84e8be..31ffb42 100644
+--- a/drivers/clk/qcom/clk-alpha-pll.c
++++ b/drivers/clk/qcom/clk-alpha-pll.c
+@@ -243,6 +243,19 @@ const u8 clk_alpha_pll_regs[][PLL_OFF_MAX_REGS] = {
+ 		[PLL_OFF_TEST_CTL] = 0x28,
+ 		[PLL_OFF_TEST_CTL_U] = 0x2c,
+ 	},
++	[CLK_ALPHA_PLL_TYPE_RIVIAN_ELU] = {
++		[PLL_OFF_OPMODE] = 0x04,
++		[PLL_OFF_STATUS] = 0x0c,
++		[PLL_OFF_L_VAL] = 0x10,
++		[PLL_OFF_USER_CTL] = 0x14,
++		[PLL_OFF_USER_CTL_U] = 0x18,
++		[PLL_OFF_CONFIG_CTL] = 0x1c,
++		[PLL_OFF_CONFIG_CTL_U] = 0x20,
++		[PLL_OFF_CONFIG_CTL_U1] = 0x24,
++		[PLL_OFF_CONFIG_CTL_U2] = 0x28,
++		[PLL_OFF_TEST_CTL] = 0x2c,
++		[PLL_OFF_TEST_CTL_U] = 0x30,
++	},
+ 	[CLK_ALPHA_PLL_TYPE_DEFAULT_EVO] = {
+ 		[PLL_OFF_L_VAL] = 0x04,
+ 		[PLL_OFF_ALPHA_VAL] = 0x08,
+@@ -2726,6 +2739,27 @@ void clk_rivian_evo_pll_configure(struct clk_alpha_pll *pll, struct regmap *regm
+ }
+ EXPORT_SYMBOL_GPL(clk_rivian_evo_pll_configure);
+ 
++void clk_rivian_elu_pll_configure(struct clk_alpha_pll *pll, struct regmap *regmap,
++				  const struct alpha_pll_config *config)
++{
++	clk_alpha_pll_write_config(regmap, PLL_CONFIG_CTL(pll), config->config_ctl_val);
++	clk_alpha_pll_write_config(regmap, PLL_CONFIG_CTL_U(pll), config->config_ctl_hi_val);
++	clk_alpha_pll_write_config(regmap, PLL_CONFIG_CTL_U1(pll), config->config_ctl_hi1_val);
++	clk_alpha_pll_write_config(regmap, PLL_CONFIG_CTL_U2(pll), config->config_ctl_hi2_val);
++	clk_alpha_pll_write_config(regmap, PLL_TEST_CTL(pll), config->test_ctl_val);
++	clk_alpha_pll_write_config(regmap, PLL_TEST_CTL_U(pll), config->test_ctl_hi_val);
++	clk_alpha_pll_write_config(regmap, PLL_L_VAL(pll), config->l);
++	clk_alpha_pll_write_config(regmap, PLL_USER_CTL(pll), config->user_ctl_val);
++	clk_alpha_pll_write_config(regmap, PLL_USER_CTL_U(pll), config->user_ctl_hi_val);
++
++	regmap_write(regmap, PLL_OPMODE(pll), PLL_STANDBY);
++
++	regmap_update_bits(regmap, PLL_MODE(pll),
++			   PLL_RESET_N | PLL_BYPASSNL | PLL_OUTCTRL,
++			   PLL_RESET_N | PLL_BYPASSNL);
++}
++EXPORT_SYMBOL_GPL(clk_rivian_elu_pll_configure);
++
+ static unsigned long clk_rivian_evo_pll_recalc_rate(struct clk_hw *hw,
+ 						    unsigned long parent_rate)
+ {
+@@ -2995,6 +3029,9 @@ void qcom_clk_alpha_pll_configure(struct clk_alpha_pll *pll, struct regmap *regm
+ 	case CLK_ALPHA_PLL_TYPE_RIVIAN_EVO:
+ 		clk_rivian_evo_pll_configure(pll, regmap, pll->config);
+ 		break;
++	case CLK_ALPHA_PLL_TYPE_RIVIAN_ELU:
++		clk_rivian_elu_pll_configure(pll, regmap, pll->config);
++		break;
+ 	case CLK_ALPHA_PLL_TYPE_TRION:
+ 		clk_trion_pll_configure(pll, regmap, pll->config);
+ 		break;
+diff --git a/drivers/clk/qcom/clk-alpha-pll.h b/drivers/clk/qcom/clk-alpha-pll.h
+index 0903a05..b6786ee 100644
+--- a/drivers/clk/qcom/clk-alpha-pll.h
++++ b/drivers/clk/qcom/clk-alpha-pll.h
+@@ -36,6 +36,7 @@ enum {
+ 	CLK_ALPHA_PLL_TYPE_STROMER,
+ 	CLK_ALPHA_PLL_TYPE_STROMER_PLUS,
+ 	CLK_ALPHA_PLL_TYPE_NSS_HUAYRA,
++	CLK_ALPHA_PLL_TYPE_RIVIAN_ELU,
+ 	CLK_ALPHA_PLL_TYPE_MAX,
+ };
+ 
+@@ -207,6 +208,7 @@ extern const struct clk_ops clk_alpha_pll_postdiv_lucid_evo_ops;
+ 
+ extern const struct clk_ops clk_alpha_pll_pongo_elu_ops;
+ extern const struct clk_ops clk_alpha_pll_rivian_evo_ops;
++#define clk_alpha_pll_rivian_elu_ops clk_alpha_pll_rivian_evo_ops
+ #define clk_alpha_pll_postdiv_rivian_evo_ops clk_alpha_pll_postdiv_fabia_ops
+ 
+ extern const struct clk_ops clk_alpha_pll_regera_ops;
+@@ -242,6 +244,8 @@ void clk_pongo_elu_pll_configure(struct clk_alpha_pll *pll, struct regmap *regma
+ 
+ void clk_rivian_evo_pll_configure(struct clk_alpha_pll *pll, struct regmap *regmap,
+ 				  const struct alpha_pll_config *config);
++void clk_rivian_elu_pll_configure(struct clk_alpha_pll *pll, struct regmap *regmap,
++				  const struct alpha_pll_config *config);
+ void clk_stromer_pll_configure(struct clk_alpha_pll *pll, struct regmap *regmap,
+ 			       const struct alpha_pll_config *config);
+ void clk_regera_pll_configure(struct clk_alpha_pll *pll, struct regmap *regmap,

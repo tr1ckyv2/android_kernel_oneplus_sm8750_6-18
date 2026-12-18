@@ -1,3 +1,5 @@
+diff --git a/drivers/clk/qcom/cambistmclkcc-sun.c b/drivers/clk/qcom/cambistmclkcc-sun.c
+index d0a06ab..aa68282 100644
 --- a/drivers/clk/qcom/cambistmclkcc-sun.c
 +++ b/drivers/clk/qcom/cambistmclkcc-sun.c
 @@ -10,6 +10,7 @@
@@ -22,7 +24,7 @@
  
  enum {
  	P_BI_TCXO,
-@@ -46,7 +42,6 @@
+@@ -46,7 +42,6 @@ static const struct pll_vco rivian_elu_vco[] = {
  
  static struct alpha_pll_config cam_bist_mclk_cc_pll0_config = {
  	.l = 0x32,
@@ -30,32 +32,28 @@
  	.alpha = 0x0,
  	.config_ctl_val = 0x12000000,
  	.config_ctl_hi_val = 0x00890263,
-@@ -58,8 +53,7 @@
- 	.offset = 0x0,
+@@ -59,7 +54,6 @@ static struct clk_alpha_pll cam_bist_mclk_cc_pll0 = {
  	.vco_table = rivian_elu_vco,
  	.num_vco = ARRAY_SIZE(rivian_elu_vco),
--	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_RIVIAN_ELU],
+ 	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_RIVIAN_ELU],
 -	.flags = DISABLE_TO_OFF,
-+	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_RIVIAN_EVO],
  	.clkr = {
  		.hw.init = &(const struct clk_init_data) {
  			.name = "cam_bist_mclk_cc_pll0",
-@@ -67,13 +61,7 @@
- 				.fw_name = "bi_tcxo",
- 			},
+@@ -69,12 +63,6 @@ static struct clk_alpha_pll cam_bist_mclk_cc_pll0 = {
  			.num_parents = 1,
--			.ops = &clk_alpha_pll_rivian_elu_ops,
--		},
+ 			.ops = &clk_alpha_pll_rivian_elu_ops,
+ 		},
 -		.vdd_data = {
 -			.vdd_class = &vdd_mx,
 -			.num_rate_max = VDD_NUM,
 -			.rate_max = (unsigned long[VDD_NUM]) {
 -				[VDD_LOW_L1] = 1125000000},
-+			.ops = &clk_alpha_pll_rivian_evo_ops,
- 		},
+-		},
  	},
  };
-@@ -112,20 +100,13 @@
+ 
+@@ -112,20 +100,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk0_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -78,7 +76,7 @@
  	},
  };
  
-@@ -135,20 +116,13 @@
+@@ -135,20 +116,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk1_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -101,7 +99,7 @@
  	},
  };
  
-@@ -158,20 +132,13 @@
+@@ -158,20 +132,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk2_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -124,7 +122,7 @@
  	},
  };
  
-@@ -181,20 +148,13 @@
+@@ -181,20 +148,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk3_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -147,7 +145,7 @@
  	},
  };
  
-@@ -204,20 +164,13 @@
+@@ -204,20 +164,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk4_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -170,7 +168,7 @@
  	},
  };
  
-@@ -227,20 +180,13 @@
+@@ -227,20 +180,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk5_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -193,7 +191,7 @@
  	},
  };
  
-@@ -250,20 +196,13 @@
+@@ -250,20 +196,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk6_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -216,7 +214,7 @@
  	},
  };
  
-@@ -273,20 +212,13 @@
+@@ -273,20 +212,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_mclk7_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_0,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
@@ -239,7 +237,7 @@
  	},
  };
  
-@@ -301,14 +233,13 @@
+@@ -301,14 +233,13 @@ static struct clk_rcg2 cam_bist_mclk_cc_sleep_clk_src = {
  	.hid_width = 5,
  	.parent_map = cam_bist_mclk_cc_parent_map_1,
  	.freq_tbl = ftbl_cam_bist_mclk_cc_sleep_clk_src,
@@ -256,7 +254,7 @@
  	},
  };
  
-@@ -489,8 +420,6 @@
+@@ -489,8 +420,6 @@ static struct qcom_cc_desc cam_bist_mclk_cc_sun_desc = {
  	.config = &cam_bist_mclk_cc_sun_regmap_config,
  	.clks = cam_bist_mclk_cc_sun_clocks,
  	.num_clks = ARRAY_SIZE(cam_bist_mclk_cc_sun_clocks),
@@ -265,7 +263,7 @@
  };
  
  static const struct of_device_id cam_bist_mclk_cc_sun_match_table[] = {
-@@ -520,60 +449,50 @@
+@@ -520,60 +449,50 @@ static int cam_bist_mclk_cc_sun_probe(struct platform_device *pdev)
  	struct regmap *regmap;
  	int ret;
  
@@ -294,8 +292,7 @@
 -		return ret;
 +		goto err_put_rpm;
  
--	clk_rivian_elu_pll_configure(&cam_bist_mclk_cc_pll0, regmap, &cam_bist_mclk_cc_pll0_config);
-+	clk_rivian_evo_pll_configure(&cam_bist_mclk_cc_pll0, regmap, &cam_bist_mclk_cc_pll0_config);
+ 	clk_rivian_elu_pll_configure(&cam_bist_mclk_cc_pll0, regmap, &cam_bist_mclk_cc_pll0_config);
  
 -	/*
 -	 * Keep clocks always enabled:

@@ -232,6 +232,15 @@ def check(tree):
            "gcc", 17)
     strings("evacc", "clock-names",
             ["bi_tcxo bi_tcxo_ao sleep_clk iface"])
+    strings("debugcc", "compatible", ["qcom,sun-debugcc"])
+    strings("debugcc", "clock-names",
+            ["xo_clk_src cambistmclkcc camcc dispcc evacc gcc gpucc gxclkctl tcsrcc videocc"])
+    for prop, label in (("qcom,apsscc", "apsscc"), ("qcom,gcc", "gcc"),
+                        ("qcom,gpucc", "gpucc"), ("qcom,gxclkctl", "gxclkctldebugcc"),
+                        ("qcom,videocc", "videocc"), ("qcom,evacc", "evacc"),
+                        ("qcom,dispcc", "dispcc"), ("qcom,camcc", "camcc"),
+                        ("qcom,cambistmclkcc", "cambistmclkcc"), ("qcom,mccc", "mccc")):
+        expect("debugcc", prop, label)
 
 
 def main():

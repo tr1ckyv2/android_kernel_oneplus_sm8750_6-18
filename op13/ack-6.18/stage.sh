@@ -31,6 +31,9 @@ cp "$lineage/$clk/camcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/cambistmclkcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/videocc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/evacc-sun.c" "$tmp/$clk/"
+cp "$lineage/$clk/debugcc-sun.c" "$tmp/$clk/"
+cp "$here/clk-debug.c" "$tmp/$clk/clk-debug.c"
+cp "$here/clk-debug.h" "$tmp/$clk/clk-debug.h"
 cp "$lineage/$pins/pinctrl-sun.c" "$tmp/$pins/"
 cp "$lineage/$header" "$tmp/$header"
 cp "$lineage/$gpucc_header" "$tmp/$gpucc_header"
@@ -40,13 +43,14 @@ cp "$lineage/$camcc_header" "$tmp/$camcc_header"
 cp "$lineage/$cambist_header" "$tmp/$cambist_header"
 cp "$lineage/$video_header" "$tmp/$video_header"
 cp "$lineage/$eva_header" "$tmp/$eva_header"
-for path in clk-rpmh.c clk-branch.c clk-branch.h; do
+for path in clk-rpmh.c clk-branch.c clk-branch.h clk-alpha-pll.c clk-alpha-pll.h; do
     git -C "$ack" show "HEAD:$clk/$path" > "$tmp/$clk/$path"
 done
 git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-sun.patch" \
     "$here/clk-rpmh-sun.patch" "$here/clk-branch-sun.patch" "$here/gpucc-sun.patch" "$here/dispcc-sun.patch" \
     "$here/camcc-sun.patch" "$here/cambistmclkcc-sun.patch" \
-    "$here/videocc-sun.patch" "$here/evacc-sun.patch"
+    "$here/videocc-sun.patch" "$here/evacc-sun.patch" \
+    "$here/clk-alpha-pll-sun.patch"
 for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile"; do
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
@@ -59,6 +63,8 @@ printf '\nobj-$(CONFIG_SM_CAMCC_SUN) += camcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_CAMBISTMCLKCC_SUN) += cambistmclkcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_VIDEOCC_SUN) += videocc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_EVACC_SUN) += evacc-sun.o\n' >> "$tmp/$clk/Makefile"
+printf '\nobj-$(CONFIG_QCOM_CLK_DEBUG) += clk-debug.o\n' >> "$tmp/$clk/Makefile"
+printf '\nobj-$(CONFIG_SM_DEBUGCC_SUN) += debugcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_PINCTRL_SUN) += pinctrl-sun.o\n' >> "$tmp/$pins/Makefile"
 
 # ACK builds .dtbo from .dtso. Keep Lineage's vendor repo unchanged.

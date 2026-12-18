@@ -8,6 +8,8 @@ SM_CAMCC_SUN drivers/clk/qcom/camcc-sun.o
 SM_CAMBISTMCLKCC_SUN drivers/clk/qcom/cambistmclkcc-sun.o
 SM_VIDEOCC_SUN drivers/clk/qcom/videocc-sun.o
 SM_EVACC_SUN drivers/clk/qcom/evacc-sun.o
+QCOM_CLK_DEBUG drivers/clk/qcom/clk-debug.o
+SM_DEBUGCC_SUN drivers/clk/qcom/debugcc-sun.o
 INTERCONNECT_QCOM_SM8750 drivers/interconnect/qcom/sm8750.o
 INTERCONNECT_QCOM_RPMH drivers/interconnect/qcom/icc-rpmh.o
 INTERCONNECT_QCOM_BCM_VOTER drivers/interconnect/qcom/bcm-voter.o
