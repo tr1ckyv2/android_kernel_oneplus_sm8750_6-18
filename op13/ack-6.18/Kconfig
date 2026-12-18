@@ -38,3 +38,16 @@ config SM_CAMBISTMCLKCC_SUN
 	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM
 	help
 	  Support the downstream Sun camera BIST MCLK generator clock.
+
+config SM_VIDEOCC_SUN
+	tristate "Qualcomm Sun video clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM && QCOM_GDSC
+	help
+	  Support the downstream Sun video clock controller clocks, resets and
+	  power domains.
+
+config SM_EVACC_SUN
+	tristate "Qualcomm Sun EVA clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM
+	help
+	  Support the downstream Sun EVA clock controller clocks and resets.

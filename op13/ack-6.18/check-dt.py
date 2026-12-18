@@ -213,6 +213,25 @@ def check(tree):
     expect("cambistmclkcc", "reg", 0x1760000, 0x6000)
     expect("cambistmclkcc", "clocks", "rpmhcc", 0, "sleep_clk", "gcc", 5)
     strings("cambistmclkcc", "clock-names", ["bi_tcxo sleep_clk iface"])
+    strings("videocc", "compatible",
+            ["qcom,sun-videocc syscon", "qcom,sun-videocc-v2 syscon"])
+    expect("videocc", "#clock-cells", 1)
+    expect("videocc", "#reset-cells", 1)
+    expect("videocc", "#power-domain-cells", 1)
+    expect("videocc", "reg", 0xaaf0000, 0x10000)
+    expect("videocc", "clocks", "rpmhcc", 0, "rpmhcc", 1, "sleep_clk",
+           "gcc", 167)
+    strings("videocc", "clock-names",
+            ["bi_tcxo bi_tcxo_ao sleep_clk iface"])
+    strings("evacc", "compatible",
+            ["qcom,sun-evacc syscon", "qcom,sun-evacc-v2 syscon"])
+    expect("evacc", "#clock-cells", 1)
+    expect("evacc", "#reset-cells", 1)
+    expect("evacc", "reg", 0xabf0000, 0x10000)
+    expect("evacc", "clocks", "rpmhcc", 0, "rpmhcc", 1, "sleep_clk",
+           "gcc", 17)
+    strings("evacc", "clock-names",
+            ["bi_tcxo bi_tcxo_ao sleep_clk iface"])
 
 
 def main():

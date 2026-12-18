@@ -98,7 +98,7 @@ grep -qx CONFIG_DEBUG_INFO_BTF=y "$out/.config" || { echo "BTF unexpectedly disa
 cp "$out/.config" "$DIST_DIR/kernel.config"
 printf 'ack %s\nlineage %s\ndevice-tree %s\n' "$pin" "$(git -C "$src" rev-parse HEAD)" \
     "$(git -C "$vendor" rev-parse HEAD)" > "$DIST_DIR/revisions.txt"
-for key in ARCH_QCOM PINCTRL_MSM PINCTRL_SUN COMMON_CLK_QCOM SM_TCSRCC_SUN SM_GPUCC_SUN SM_DISPCC_SUN SM_CAMCC_SUN SM_CAMBISTMCLKCC_SUN QCOM_CLK_RPMH; do
+for key in ARCH_QCOM PINCTRL_MSM PINCTRL_SUN COMMON_CLK_QCOM SM_TCSRCC_SUN SM_GPUCC_SUN SM_DISPCC_SUN SM_CAMCC_SUN SM_CAMBISTMCLKCC_SUN SM_VIDEOCC_SUN SM_EVACC_SUN QCOM_CLK_RPMH; do
     grep -Eq "^CONFIG_$key=(y|m)$" "$out/.config" || { echo "Missing CONFIG_$key" >&2; exit 1; }
 done
 echo "Requested vendor options missing or changed after olddefconfig:"
@@ -134,7 +134,8 @@ for base in "$DIST_DIR"/*.dtb; do
     for pair in tlmm:qcom,sun-tlmm tcsrcc:qcom,sun-tcsrcc gpucc:qcom,sun-gpucc \
                 gxclkctl:qcom,sun-gx_clkctl dispcc:qcom,sun-dispcc \
                 dispcc_mx:qcom,sun-dispcc_mx camcc:qcom,sun-camcc \
-                cambistmclkcc:qcom,sun-cambistmclkcc; do
+                cambistmclkcc:qcom,sun-cambistmclkcc videocc:qcom,sun-videocc \
+                evacc:qcom,sun-evacc; do
         node="${pair%%:*}"
         path="$(fdtget "$base" /__symbols__ "$node")"
         fdtget "$base" "$path" compatible | grep -wF "${pair#*:}"

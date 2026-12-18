@@ -21,12 +21,16 @@ gxclkctl_header=include/dt-bindings/clock/qcom,gxclkctl-sun.h
 dispcc_header=include/dt-bindings/clock/qcom,dispcc-sun.h
 camcc_header=include/dt-bindings/clock/qcom,camcc-sun.h
 cambist_header=include/dt-bindings/clock/qcom,cambistmclkcc-sun.h
+video_header=include/dt-bindings/clock/qcom,videocc-sun.h
+eva_header=include/dt-bindings/clock/qcom,evacc-sun.h
 mkdir -p "$tmp/$clk" "$tmp/$pins" "$tmp/$dt" "$tmp/$(dirname "$header")"
 cp "$lineage/$clk/tcsrcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/gpucc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/dispcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/camcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/cambistmclkcc-sun.c" "$tmp/$clk/"
+cp "$lineage/$clk/videocc-sun.c" "$tmp/$clk/"
+cp "$lineage/$clk/evacc-sun.c" "$tmp/$clk/"
 cp "$lineage/$pins/pinctrl-sun.c" "$tmp/$pins/"
 cp "$lineage/$header" "$tmp/$header"
 cp "$lineage/$gpucc_header" "$tmp/$gpucc_header"
@@ -34,10 +38,13 @@ cp "$lineage/$gxclkctl_header" "$tmp/$gxclkctl_header"
 cp "$lineage/$dispcc_header" "$tmp/$dispcc_header"
 cp "$lineage/$camcc_header" "$tmp/$camcc_header"
 cp "$lineage/$cambist_header" "$tmp/$cambist_header"
+cp "$lineage/$video_header" "$tmp/$video_header"
+cp "$lineage/$eva_header" "$tmp/$eva_header"
 git -C "$ack" show "HEAD:$clk/clk-rpmh.c" > "$tmp/$clk/clk-rpmh.c"
 git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-sun.patch" \
     "$here/clk-rpmh-sun.patch" "$here/gpucc-sun.patch" "$here/dispcc-sun.patch" \
-    "$here/camcc-sun.patch" "$here/cambistmclkcc-sun.patch"
+    "$here/camcc-sun.patch" "$here/cambistmclkcc-sun.patch" \
+    "$here/videocc-sun.patch" "$here/evacc-sun.patch"
 for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile"; do
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
@@ -48,6 +55,8 @@ printf '\nobj-$(CONFIG_SM_GPUCC_SUN) += gpucc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_DISPCC_SUN) += dispcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_CAMCC_SUN) += camcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_CAMBISTMCLKCC_SUN) += cambistmclkcc-sun.o\n' >> "$tmp/$clk/Makefile"
+printf '\nobj-$(CONFIG_SM_VIDEOCC_SUN) += videocc-sun.o\n' >> "$tmp/$clk/Makefile"
+printf '\nobj-$(CONFIG_SM_EVACC_SUN) += evacc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_PINCTRL_SUN) += pinctrl-sun.o\n' >> "$tmp/$pins/Makefile"
 
 # ACK builds .dtbo from .dtso. Keep Lineage's vendor repo unchanged.

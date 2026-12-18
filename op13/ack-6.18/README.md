@@ -120,6 +120,16 @@ register and zero test registers, so sharing the EVO register offsets needs
 device validation. Camera parent clocks, MCLK output and resets need
 testing with the camera drivers before enabling image sensors.
 
+## Video and EVA clocks
+
+The port stages the downstream `videocc-sun` and `evacc-sun` drivers with
+their original clock, reset and GDSC tables and vendor bindings. The stage
+removes VDD voting, uses shared RCG ops with hardware clock control and the
+ACK runtime PM helpers. The sunv1 video divider fixup and the v2 register
+updates stay in the probe. Video GDSCs need device testing. The downstream
+debug clock provider needs the vendor `clk-debug` framework, which ACK 6.18
+does not provide, so `debugcc-sun` is not ported yet.
+
 ## GENI buses and thermal monitoring
 
 The private copy of sun-qupv3.dtsi uses three-cell GPI requests for the

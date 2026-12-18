@@ -139,4 +139,37 @@ for source_name, tables, tokens, compatibles in (
 require("clk_rivian_evo_pll_configure" in
         (ack / "drivers/clk/qcom/cambistmclkcc-sun.c").read_text(),
         "Missing RIVIAN EVO configure call")
-print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates, GPU, display and camera clock tables")
+for name in ("qcom,videocc-sun.h", "qcom,evacc-sun.h"):
+    rel = bindings / name
+    require((ack / rel).read_bytes() == (lineage / rel).read_bytes(),
+            f"Changed {name} binding")
+for source_name, tables, tokens, compatibles in (
+    ("drivers/clk/qcom/videocc-sun.c",
+     ("video_cc_sun_clocks", "video_cc_sun_resets", "video_cc_sun_gdscs"),
+     ("vdd_data", "DEFINE_VDD", "clk_regulators", "qcom_cc_runtime",
+      "qcom_cc_sync_state", "enable_safe_config", "HW_CLK_CTRL_MODE",
+      "DISABLE_TO_OFF", "vdd-level.h", "cal_l"),
+     ('{ .compatible = "qcom,sun-videocc" }',
+      '{ .compatible = "qcom,sun-videocc-v2" }')),
+    ("drivers/clk/qcom/evacc-sun.c",
+     ("eva_cc_sun_clocks", "eva_cc_sun_resets"),
+     ("vdd_data", "DEFINE_VDD", "clk_regulators", "qcom_cc_runtime",
+      "qcom_cc_sync_state", "enable_safe_config", "HW_CLK_CTRL_MODE",
+      "DISABLE_TO_OFF", "vdd-level.h", "cal_l"),
+     ('{ .compatible = "qcom,sun-evacc" }',
+      '{ .compatible = "qcom,sun-evacc-v2" }')),
+):
+    original_ve = (lineage / source_name).read_text()
+    ported_ve = (ack / source_name).read_text()
+    for table in tables:
+        def ve_rows(text, table=table):
+            return text.split(table + "[] = {", 1)[1].split("};", 1)[0]
+        require(ve_rows(original_ve) == ve_rows(ported_ve),
+                f"Changed {table} table")
+    for token in tokens:
+        require(token not in ported_ve,
+                f"ACK-incompatible token {token} in {source_name}")
+    for compatible in compatibles:
+        require(compatible in ported_ve,
+                f"Missing compatible {compatible} in {source_name}")
+print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates, GPU, display, camera, video and EVA clock tables")
