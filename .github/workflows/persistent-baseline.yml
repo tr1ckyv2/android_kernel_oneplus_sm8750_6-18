@@ -1,7 +1,10 @@
 name: OnePlus 13 kernel - persistent baseline
-run-name: "dodge · ${{ inputs.target || 'ack-probe' }} · ${{ github.ref_name }}"
+run-name: "dodge · ${{ inputs.target || 'ack-image' }} · ${{ github.ref_name }}"
 
 on:
+  push:
+    branches: [port-6.18]
+    paths: [.github/workflows/persistent-baseline.yml]
   workflow_dispatch:
     inputs:
       target:
@@ -9,6 +12,11 @@ on:
         type: choice
         options: [ack-probe, ack-image, baseline-6.6]
         default: ack-probe
+      build_jobs:
+        description: Parallel make jobs (auto uses 8 on 6 vCPUs with sufficient RAM)
+        type: choice
+        options: [auto, '4', '6', '7', '8', '9', '10', '12']
+        default: auto
       clean_build:
         description: Use a fresh output directory for this run
         type: boolean
@@ -23,16 +31,17 @@ concurrency:
 
 jobs:
   baseline:
-    if: github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18'
+    if: (github.event_name == 'workflow_dispatch' || github.event.before == '69d53af305395cacb8591ac077561f7932668895') && github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18'
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 240
     defaults:
       run:
         shell: bash
     env:
-      TARGET: ${{ inputs.target || 'ack-probe' }}
+      TARGET: ${{ inputs.target || 'ack-image' }}
       CLANG_PIN: ${{ inputs.target == 'baseline-6.6' && 'd604c47753dee3241981cc106cd139a2da5eb7aa' || '67062928e797b284f73241cc3b26be382a965c20' }}
       CLANG_RELEASE: ${{ inputs.target == 'baseline-6.6' && 'clang-r510928' || 'clang-r596125' }}
+      BUILD_JOBS: ${{ inputs.build_jobs || 'auto' }}
       CCACHE_MAXSIZE: 15G
       KBUILD_BUILD_USER: op13-ci
       KBUILD_BUILD_HOST: actions-618
@@ -143,10 +152,8 @@ jobs:
           export PATH="$LLVM_DIR:$PATH"
           export KBUILD_BUILD_TIMESTAMP="$(git -C "$src" show -s --format=%cD HEAD)"
           export CCACHE_COMPILERCHECK=content
-          jobs="$(nproc)"
-          mem="$(awk '/MemAvailable:/ { print int($2/2097152) }' /proc/meminfo)"
-          if (( mem < 1 )); then mem=1; fi
-          if (( jobs > mem )); then jobs="$mem"; fi
+          perf="$src/op13/ack-6.18/parallel.py"
+          jobs="$(python3 "$perf")"
           echo "Build jobs: $jobs | Persistent output: $out"
           args=( -C "$src" "O=$out" ARCH=arm64 "LLVM=$LLVM_DIR" "CC=ccache ${LLVM_DIR}clang" KCFLAGS=-D__ANDROID_COMMON_KERNEL__ )
           make "${args[@]}" gki_defconfig
@@ -154,12 +161,12 @@ jobs:
             "$src/arch/arm64/configs/vendor/sun_perf.config" "$src/arch/arm64/configs/vendor/oplus/sun_perf.config")
           make "${args[@]}" olddefconfig
           grep -qx 'CONFIG_ARCH_SUN=y' "$out/.config"
-          make "${args[@]}" -j"$jobs" CONFIG_OPLUS_DEVICE_DTBS=y CONFIG_DODGE_DTB=y dtbs
+          python3 "$perf" DTBs make "${args[@]}" -j"$jobs" CONFIG_OPLUS_DEVICE_DTBS=y CONFIG_DODGE_DTB=y dtbs
           overlays="$out/arch/arm64/boot/dts/vendor/oplus"
           for overlay in "$overlays"/dodge-{23821,23893}-sun-overlay{,-T0}.dtbo; do
             test -s "$overlay" || { echo "::error::Missing $overlay"; exit 1; }
           done
-          make "${args[@]}" -j"$jobs" Image modules
+          python3 "$perf" Kernel make "${args[@]}" -j"$jobs" Image modules
           dist="$RUNNER_TEMP/op13-baseline-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -p "$dist"
           cp "$overlays"/dodge-{23821,23893}-sun-overlay{,-T0}.dtbo "$dist/"
