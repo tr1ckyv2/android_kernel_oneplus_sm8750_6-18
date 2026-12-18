@@ -1,0 +1,167 @@
+--- a/drivers/pinctrl/qcom/pinctrl-sun.c
++++ b/drivers/pinctrl/qcom/pinctrl-sun.c
+@@ -5,7 +5,7 @@
+ 
+ #include <linux/module.h>
+ #include <linux/of.h>
+-#include <linux/of_device.h>
++#include <linux/slab.h>
+ #include <linux/platform_device.h>
+ #include <linux/pinctrl/pinctrl.h>
+ 
+@@ -41,8 +41,6 @@
+ 		.intr_polarity_bit = 1,		\
+ 		.intr_detection_bit = 2,	\
+ 		.intr_detection_width = 2,	\
+-		.wake_reg = REG_BASE + wake_off,	\
+-		.wake_bit = bit,		\
+ 		.funcs = (int[]){			\
+ 			msm_mux_gpio, /* gpio mode */	\
+ 			msm_mux_##f1,			\
+@@ -109,23 +107,6 @@
+ 		.intr_detection_bit = -1,		\
+ 		.intr_detection_width = -1,		\
+ 	}
+-
+-#define QUP_I3C(qup_mode, qup_offset)			\
+-	{						\
+-		.mode = qup_mode,			\
+-		.offset = REG_BASE + qup_offset,			\
+-	}
+-
+-#define QUP_1_I3C_0_MODE_OFFSET	0xF3000
+-#define QUP_1_I3C_1_MODE_OFFSET	0xF4000
+-#define QUP_1_I3C_4_MODE_OFFSET	0xF5000
+-#define QUP_1_I3C_6_MODE_OFFSET	0xF6000
+-#define QUP_2_I3C_0_MODE_OFFSET	0xF7000
+-#define QUP_2_I3C_1_MODE_OFFSET	0xF8000
+-#define QUP_2_I3C_2_MODE_OFFSET	0xF9000
+-#define QUP_2_I3C_3_MODE_OFFSET	0xFA000
+-#define QUP_2_I3C_6_MODE_OFFSET	0xFB000
+-#define QUP_2_I3C_7_MODE_OFFSET	0xFC000
+ 
+ static const struct pinctrl_pin_desc sun_pins[] = {
+ 	PINCTRL_PIN(0, "GPIO_0"),
+@@ -1775,7 +1756,7 @@
+ };
+ 
+ static const struct pinfunction sun_functions[] = {
+-	MSM_PIN_FUNCTION(gpio),
++	MSM_GPIO_PIN_FUNCTION(gpio),
+ 	MSM_PIN_FUNCTION(aoss_cti),
+ 	MSM_PIN_FUNCTION(atest_char0),
+ 	MSM_PIN_FUNCTION(atest_char1),
+@@ -1831,7 +1812,7 @@
+ 	MSM_PIN_FUNCTION(ddr_pxi2),
+ 	MSM_PIN_FUNCTION(ddr_pxi3),
+ 	MSM_PIN_FUNCTION(dp_hot),
+-	MSM_PIN_FUNCTION(egpio),
++	MSM_GPIO_PIN_FUNCTION(egpio),
+ 	MSM_PIN_FUNCTION(gcc_gp1),
+ 	MSM_PIN_FUNCTION(gcc_gp2),
+ 	MSM_PIN_FUNCTION(gcc_gp3),
+@@ -2505,19 +2486,6 @@
+ 	[218] = SDC_QDSD_PINGROUP(sdc2_data, 0x1DB000, 9, 0),
+ };
+ 
+-static struct pinctrl_qup sun_qup_regs[] = {
+-	QUP_I3C(1, QUP_1_I3C_0_MODE_OFFSET),
+-	QUP_I3C(2, QUP_1_I3C_1_MODE_OFFSET),
+-	QUP_I3C(3, QUP_1_I3C_4_MODE_OFFSET),
+-	QUP_I3C(4, QUP_1_I3C_6_MODE_OFFSET),
+-	QUP_I3C(5, QUP_2_I3C_0_MODE_OFFSET),
+-	QUP_I3C(6, QUP_2_I3C_1_MODE_OFFSET),
+-	QUP_I3C(7, QUP_2_I3C_2_MODE_OFFSET),
+-	QUP_I3C(8, QUP_2_I3C_3_MODE_OFFSET),
+-	QUP_I3C(9, QUP_2_I3C_6_MODE_OFFSET),
+-	QUP_I3C(10, QUP_2_I3C_7_MODE_OFFSET),
+-};
+-
+ static const struct msm_gpio_wakeirq_map sun_pdc_map[] = {
+ 	{ 0, 72 }, { 3, 80 }, { 4, 73 }, { 7, 74 }, { 8, 75 }, { 11, 76 },
+ 	{ 12, 87 }, { 15, 98 }, { 18, 110 }, { 19, 79 }, { 23, 82 }, { 24, 83 },
+@@ -2545,50 +2513,62 @@
+ 	.groups = sun_groups,
+ 	.ngroups = ARRAY_SIZE(sun_groups),
+ 	.ngpios = 216,
+-	.qup_regs = sun_qup_regs,
+-	.nqup_regs = ARRAY_SIZE(sun_qup_regs),
+ 	.wakeirq_map = sun_pdc_map,
+ 	.nwakeirq_map = ARRAY_SIZE(sun_pdc_map),
+ 	.egpio_func = 11,
+ };
+ 
+-static const struct msm_pinctrl_soc_data sun_vm_tlmm = {
+-	.pins = sun_pins,
+-	.npins = ARRAY_SIZE(sun_pins),
+-	.functions = sun_functions,
+-	.nfunctions = ARRAY_SIZE(sun_functions),
+-	.groups = sun_groups,
+-	.ngroups = ARRAY_SIZE(sun_groups),
+-	.ngpios = 216,
+-	.egpio_func = 11,
+-};
+-
+ static const struct of_device_id sun_tlmm_of_match[] = {
+-	{ .compatible = "qcom,sun-tlmm", .data = &sun_tlmm},
+-	{ .compatible = "qcom,sun-vm-tlmm", .data = &sun_vm_tlmm },
++	{ .compatible = "qcom,sun-tlmm" },
+ 	{},
+ };
+ 
+ static int sun_tlmm_probe(struct platform_device *pdev)
+ {
+-	const struct msm_pinctrl_soc_data *pinctrl_data;
+ 	struct device *dev = &pdev->dev;
++	struct device_node *np = dev->of_node;
++	struct msm_pinctrl_soc_data *soc;
++	int *reserved;
++	int count, i, ret;
++	u32 pin;
+ 
+-	pinctrl_data = of_device_get_match_data(dev);
+-	if (!pinctrl_data)
+-		return -EINVAL;
++	/* The vendor DT lists individual GPIOs, not (start, length) ranges. */
++	if (!of_property_present(np, "qcom,gpios-reserved"))
++		return msm_pinctrl_probe(pdev, &sun_tlmm);
+ 
+-	return msm_pinctrl_probe(pdev, pinctrl_data);
++	count = of_property_count_u32_elems(np, "qcom,gpios-reserved");
++	if (count <= 0 || count > sun_tlmm.ngpios)
++		return dev_err_probe(dev, -EINVAL, "Invalid reserved GPIO count\n");
++
++	soc = devm_kmemdup(dev, &sun_tlmm, sizeof(*soc), GFP_KERNEL);
++	if (!soc)
++		return -ENOMEM;
++
++	reserved = devm_kcalloc(dev, count + 1, sizeof(*reserved), GFP_KERNEL);
++	if (!reserved)
++		return -ENOMEM;
++
++	for (i = 0; i < count; i++) {
++		ret = of_property_read_u32_index(np, "qcom,gpios-reserved", i, &pin);
++		if (ret)
++			return ret;
++		if (pin >= soc->ngpios)
++			return dev_err_probe(dev, -EINVAL, "Invalid reserved GPIO %u\n", pin);
++		reserved[i] = pin;
++	}
++	reserved[count] = -1;
++	soc->reserved_gpios = reserved;
++
++	return msm_pinctrl_probe(pdev, soc);
+ }
+ 
+ static struct platform_driver sun_tlmm_driver = {
+ 	.driver = {
+ 		.name = "sun-pinctrl",
+ 		.of_match_table = sun_tlmm_of_match,
+-		.pm = &noirq_msm_pinctrl_dev_pm_ops,
++		.pm = &msm_pinctrl_dev_pm_ops,
+ 	},
+ 	.probe = sun_tlmm_probe,
+-	.remove_new = msm_pinctrl_remove,
+ };
+ 
+ static int __init sun_tlmm_init(void)

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config PINCTRL_SUN
+	tristate "Qualcomm Sun TLMM (OnePlus 13 vendor device tree)"
+	depends on ARCH_QCOM && ARM64 && PINCTRL_MSM
+	help
+	  Support the downstream Sun TLMM register window and mux tables.
+	  Select this only for devices using the qcom,sun-tlmm binding.
+
+config SM_TCSRCC_SUN
+	tristate "Qualcomm Sun TCSR clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM
+	help
+	  Support the PCIe, UFS and USB reference clocks described by the
+	  qcom,sun-tcsrcc binding, which supplies no input clock phandles.

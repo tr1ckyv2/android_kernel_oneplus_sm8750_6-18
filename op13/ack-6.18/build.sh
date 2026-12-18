@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Run from a trusted checkout. Nothing here installs or flashes a boot image.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+src="$(cd "$here/../.." && pwd)"
+vendor="$(realpath -e "$src/arch/arm64/boot/dts/vendor")"
+cache="${OP13_CACHE:-$HOME/.cache/op13-618}"
+: "${LLVM_DIR:?Set LLVM_DIR to the Android Clang bin directory}"
+: "${DIST_DIR:?Set DIST_DIR to an empty output directory}"
+export PATH="$LLVM_DIR:$PATH"
+export CCACHE_DIR="${CCACHE_DIR:-$cache/ccache}" CCACHE_COMPILERCHECK=content
+export KBUILD_BUILD_USER=op13-ci KBUILD_BUILD_HOST=actions-618
+export KBUILD_BUILD_TIMESTAMP="$(git -C "$src" show -s --format=%cD HEAD)"
+tag=android17-6.18-2026-12_r1
+pin=17b650a4e41bcd55cf8ae2502bf4cb410fd0452c
+ack="$cache/sources/$pin"
+mkdir -p "$cache"/{sources,out,ccache} "$DIST_DIR"
+exec 9>"$cache/ack-6.18.lock"
+flock -n 9 || { echo "ACK build already using $cache" >&2; exit 1; }
+if [[ ! -d "$ack/.git" ]]; then
+    temp="$(mktemp -d "$cache/sources/.download.XXXXXXXX")"
+    trap 'rm -rf -- "$temp"' EXIT
+    git -C "$temp" init -q
+    git -C "$temp" remote add origin https://android.googlesource.com/kernel/common
+    git -C "$temp" -c http.version=HTTP/1.1 fetch --depth=1 --no-tags origin "refs/tags/$tag"
+    test "$(git -C "$temp" rev-parse 'FETCH_HEAD^{commit}')" = "$pin"
+    git -C "$temp" checkout -q --detach "$pin"
+    mv -T "$temp" "$ack"
+    trap - EXIT
+else
+    echo "Reusing $tag"
+fi
+test "$(git -C "$ack" rev-parse HEAD)" = "$pin"
+grep -qx 'CLANG_VERSION="r596125"' "$ack/bazel/constants.scl"
+"$LLVM_DIR/clang" --version
+bash "$here/stage.sh" "$ack"
+out="$cache/out/ack-$pin-r596125-dodge"
+if [[ "${CLEAN_BUILD:-false}" == true ]]; then
+    out="$(mktemp -d "$cache/out/ack-clean.XXXXXXXX")"
+    trap 'rm -rf -- "$out"' EXIT
+fi
+mkdir -p "$out"
+jobs="$(nproc)"
+ram_jobs="$(awk '/MemAvailable:/ {print int($2/2097152)}' /proc/meminfo)"
+(( ram_jobs >= 1 )) || ram_jobs=1
+(( jobs <= ram_jobs )) || jobs="$ram_jobs"
+args=(-C "$ack" "O=$out" ARCH=arm64 LLVM=1 "CC=ccache clang"
+      KCFLAGS=-D__ANDROID_COMMON_KERNEL__ LOCALVERSION=-dodge-dev)
+echo "Compiling $tag for dodge with $jobs jobs"
+make "${args[@]}" gki_defconfig
+(cd "$out" && bash "$ack/scripts/kconfig/merge_config.sh" -m .config "$here/dodge.config")
+make "${args[@]}" olddefconfig
+cp "$out/.config" "$DIST_DIR/kernel.config"
+printf 'ack %s\nlineage %s\ndevice-tree %s\n' "$pin" "$(git -C "$src" rev-parse HEAD)" \
+    "$(git -C "$vendor" rev-parse HEAD)" > "$DIST_DIR/revisions.txt"
+for key in ARCH_QCOM PINCTRL_MSM PINCTRL_SUN COMMON_CLK_QCOM SM_TCSRCC_SUN; do
+    grep -Eq "^CONFIG_$key=(y|m)$" "$out/.config" || { echo "Missing CONFIG_$key" >&2; exit 1; }
+done
+echo "Requested vendor options missing or changed after olddefconfig:"
+grep '^CONFIG_' "$here/dodge.config" | grep -Fxv -f "$out/.config" || true
+# Validate the actual ported objects before doing a long kernel link.
+make "${args[@]}" -j"$jobs" drivers/clk/qcom/tcsrcc-sun.o drivers/pinctrl/qcom/pinctrl-sun.o
+for obj in drivers/clk/qcom/tcsrcc-sun.o drivers/pinctrl/qcom/pinctrl-sun.o; do
+    test -s "$out/$obj"
+    llvm-readelf -h "$out/$obj" | grep 'Machine:.*AArch64'
+done
+dt=arch/arm64/boot/dts/dodge
+# Keep downstream binding IDs confined to the device trees.
+make "${args[@]}" -j"$jobs" dtbs "dtstree=$dt" DTC_FLAGS=-@ \
+    "DTC_INCLUDE=$vendor $src/scripts/dtc/include-prefixes $ack/scripts/dtc/include-prefixes"
+for file in {sun,sun-v2,sunp,sunp-v2}.dtb dodge-{23821,23893}-sun-overlay{,-T0}.dtbo; do
+    test -s "$out/$dt/$file"
+    cp "$out/$dt/$file" "$DIST_DIR/"
+done
+for overlay in "$DIST_DIR"/*.dtbo; do
+    project="${overlay##*/dodge-}"
+    ids="$(fdtget -t u "$overlay" / oplus,project-id)"
+    case "${project%%-*}" in
+        23821) test "$ids" = "23821" ;;
+        23893) test "$ids" = "23893 23894 23895" ;;
+        *) exit 1 ;;
+    esac
+done
+for base in "$DIST_DIR"/*.dtb; do
+    for node in tlmm tcsrcc; do
+        path="$(fdtget "$base" /__symbols__ "$node")"
+        fdtget "$base" "$path" compatible | grep -wF "qcom,sun-$node"
+    done
+done
+echo "Sun TLMM, TCSR and dodge DT build checks passed"
+if [[ "${BUILD_IMAGE:-false}" == true ]]; then
+    make "${args[@]}" -j"$jobs" Image modules
+    cp "$out/arch/arm64/boot/Image" "$out/Module.symvers" "$out/modules.order" "$DIST_DIR/"
+fi
+ccache -s

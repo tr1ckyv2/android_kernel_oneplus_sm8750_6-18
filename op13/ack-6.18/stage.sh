@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Stage the two downstream drivers in a dedicated, cached ACK checkout.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+lineage="$(cd "$here/../.." && pwd)"
+ack="$(cd "${1:?Pass the dedicated android17-6.18 checkout}" && pwd)"
+[[ "$ack" != "$lineage" ]]
+grep -qx 'VERSION = 6' "$ack/Makefile"
+grep -qx 'PATCHLEVEL = 18' "$ack/Makefile"
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+
+# Always start from the original sources. Keep unchanged mtimes for Kbuild.
+clk=drivers/clk/qcom
+pins=drivers/pinctrl/qcom
+dt=arch/arm64/boot/dts/dodge
+header=include/dt-bindings/clock/qcom,tcsrcc-sun.h
+mkdir -p "$tmp/$clk" "$tmp/$pins" "$tmp/$dt" "$tmp/$(dirname "$header")"
+cp "$lineage/$clk/tcsrcc-sun.c" "$tmp/$clk/"
+cp "$lineage/$pins/pinctrl-sun.c" "$tmp/$pins/"
+cp "$lineage/$header" "$tmp/$header"
+git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-sun.patch"
+for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile"; do
+    git -C "$ack" show "HEAD:$path" > "$tmp/$path"
+done
+cat "$here/Kconfig" > "$tmp/drivers/Kconfig.dodge"
+printf '\nsource "drivers/Kconfig.dodge"\n' >> "$tmp/drivers/Kconfig"
+printf '\nobj-$(CONFIG_SM_TCSRCC_SUN) += tcsrcc-sun.o\n' >> "$tmp/$clk/Makefile"
+printf '\nobj-$(CONFIG_PINCTRL_SUN) += pinctrl-sun.o\n' >> "$tmp/$pins/Makefile"
+
+# ACK builds .dtbo from .dtso. Keep Lineage's vendor repo unchanged.
+for base in sun sun-v2 sunp sunp-v2; do
+    printf '#include "qcom/%s.dts"\n' "$base" > "$tmp/$dt/$base.dts"
+    printf 'dtb-y += %s.dtb\n' "$base" >> "$tmp/$dt/Makefile"
+done
+for overlay in dodge-{23821,23893}-sun-overlay{,-T0}; do
+    printf '#include "oplus/%s.dts"\n' "$overlay" > "$tmp/$dt/$overlay.dtso"
+    printf 'dtb-y += %s.dtbo\n' "$overlay" >> "$tmp/$dt/Makefile"
+done
+
+while IFS= read -r -d '' path; do
+    dest="$ack/${path#"$tmp"/}"
+    if ! cmp -s "$path" "$dest"; then
+        install -Dm644 "$path" "$dest"
+    fi
+done < <(find "$tmp" -type f -print0)
