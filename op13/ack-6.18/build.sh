@@ -71,6 +71,9 @@ for obj in "${objects[@]}"; do
     test -s "$out/$obj"
     llvm-readelf -h "$out/$obj" | grep 'Machine:.*AArch64'
 done
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    echo "Verified ${#objects[@]} AArch64 objects on $tag" >> "$GITHUB_STEP_SUMMARY"
+fi
 dt=arch/arm64/boot/dts/dodge
 # Keep downstream binding IDs confined to the device trees.
 make "${args[@]}" -j"$jobs" dtbs "dtstree=$dt" DTC_FLAGS=-@ \
@@ -92,6 +95,9 @@ for base in "$DIST_DIR"/*.dtb; do
 done
 echo "Verified ${#objects[@]} ARM64 objects and all 16 dodge combinations"
 if [[ "${BUILD_IMAGE:-false}" == true ]]; then
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        echo "All 16 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
+    fi
     make "${args[@]}" -j"$jobs" Image modules
     cp "$out/arch/arm64/boot/Image" "$out/Module.symvers" "$out/modules.order" "$DIST_DIR/"
 fi

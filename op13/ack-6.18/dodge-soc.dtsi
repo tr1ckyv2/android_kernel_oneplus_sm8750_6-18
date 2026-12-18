@@ -95,3 +95,15 @@
 
 #include "dodge-power.dtsi"
 #include "dodge-usb.dtsi"
+
+&qupv3_hub_i2c9 {
+	clock-frequency = <400000>;
+};
+
+&qupv3_se0_i2c {
+	clock-frequency = <400000>;
+};
+
+&qupv3_hub_i2c3 {
+	clock-frequency = <400000>;
+};

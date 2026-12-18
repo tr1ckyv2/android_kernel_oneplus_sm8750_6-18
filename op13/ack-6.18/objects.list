@@ -23,3 +23,11 @@ PHY_QCOM_QMP_COMBO drivers/phy/qualcomm/phy-qcom-qmp-combo.o
 PHY_QCOM_M31_EUSB drivers/phy/qualcomm/phy-qcom-m31-eusb2.o
 PHY_QCOM_EUSB2_REPEATER drivers/phy/qualcomm/phy-qcom-eusb2-repeater.o
 USB_DWC3_QCOM drivers/usb/dwc3/dwc3-qcom-legacy.o
+QCOM_GPI_DMA drivers/dma/qcom/gpi.o
+I2C_QCOM_GENI drivers/i2c/busses/i2c-qcom-geni.o
+SPI_QCOM_GENI drivers/spi/spi-geni-qcom.o
+QCOM_GENI_SE drivers/soc/qcom/qcom-geni-se.o
+SERIAL_QCOM_GENI drivers/tty/serial/qcom_geni_serial.o
+NVMEM_QCOM_QFPROM drivers/nvmem/qfprom.o
+QCOM_TSENS drivers/thermal/qcom/tsens.o
+QCOM_TSENS drivers/thermal/qcom/tsens-v2.o

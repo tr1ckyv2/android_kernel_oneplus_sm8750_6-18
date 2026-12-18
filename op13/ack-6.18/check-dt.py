@@ -34,6 +34,38 @@ def check(tree):
     for node in ("apps_bcm_voter", "rpmhcc"):
         if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
             raise SystemExit(f"RSC cannot populate {node}")
+    for dma in ("gpi_dma1", "gpi_dma2"):
+        expect(dma, "#dma-cells", 3)
+        expect(dma, "dma-channel-mask", 0x1e)
+        expect(dma, "dma-channels", 12)
+    strings("qupv3_se4_spi", "compatible", ["qcom,geni-spi"])
+    strings("qupv3_se4_spi", "status", ["ok", "okay"])
+    expect("qupv3_se4_spi", "dmas", "gpi_dma1", 0, 4, 1, "gpi_dma1", 1, 4, 1)
+    expect("qupv3_se4_spi", "clocks", "gcc", 96)
+    touch = path("qupv3_se4_spi") + "/synaptics_tcm_hbp@0"
+    if (read(touch, "compatible") != "synaptics,tcm-spi-hbp" or
+            int(read(touch, "vdd-supply", "u")) != ph("dodge_l4b") or
+            read(touch, "spi-max-frequency", "u") != "19000000"):
+        raise SystemExit(f"Touchscreen connection mismatch in {tree.name}")
+    expect("dodge_l4b", "regulator-min-microvolt", 1800000)
+    strings("qupv3_se0_i2c", "compatible", ["qcom,geni-i2c"])
+    expect("qupv3_se0_i2c", "clock-frequency", 400000)
+    if read(path("qupv3_se0_i2c") + "/nq@28", "compatible") != "qcom,sn-nci":
+        raise SystemExit(f"NFC connection mismatch in {tree.name}")
+    strings("qupv3_hub_i2c9", "compatible", ["qcom,geni-i2c-master-hub"])
+    expect("qupv3_hub_i2c9", "clock-frequency", 400000)
+    expect("qupv3_hub_i2c3", "clock-frequency", 400000)
+    expect("oplus_nu1669", "reg", 0x36)
+    strings("oplus_nu1669", "compatible", ["oplus,rx-nu1669"])
+    # sun-v2 moves eight DSP/DDR sensors from TSENS1 to TSENS3.
+    soc, revision = map(int, read("/", "qcom,msm-id", "u").split())
+    if soc not in (618, 639) or revision not in (0x10000, 0x20000):
+        raise SystemExit(f"Unexpected SoC {soc}, revision {revision} in {tree.name}")
+    counts = (15, 7, 16, 9) if revision == 0x20000 else (15, 15, 16, 1)
+    for index, count in enumerate(counts):
+        label = f"tsens{index}"
+        strings(label, "compatible", ["qcom,tsens-v2"])
+        expect(label, "#qcom,sensors", count)
     expect("apps_rsc", "qcom,drv-id", 2)
     expect("apps_rsc", "qcom,tcs-config", 2, 3, 0, 2, 1, 2, 3, 0)
     expect("rpmhcc", "clocks", "xo_board")

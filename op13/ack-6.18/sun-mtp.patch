@@ -85,3 +85,14 @@
  };
  
  &pmih010x_haptics {
+--- a/arch/arm64/boot/dts/dodge/oplus/tp/dodge-oplus-tp-23821.dtsi
++++ b/arch/arm64/boot/dts/dodge/oplus/tp/dodge-oplus-tp-23821.dtsi
+@@ -175,7 +175,7 @@
+ 		synaptics,avdd-gpio = <&pm8550vs_j_gpios 3 0x1>;
+ 		//vcc-supply = <&L16B>;
+ 		//synaptics,avdd-name = "vcc";
+-		vdd-supply = <&L4B>;
++		vdd-supply = <&dodge_l4b>;
+ 		synaptics,vdd-name = "vdd";
+ 
+ 		/* Other HW Resource */

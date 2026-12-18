@@ -15,6 +15,10 @@
 		compatible = "qcom,pm8550-rpmh-regulators";
 		qcom,pmic-id = "b";
 
+		dodge_l4b: ldo4 {
+			DODGE_LDO("dodge_l4b", 1800000, 1800000);
+		};
+
 		dodge_l5b: ldo5 {
 			DODGE_LDO("dodge_l5b", 3100000, 3148000);
 		};

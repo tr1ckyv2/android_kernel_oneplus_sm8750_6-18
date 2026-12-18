@@ -53,7 +53,7 @@ The port uses SM8750 GCC and the AP interconnect providers from ACK.
 Separate camera, display and PCIe offload votes remain unported. The temporary
 MTP edits keep UFS attached to the ACK QMP driver and GCC power domains.
 The RSC clock controller and BCM voter are direct children of the AP RSC.
-Ten LDO definitions cover the storage and USB paths. The PMIH010x repeater
+Eleven LDO definitions cover storage, USB and touch. The PMIH010x repeater
 uses the existing no-trim configuration as an experimental assumption.
 The USB wrapper uses the two-node binding. USB role switching, DP alternate
 mode, storage power transitions and inline encryption need device testing.
@@ -64,6 +64,20 @@ disabled nodes. A source match does not prove Kconfig selection, successful
 probe or runtime support. Macro-generated matches can be missed.
 Run the inventory independently with
 `python3 op13/ack-6.18/inventory.py /path/to/ack /path/to/dist`.
+
+## GENI buses and thermal monitoring
+
+The private copy of sun-qupv3.dtsi uses three-cell GPI requests for the
+two AP DMA controllers. SPI, I2C, UART and the I2C master hub use ACK
+clock names and bindings. I3C and Q2SPI protocols require additional
+drivers. The downstream ring-size and flag cells have no ACK equivalents.
+Check real transfers and suspend/resume before using these paths.
+
+The merged trees must keep the active Synaptics HBP device on SE4,
+the SN-NCI device on SE0 and the NU1669 on hub I2C3. The check verifies
+all four TSENS sensor counts. No charging policy or thermal trip changes
+are included. Endpoint drivers and working thermal throttling still need
+independent validation.
 
 This development build disables Rust. It lacks the vendor QUP I3C mode API,
 extra wake register programming, VM TLMM, external module builds, DLKM

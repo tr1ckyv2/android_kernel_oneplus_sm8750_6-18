@@ -33,6 +33,7 @@ printf '\nobj-$(CONFIG_PINCTRL_SUN) += pinctrl-sun.o\n' >> "$tmp/$pins/Makefile"
 # ACK builds .dtbo from .dtso. Keep Lineage's vendor repo unchanged.
 vendor="$lineage/arch/arm64/boot/dts/vendor"
 cp -a "$vendor/qcom" "$vendor/oplus" "$tmp/$dt/"
+python3 "$here/qup.py" "$tmp/$dt"
 git -C "$tmp" apply --whitespace=error "$here/sun-mtp.patch"
 python3 "$here/map-dt.py" "$ack" "$tmp/$dt"
 cp "$here"/dodge-*.dtsi "$tmp/$dt/"
