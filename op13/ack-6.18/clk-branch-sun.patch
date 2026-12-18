@@ -1,0 +1,76 @@
+--- a/drivers/clk/qcom/clk-branch.h
++++ b/drivers/clk/qcom/clk-branch.h
+@@ -43,7 +43,9 @@
+  *
+  * @mem_enable_reg: branch clock memory gating register
+  * @mem_ack_reg: branch clock memory ack register
++ * @mem_enable_mask: branch clock memory enable mask
+  * @mem_enable_ack_mask: branch clock memory enable and ack field in @mem_ack_reg
++ * @mem_enable_inverted: clock memory enable bit inverted
+  * @branch: branch clock gating handle
+  *
+  * Clock which can gate its memories.
+@@ -51,7 +53,9 @@
+ struct clk_mem_branch {
+ 	u32	mem_enable_reg;
+ 	u32	mem_ack_reg;
++	u32	mem_enable_mask;
+ 	u32	mem_enable_ack_mask;
++	u8	mem_enable_inverted;
+ 	struct clk_branch branch;
+ };
+ 
+--- a/drivers/clk/qcom/clk-branch.c
++++ b/drivers/clk/qcom/clk-branch.c
+@@ -139,11 +139,19 @@
+ {
+ 	struct clk_mem_branch *mem_br = to_clk_mem_branch(hw);
+ 	struct clk_branch branch = mem_br->branch;
+-	u32 val;
++	u32 val, mem_ctrl, mask;
+ 	int ret;
+ 
++	if (mem_br->mem_enable_mask) {
++		mem_ctrl = mem_br->mem_enable_inverted ? 0 : mem_br->mem_enable_mask;
++		mask = mem_br->mem_enable_mask;
++	} else {
++		mem_ctrl = mem_br->mem_enable_ack_mask;
++		mask = mem_br->mem_enable_ack_mask;
++	}
++
+ 	regmap_update_bits(branch.clkr.regmap, mem_br->mem_enable_reg,
+-			   mem_br->mem_enable_ack_mask, mem_br->mem_enable_ack_mask);
++			   mask, mem_ctrl);
+ 
+ 	ret = regmap_read_poll_timeout(branch.clkr.regmap, mem_br->mem_ack_reg,
+ 				       val, val & mem_br->mem_enable_ack_mask, 0, 200);
+@@ -158,9 +166,27 @@
+ static void clk_branch2_mem_disable(struct clk_hw *hw)
+ {
+ 	struct clk_mem_branch *mem_br = to_clk_mem_branch(hw);
++	struct clk_branch branch = mem_br->branch;
++	u32 val, mem_ctrl, mask;
++	int ret;
++
++	if (mem_br->mem_enable_mask) {
++		mem_ctrl = mem_br->mem_enable_inverted ? mem_br->mem_enable_mask : 0;
++		mask = mem_br->mem_enable_mask;
++	} else {
++		mem_ctrl = 0;
++		mask = mem_br->mem_enable_ack_mask;
++	}
+ 
+-	regmap_update_bits(mem_br->branch.clkr.regmap, mem_br->mem_enable_reg,
+-			   mem_br->mem_enable_ack_mask, 0);
++	regmap_update_bits(branch.clkr.regmap, mem_br->mem_enable_reg,
++			   mask, mem_ctrl);
++
++	ret = regmap_read_poll_timeout(branch.clkr.regmap, mem_br->mem_ack_reg,
++				       val, !(val & mem_br->mem_enable_ack_mask), 0, 200);
++	if (ret) {
++		WARN(1, "%s mem disable failed\n", clk_hw_get_name(&branch.clkr.hw));
++		return;
++	}
+ 
+ 	return clk_branch2_disable(hw);
+ }
