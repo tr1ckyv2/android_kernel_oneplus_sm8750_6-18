@@ -1,0 +1,147 @@
+name: OnePlus 13 kernel - persistent baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Use a fresh output directory for this run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: op13-local-kernel
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    if: github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && (github.ref == 'refs/heads/lineage-24.0' || github.ref == 'refs/heads/port-6.18')
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    env:
+      CLANG_PIN: d604c47753dee3241981cc106cd139a2da5eb7aa
+      CLANG_RELEASE: clang-r510928
+      CCACHE_MAXSIZE: 15G
+      KBUILD_BUILD_USER: op13-ci
+      KBUILD_BUILD_HOST: actions-618
+    steps:
+      - name: Verify runner and prerequisite tools
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = actions-618 || { echo "::error::This job requires the actions-618 runner"; exit 1; }
+          for tool in git make gcc g++ bc bison flex perl python3 openssl pahole ccache rsync tar xz gzip lz4 dtc depmod flock; do
+            command -v "$tool" >/dev/null || { echo "::error::Missing host prerequisite: $tool"; exit 1; }
+          done
+          df -h "$HOME"
+          free -h
+
+      - name: Update existing kernel checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: kernel/oneplus/sm8750
+          fetch-depth: 1
+          persist-credentials: false
+          clean: true
+
+      - name: Update pinned device tree checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: LineageOS/android_kernel_oneplus_sm8750-devicetrees
+          ref: d77b6851f0db0d2dcf8cae500489316353ee51d6
+          path: kernel/oneplus/sm8750-devicetrees
+          fetch-depth: 1
+          persist-credentials: false
+          clean: true
+
+      - name: Cache pinned external module sources for later integration
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: LineageOS/android_kernel_oneplus_sm8750-modules
+          ref: 95464088e045bdbe2c81d2f8e27dcfc8698a0df1
+          path: kernel/oneplus/sm8750-modules
+          fetch-depth: 1
+          persist-credentials: false
+          clean: true
+
+      - name: Prepare persistent toolchain and build cache
+        run: |
+          set -euo pipefail
+          cache="$HOME/.cache/op13-618"
+          mkdir -p "$cache/toolchains" "$cache/out" "$cache/ccache"
+          chmod 700 "$cache"
+          toolroot="$cache/toolchains/$CLANG_PIN"
+          clang="$toolroot/$CLANG_RELEASE/bin/clang"
+          if [[ ! -x "$clang" ]]; then
+            temp="$(mktemp -d "$cache/toolchains/.install.XXXXXXXX")"
+            trap 'rm -rf -- "$temp"' EXIT
+            git -C "$temp" init
+            git -C "$temp" remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+            git -C "$temp" sparse-checkout init --cone
+            git -C "$temp" sparse-checkout set "$CLANG_RELEASE"
+            git -C "$temp" fetch --depth=1 --filter=blob:none origin "$CLANG_PIN"
+            git -C "$temp" checkout --detach FETCH_HEAD
+            test "$(git -C "$temp" rev-parse HEAD)" = "$CLANG_PIN"
+            test -x "$temp/$CLANG_RELEASE/bin/clang"
+            "$temp/$CLANG_RELEASE/bin/clang" --version
+            test ! -e "$toolroot"
+            mv "$temp" "$toolroot"
+            trap - EXIT
+          else
+            echo "Reusing installed Android Clang"
+          fi
+          test "$(git -C "$toolroot" rev-parse HEAD)" = "$CLANG_PIN"
+          "$clang" --version
+          printf 'OP13_CACHE=%s\nLLVM_DIR=%s\nCCACHE_DIR=%s\n' "$cache" "$toolroot/$CLANG_RELEASE/bin/" "$cache/ccache" >> "$GITHUB_ENV"
+          CCACHE_DIR="$cache/ccache" ccache --max-size="$CCACHE_MAXSIZE"
+
+      - name: Build kernel Image, in-tree modules and device trees
+        env:
+          CLEAN_BUILD: ${{ inputs.clean_build }}
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/kernel/oneplus/sm8750"
+          # Match the LineageOS kernel sibling directory layout.
+          test -f "$src/arch/arm64/boot/dts/vendor/Makefile"
+          version="$(make -s -C "$src" kernelversion)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]
+          # Separate major/minor kernel generations, branches and compiler revisions.
+          generation="$(cut -d. -f1,2 <<< "$version")"
+          ref="$(printf '%s' "$GITHUB_REF_NAME" | sha256sum | cut -c1-12)"
+          out="$OP13_CACHE/out/$generation-$ref-$CLANG_PIN"
+          if [[ "$CLEAN_BUILD" == true ]]; then
+            out="$(mktemp -d "$OP13_CACHE/out/clean.XXXXXXXX")"
+          fi
+          mkdir -p "$out"
+          export KBUILD_BUILD_TIMESTAMP="$(git -C "$src" show -s --format=%cD HEAD)"
+          export CCACHE_BASEDIR="$src"
+          export CCACHE_COMPILERCHECK=content
+          jobs="$(nproc)"
+          mem="$(awk '/MemAvailable:/ { print int($2/2097152) }' /proc/meminfo)"
+          if (( mem < 1 )); then mem=1; fi
+          if (( jobs > mem )); then jobs="$mem"; fi
+          echo "Build jobs: $jobs | Persistent output: $out"
+          args=( -C "$src" "O=$out" ARCH=arm64 "LLVM=$LLVM_DIR" "CC=ccache ${LLVM_DIR}clang" KCFLAGS=-D__ANDROID_COMMON_KERNEL__ )
+          make "${args[@]}" gki_defconfig vendor/sun_perf.config vendor/oplus/sun_perf.config
+          "$src/scripts/config" --file "$out/.config" -e OPLUS_DEVICE_DTBS -e DODGE_DTB
+          make "${args[@]}" olddefconfig
+          make "${args[@]}" -j"$jobs" Image modules dtbs
+          dist="$RUNNER_TEMP/op13-baseline-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$dist"
+          cp "$out/arch/arm64/boot/Image" "$out/System.map" "$out/.config" "$dist/"
+          printf '%s\n' "$(git -C "$src" rev-parse HEAD)" > "$dist/kernel-commit.txt"
+          printf 'DIST_DIR=%s\n' "$dist" >> "$GITHUB_ENV"
+          ccache -s
+
+      - name: Upload baseline artifact (not a flashable package)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: op13-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.DIST_DIR }}/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
