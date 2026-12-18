@@ -81,6 +81,7 @@ for file in {sun,sun-v2,sunp,sunp-v2}.dtb dodge-{23821,23893}-sun-overlay{,-T0}.
 done
 python3 "$here/check-dt.py" "$DIST_DIR" --overlay-tool "$out/scripts/dtc/fdtoverlay" | tee "$DIST_DIR/overlay-tests.txt"
 cp "$here/objects.list" "$DIST_DIR/"
+python3 "$here/inventory.py" "$ack" "$DIST_DIR" > "$DIST_DIR/driver-sources.tsv"
 for base in "$DIST_DIR"/*.dtb; do
     rpmh="$(fdtget "$base" /__symbols__ rpmhcc)"
     fdtget "$base" "$rpmh" compatible | grep -wF "qcom,sun-rpmh-clk"

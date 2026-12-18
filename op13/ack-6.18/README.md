@@ -11,9 +11,9 @@ No changes to the root kernel version are needed.
 Run the persistent baseline workflow on the port-6.18 ref. The port branch
 defines three targets. The default branch still runs the original baseline.
 
-* `ack-probe` checks configuration, compiles the Sun TLMM, TCSR and RPMh
-  objects for ARM64, builds four base DTBs and four dodge DTBOs, then checks
-  project IDs and controller compatibles using fdtget.
+* `ack-probe` checks each Kconfig selection in `objects.list`, compiles the
+  listed ARM64 objects, builds four DTBs and four DTBOs and applies all
+  sixteen combinations. The resulting trees are checked in temporary storage.
 * `ack-image` performs those checks before building Image and in-tree modules.
 * `baseline-6.6` builds LineageOS 6.6 with the original toolchain.
 
@@ -46,8 +46,26 @@ before compilation. The 25 RPMh slots include the two display-conditional
 slots in the downstream source. Availability of optional clocks depends on
 the command database.
 
-This initial build uses the C drivers with Rust disabled. It does not provide
-the vendor QUP I3C mode API, additional wake register programming, VM TLMM,
-full Sun GCC/interconnect and UFS integration, external module builds,
-a merged DT image, DLKM partitions or boot packaging. A successful build
-does not establish device boot, hardware functionality or KMI compatibility.
+## Storage and USB
+
+The port uses SM8750 GCC and the AP interconnect providers from ACK.
+`map-dt.py` translates shared symbolic IDs for both base and overlay sources.
+Separate camera, display and PCIe offload votes remain unported. The temporary
+MTP edits keep UFS attached to the ACK QMP driver and GCC power domains.
+The RSC clock controller and BCM voter are direct children of the AP RSC.
+Ten LDO definitions cover the storage and USB paths. The PMIH010x repeater
+uses the existing no-trim configuration as an experimental assumption.
+The USB wrapper uses the two-node binding. USB role switching, DP alternate
+mode, storage power transitions and inline encryption need device testing.
+
+`overlay-tests.txt` records each merged tree test. `driver-sources.tsv` lists
+literal C compatible matches for all base and overlay files, including
+disabled nodes. A source match does not prove Kconfig selection, successful
+probe or runtime support. Macro-generated matches can be missed.
+Run the inventory independently with
+`python3 op13/ack-6.18/inventory.py /path/to/ack /path/to/dist`.
+
+This development build disables Rust. It lacks the vendor QUP I3C mode API,
+extra wake register programming, VM TLMM, external module builds, DLKM
+partitions and boot packaging. Display, GPU, audio, modem, wireless, camera,
+touch and charging still require integration and testing. Do not flash.
