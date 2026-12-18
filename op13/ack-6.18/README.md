@@ -19,7 +19,10 @@ defines three targets. The default branch still runs the original baseline.
 
 For local use, put sm8750, sm8750-devicetrees and sm8750-modules side by side
 at the revisions in the workflow. Run the following from sm8750 with the
-host dependencies installed, including ccache, dtc, fdtget and pahole.
+host dependencies installed, including ccache, dtc, fdtget and readelf.
+ACK uses a pinned Google kernel-build-tools pahole (at least v1.27)
+with its own runtime, cached alongside Clang. The system pahole is left
+unchanged for 6.6 builds. BTF must remain enabled.
 
 ```sh
 export LLVM_DIR=/path/to/clang-r596125/bin

@@ -34,6 +34,51 @@ fi
 test "$(git -C "$ack" rev-parse HEAD)" = "$pin"
 grep -qx 'CLANG_VERSION="r596125"' "$ack/bazel/constants.scl"
 "$LLVM_DIR/clang" --version
+# ACK 6.18 needs a newer BTF encoder than the runner's distro pahole.
+# Keep Google's host tool and its runtime separate from the system packages.
+pahole_pin=105feceb38e156f3b529322d85217b65437aa480
+pahole_root="$cache/toolchains/pahole-$pahole_pin"
+mkdir -p "$cache/toolchains"
+if [[ ! -d "$pahole_root/.git" ]]; then
+    temp="$(mktemp -d "$cache/toolchains/.pahole.XXXXXXXX")"
+    trap 'rm -rf -- "$temp"' EXIT
+    git -C "$temp" init -q
+    git -C "$temp" remote add origin https://android.googlesource.com/kernel/prebuilts/build-tools
+    git -C "$temp" config remote.origin.promisor true
+    git -C "$temp" config remote.origin.partialclonefilter blob:none
+    git -C "$temp" sparse-checkout init --cone
+    git -C "$temp" sparse-checkout set linux_musl-x86/bin linux_musl-x86/lib64 sysroots/x86_64-unknown-linux-musl/lib
+    git -C "$temp" -c http.version=HTTP/1.1 fetch --depth=1 --filter=blob:none origin "$pahole_pin"
+    git -C "$temp" -c http.version=HTTP/1.1 checkout -q --detach FETCH_HEAD
+    test "$(git -C "$temp" rev-parse HEAD)" = "$pahole_pin"
+    test -x "$temp/linux_musl-x86/bin/pahole"
+    mv -T "$temp" "$pahole_root"
+    trap - EXIT
+else
+    echo "Reusing cached Android pahole"
+fi
+test "$(git -C "$pahole_root" rev-parse HEAD)" = "$pahole_pin"
+# Scope the supplied musl loader and libraries to pahole only.
+pahole="$pahole_root/pahole-wrapper"
+cat > "$pahole.tmp" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(dirname "$(realpath "$0")")"
+bin="$root/linux_musl-x86/bin/pahole"
+if [[ -n "$(readelf -l "$bin" | grep 'Requesting program interpreter' || true)" ]]; then
+    exec "$root/sysroots/x86_64-unknown-linux-musl/lib/libc_musl.so" \
+        --library-path "$root/linux_musl-x86/lib64:$root/sysroots/x86_64-unknown-linux-musl/lib" "$bin" "$@"
+fi
+exec "$bin" "$@"
+EOF
+chmod 755 "$pahole.tmp"
+if cmp -s "$pahole.tmp" "$pahole"; then rm "$pahole.tmp"; else mv -f "$pahole.tmp" "$pahole"; fi
+pahole_version="$("$pahole" --version)"
+echo "Android pahole: $pahole_version (host: $(pahole --version 2>/dev/null || echo unavailable))"
+[[ "$pahole_version" =~ ^v?([0-9]+)\.([0-9]+) ]] || { echo "Unrecognized pahole version" >&2; exit 1; }
+(( BASH_REMATCH[1] > 1 || (BASH_REMATCH[1] == 1 && BASH_REMATCH[2] >= 27) )) || {
+    echo "pahole >= 1.27 required for ACK BTF generation" >&2; exit 1;
+}
 bash "$here/stage.sh" "$ack"
 python3 "$here/check-bindings.py" "$ack"
 out="$cache/out/ack-$pin-r596125-dodge"
@@ -43,12 +88,13 @@ if [[ "${CLEAN_BUILD:-false}" == true ]]; then
 fi
 mkdir -p "$out"
 jobs="$(python3 "$here/parallel.py")"
-args=(-C "$ack" "O=$out" ARCH=arm64 LLVM=1 "CC=ccache clang"
+args=(-C "$ack" "O=$out" ARCH=arm64 LLVM=1 "CC=ccache clang" "PAHOLE=$pahole"
       KCFLAGS=-D__ANDROID_COMMON_KERNEL__ LOCALVERSION=-dodge-dev)
 echo "Compiling $tag for dodge with $jobs jobs"
 make "${args[@]}" gki_defconfig
 (cd "$out" && bash "$ack/scripts/kconfig/merge_config.sh" -m .config "$here/dodge.config")
 make "${args[@]}" olddefconfig
+grep -qx CONFIG_DEBUG_INFO_BTF=y "$out/.config" || { echo "BTF unexpectedly disabled" >&2; exit 1; }
 cp "$out/.config" "$DIST_DIR/kernel.config"
 printf 'ack %s\nlineage %s\ndevice-tree %s\n' "$pin" "$(git -C "$src" rev-parse HEAD)" \
     "$(git -C "$vendor" rev-parse HEAD)" > "$DIST_DIR/revisions.txt"
