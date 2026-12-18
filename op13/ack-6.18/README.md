@@ -1,0 +1,53 @@
+# OnePlus 13 (dodge) on Android 17 ACK
+
+This is an experimental source port for AOSP. Do not flash the artifacts.
+The branch keeps LineageOS 6.6 at the repository root as the driver source
+and reference build. The 6.18 targets compile a separate Google ACK checkout
+pinned to [android17-6.18-2026-12_r1](https://android.googlesource.com/kernel/common/+/17b650a4e41bcd55cf8ae2502bf4cb410fd0452c).
+No changes to the root kernel version are needed.
+
+## Building
+
+Run the persistent baseline workflow on the port-6.18 ref. The port branch
+defines three targets. The default branch still runs the original baseline.
+
+* `ack-probe` checks configuration, compiles the Sun TLMM, TCSR and RPMh
+  objects for ARM64, builds four base DTBs and four dodge DTBOs, then checks
+  project IDs and controller compatibles using fdtget.
+* `ack-image` performs those checks before building Image and in-tree modules.
+* `baseline-6.6` builds LineageOS 6.6 with the original toolchain.
+
+For local use, put sm8750, sm8750-devicetrees and sm8750-modules side by side
+at the revisions in the workflow. Run the following from sm8750 with the
+host dependencies installed, including ccache, dtc, fdtget and pahole.
+
+```sh
+export LLVM_DIR=/path/to/clang-r596125/bin
+export DIST_DIR="$(mktemp -d)"
+bash op13/ack-6.18/build.sh
+```
+
+Set BUILD_IMAGE=true to also link the experimental kernel. The scripts own
+the ACK directory under `~/.cache/op13-618/sources` and regenerate selected
+files from Git and the port patches. Keep edits in this repository. To use
+a different cache root, set OP13_CACHE. Normal runs preserve unchanged file
+timestamps and reuse the output directory. CLEAN_BUILD=true uses temporary
+output and still reuses the compiler cache.
+
+## Scope
+
+The physical Sun TLMM binding uses a different register base than the
+upstream SM8750 DT. Keep the vendor pin groups, PDC map, UFS reset offsets
+and reserved GPIOs. The Sun TCSR provider has no clock input phandles.
+The RPMh provider uses the vendor XO pad and CXO divisors and extra clock
+slots. The DT wrappers adapt .dts overlays to ACK .dtso rules without
+changing the LineageOS checkout. check-bindings.py checks the source tables
+before compilation. The 25 RPMh slots include the two display-conditional
+slots in the downstream source. Availability of optional clocks depends on
+the command database.
+
+This initial build uses the C drivers with Rust disabled. It does not provide
+the vendor QUP I3C mode API, additional wake register programming, VM TLMM,
+full Sun GCC/interconnect and UFS integration, external module builds,
+a merged DT image, DLKM partitions or boot packaging. A successful build
+does not establish device boot, hardware functionality or KMI compatibility.

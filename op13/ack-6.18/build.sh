@@ -35,6 +35,7 @@ test "$(git -C "$ack" rev-parse HEAD)" = "$pin"
 grep -qx 'CLANG_VERSION="r596125"' "$ack/bazel/constants.scl"
 "$LLVM_DIR/clang" --version
 bash "$here/stage.sh" "$ack"
+python3 "$here/check-bindings.py" "$ack"
 out="$cache/out/ack-$pin-r596125-dodge"
 if [[ "${CLEAN_BUILD:-false}" == true ]]; then
     out="$(mktemp -d "$cache/out/ack-clean.XXXXXXXX")"
@@ -54,14 +55,15 @@ make "${args[@]}" olddefconfig
 cp "$out/.config" "$DIST_DIR/kernel.config"
 printf 'ack %s\nlineage %s\ndevice-tree %s\n' "$pin" "$(git -C "$src" rev-parse HEAD)" \
     "$(git -C "$vendor" rev-parse HEAD)" > "$DIST_DIR/revisions.txt"
-for key in ARCH_QCOM PINCTRL_MSM PINCTRL_SUN COMMON_CLK_QCOM SM_TCSRCC_SUN; do
+for key in ARCH_QCOM PINCTRL_MSM PINCTRL_SUN COMMON_CLK_QCOM SM_TCSRCC_SUN QCOM_CLK_RPMH; do
     grep -Eq "^CONFIG_$key=(y|m)$" "$out/.config" || { echo "Missing CONFIG_$key" >&2; exit 1; }
 done
 echo "Requested vendor options missing or changed after olddefconfig:"
 grep '^CONFIG_' "$here/dodge.config" | grep -Fxv -f "$out/.config" || true
 # Validate the actual ported objects before doing a long kernel link.
-make "${args[@]}" -j"$jobs" drivers/clk/qcom/tcsrcc-sun.o drivers/pinctrl/qcom/pinctrl-sun.o
-for obj in drivers/clk/qcom/tcsrcc-sun.o drivers/pinctrl/qcom/pinctrl-sun.o; do
+objects=(drivers/clk/qcom/tcsrcc-sun.o drivers/pinctrl/qcom/pinctrl-sun.o drivers/clk/qcom/clk-rpmh.o)
+make "${args[@]}" -j"$jobs" "${objects[@]}"
+for obj in "${objects[@]}"; do
     test -s "$out/$obj"
     llvm-readelf -h "$out/$obj" | grep 'Machine:.*AArch64'
 done
@@ -83,12 +85,14 @@ for overlay in "$DIST_DIR"/*.dtbo; do
     esac
 done
 for base in "$DIST_DIR"/*.dtb; do
+    rpmh="$(fdtget "$base" /__symbols__ rpmhcc)"
+    fdtget "$base" "$rpmh" compatible | grep -wF "qcom,sun-rpmh-clk"
     for node in tlmm tcsrcc; do
         path="$(fdtget "$base" /__symbols__ "$node")"
         fdtget "$base" "$path" compatible | grep -wF "qcom,sun-$node"
     done
 done
-echo "Sun TLMM, TCSR and dodge DT build checks passed"
+echo "Sun TLMM, TCSR, RPMh and dodge DT build checks passed"
 if [[ "${BUILD_IMAGE:-false}" == true ]]; then
     make "${args[@]}" -j"$jobs" Image modules
     cp "$out/arch/arm64/boot/Image" "$out/Module.symvers" "$out/modules.order" "$DIST_DIR/"

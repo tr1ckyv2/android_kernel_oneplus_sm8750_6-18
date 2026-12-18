@@ -1,0 +1,101 @@
+--- a/drivers/clk/qcom/clk-rpmh.c
++++ b/drivers/clk/qcom/clk-rpmh.c
+@@ -901,4 +901,72 @@
+ };
+ 
++/* The vendor Sun clock IDs extend the SM8750 binding. */
++#define SUN_CXO_PAD_CLK		27
++#define SUN_CXO_PAD_CLK_A	28
++#define SUN_LN_BB_CLK4		29
++#define SUN_LN_BB_CLK4_A	30
++
++DEFINE_CLK_RPMH_ARC(xo_pad, "xo.lvl", 0x3, 2);
++DEFINE_CLK_RPMH_VRM(clk9, _sun, "clka9", 2);
++DEFINE_CLK_RPMH_VRM(clk11, _sun, "clka11", 2);
++DEFINE_CLK_RPMH_VRM(rf_clk4, _sun, "rfclka4", 2);
++DEFINE_CLK_RPMH_VRM(rf_clk5, _sun, "rfclka5", 2);
++
++/* Sun has a 76.8 MHz xo_board. The pad and CXO each divide by two. */
++static struct clk_fixed_factor sun_tcxo = {
++	.mult = 1,
++	.div = 2,
++	.hw.init = &(const struct clk_init_data) {
++		.name = "bi_tcxo",
++		.ops = &clk_fixed_factor_ops,
++		.parent_hws = (const struct clk_hw *[]) { &clk_rpmh_xo_pad_div2.hw },
++		.num_parents = 1,
++	},
++};
++
++static struct clk_fixed_factor sun_tcxo_ao = {
++	.mult = 1,
++	.div = 2,
++	.hw.init = &(const struct clk_init_data) {
++		.name = "bi_tcxo_ao",
++		.ops = &clk_fixed_factor_ops,
++		.parent_hws = (const struct clk_hw *[]) { &clk_rpmh_xo_pad_div2_ao.hw },
++		.num_parents = 1,
++	},
++};
++
++static struct clk_hw *sun_rpmh_clocks[] = {
++	[RPMH_CXO_CLK]		= &sun_tcxo.hw,
++	[RPMH_CXO_CLK_A]	= &sun_tcxo_ao.hw,
++	[RPMH_LN_BB_CLK1]	= &clk_rpmh_clk6_a2.hw,
++	[RPMH_LN_BB_CLK1_A]	= &clk_rpmh_clk6_a2_ao.hw,
++	[RPMH_LN_BB_CLK2]	= &clk_rpmh_clk7_a2.hw,
++	[RPMH_LN_BB_CLK2_A]	= &clk_rpmh_clk7_a2_ao.hw,
++	[RPMH_LN_BB_CLK3]	= &clk_rpmh_clk8_a2.hw,
++	[RPMH_LN_BB_CLK3_A]	= &clk_rpmh_clk8_a2_ao.hw,
++	[RPMH_RF_CLK1]		= &clk_rpmh_rf_clk1_a.hw,
++	[RPMH_RF_CLK1_A]	= &clk_rpmh_rf_clk1_a_ao.hw,
++	[RPMH_RF_CLK2]		= &clk_rpmh_rf_clk2_a.hw,
++	[RPMH_RF_CLK2_A]	= &clk_rpmh_rf_clk2_a_ao.hw,
++	[RPMH_RF_CLK3]		= &clk_rpmh_rf_clk3_a2.hw,
++	[RPMH_RF_CLK3_A]	= &clk_rpmh_rf_clk3_a2_ao.hw,
++	[RPMH_RF_CLK4]		= &clk_rpmh_rf_clk4_sun.hw,
++	[RPMH_RF_CLK4_A]	= &clk_rpmh_rf_clk4_sun_ao.hw,
++	[RPMH_RF_CLK5]		= &clk_rpmh_rf_clk5_sun.hw,
++	[RPMH_RF_CLK5_A]	= &clk_rpmh_rf_clk5_sun_ao.hw,
++	[RPMH_DIV_CLK1]		= &clk_rpmh_clk11_sun.hw,
++	[RPMH_DIV_CLK1_A]	= &clk_rpmh_clk11_sun_ao.hw,
++	[RPMH_IPA_CLK]		= &clk_rpmh_ipa.hw,
++	[SUN_CXO_PAD_CLK]	= &clk_rpmh_xo_pad_div2.hw,
++	[SUN_CXO_PAD_CLK_A]	= &clk_rpmh_xo_pad_div2_ao.hw,
++	[SUN_LN_BB_CLK4]	= &clk_rpmh_clk9_sun.hw,
++	[SUN_LN_BB_CLK4_A]	= &clk_rpmh_clk9_sun_ao.hw,
++};
++
++static const struct clk_rpmh_desc clk_rpmh_sun = {
++	.clks = sun_rpmh_clocks,
++	.num_clks = ARRAY_SIZE(sun_rpmh_clocks),
++};
++
+ static struct clk_hw *of_clk_rpmh_hw_get(struct of_phandle_args *clkspec,
+ 					 void *data)
+@@ -939,6 +1007,19 @@
+ 		name = hw_clks[i]->init->name;
+ 
++		/* Fixed-factor children have no RPMh command DB resource. */
++		if (hw_clks[i]->init->ops == &clk_fixed_factor_ops) {
++			ret = devm_clk_hw_register(&pdev->dev, hw_clks[i]);
++			if (ret)
++				return ret;
++			continue;
++		}
++
+ 		rpmh_clk = to_clk_rpmh(hw_clks[i]);
+ 		res_addr = cmd_db_read_addr(rpmh_clk->res_name);
++		if (!res_addr && desc == &clk_rpmh_sun &&
++		    rpmh_clk->res_addr == CLK_RPMH_VRM_EN_OFFSET) {
++			hw_clks[i] = NULL;
++			continue;
++		}
+ 		if (!res_addr) {
+ 			hw_clks[i] = NULL;
+@@ -1013,4 +1094,5 @@
+ 	{ .compatible = "qcom,sm8650-rpmh-clk", .data = &clk_rpmh_sm8650},
+ 	{ .compatible = "qcom,sm8750-rpmh-clk", .data = &clk_rpmh_sm8750},
++	{ .compatible = "qcom,sun-rpmh-clk", .data = &clk_rpmh_sun },
+ 	{ .compatible = "qcom,x1e80100-rpmh-clk", .data = &clk_rpmh_x1e80100},
+ 	{ }

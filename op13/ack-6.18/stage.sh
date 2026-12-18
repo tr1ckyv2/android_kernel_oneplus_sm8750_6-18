@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Stage the two downstream drivers in a dedicated, cached ACK checkout.
+# Stage the downstream drivers in a dedicated, cached ACK checkout.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 lineage="$(cd "$here/../.." && pwd)"
@@ -20,7 +20,8 @@ mkdir -p "$tmp/$clk" "$tmp/$pins" "$tmp/$dt" "$tmp/$(dirname "$header")"
 cp "$lineage/$clk/tcsrcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$pins/pinctrl-sun.c" "$tmp/$pins/"
 cp "$lineage/$header" "$tmp/$header"
-git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-sun.patch"
+git -C "$ack" show "HEAD:$clk/clk-rpmh.c" > "$tmp/$clk/clk-rpmh.c"
+git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-sun.patch" "$here/clk-rpmh-sun.patch"
 for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile"; do
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
