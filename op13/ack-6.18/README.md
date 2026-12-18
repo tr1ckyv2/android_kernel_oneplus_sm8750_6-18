@@ -108,6 +108,18 @@ shared ops. `dispcc_mx` is populated as a child device from the same
 binding. DSI and DP PHY parent clocks, GDSC power transitions and clock
 rates need device testing with the display stack before enabling a panel.
 
+## Camera clocks
+
+The port stages the downstream `camcc-sun` and `cambistmclkcc-sun` drivers
+with their original clock and reset tables and vendor bindings. The stage
+removes VDD voting and CRM performance hooks, uses shared RCG ops with
+hardware clock control and the ACK runtime PM helpers. CAMCC PLLs use the
+ACK Taycan ELU path. The camera BIST MCLK PLL uses the ACK RIVIAN EVO
+names. The vendor RIVIAN ELU register map has a zero-valued extra control
+register and zero test registers, so sharing the EVO register offsets needs
+device validation. Camera parent clocks, MCLK output and resets need
+testing with the camera drivers before enabling image sensors.
+
 ## GENI buses and thermal monitoring
 
 The private copy of sun-qupv3.dtsi uses three-cell GPI requests for the

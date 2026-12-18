@@ -26,3 +26,15 @@ config SM_DISPCC_SUN
 	help
 	  Support the downstream Sun display clock controller and its
 	  display MX child device.
+
+config SM_CAMCC_SUN
+	tristate "Qualcomm Sun camera clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM
+	help
+	  Support the downstream Sun CAMCC clocks and resets.
+
+config SM_CAMBISTMCLKCC_SUN
+	tristate "Qualcomm Sun camera BIST MCLK clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM
+	help
+	  Support the downstream Sun camera BIST MCLK generator clock.

@@ -101,4 +101,42 @@ require('{ .compatible = "qcom,sun-dispcc" }' in ported_disp,
         "Missing Sun display clock compatible")
 require('{ .compatible = "qcom,sun-dispcc_mx" }' in ported_disp,
         "Missing Sun display MX clock compatible")
-print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates, GPU and display clock tables")
+for name in ("qcom,camcc-sun.h", "qcom,cambistmclkcc-sun.h"):
+    rel = bindings / name
+    require((ack / rel).read_bytes() == (lineage / rel).read_bytes(),
+            f"Changed {name} binding")
+for source_name, tables, tokens, compatibles in (
+    ("drivers/clk/qcom/camcc-sun.c",
+     ("cam_cc_sun_clocks", "cam_cc_sun_resets"),
+     ("vdd_data", "DEFINE_VDD", "clk_regulators", "qcom_cc_runtime",
+      "qcom_cc_sync_state", "enable_safe_config", "HW_CLK_CTRL_MODE",
+      "ENABLE_IN_PREPARE", "DISABLE_TO_OFF", "vdd-level.h", "cal_l",
+      "cam_crm", "clk_crm", "crmb_ops", "crmc_ops", "clk_branch2_crm_ops",
+      "clk_alpha_pll_crm"),
+     ('{ .compatible = "qcom,sun-camcc" }',)),
+    ("drivers/clk/qcom/cambistmclkcc-sun.c",
+     ("cam_bist_mclk_cc_sun_clocks",),
+     ("vdd_data", "DEFINE_VDD", "clk_regulators", "qcom_cc_runtime",
+      "qcom_cc_sync_state", "enable_safe_config", "HW_CLK_CTRL_MODE",
+      "DISABLE_TO_OFF", "vdd-level.h", "cal_l", "RIVIAN_ELU",
+      "clk_alpha_pll_rivian_elu", "clk_rivian_elu_pll_configure"),
+     ('{ .compatible = "qcom,sun-cambistmclkcc" }',
+      '{ .compatible = "qcom,sun-cambistmclkcc-v2" }')),
+):
+    original_cam = (lineage / source_name).read_text()
+    ported_cam = (ack / source_name).read_text()
+    for table in tables:
+        def cam_rows(text, table=table):
+            return text.split(table + "[] = {", 1)[1].split("};", 1)[0]
+        require(cam_rows(original_cam) == cam_rows(ported_cam),
+                f"Changed {table} table")
+    for token in tokens:
+        require(token not in ported_cam,
+                f"ACK-incompatible token {token} in {source_name}")
+    for compatible in compatibles:
+        require(compatible in ported_cam,
+                f"Missing compatible {compatible} in {source_name}")
+require("clk_rivian_evo_pll_configure" in
+        (ack / "drivers/clk/qcom/cambistmclkcc-sun.c").read_text(),
+        "Missing RIVIAN EVO configure call")
+print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates, GPU, display and camera clock tables")

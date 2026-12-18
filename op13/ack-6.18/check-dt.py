@@ -196,6 +196,21 @@ def check(tree):
     expect("dispcc_mx", "#clock-cells", 1)
     expect("dispcc_mx", "clocks", "rpmhcc", 0, "sleep_clk")
     strings("dispcc_mx", "clock-names", ["bi_tcxo sleep_clk"])
+    strings("camcc", "compatible", ["qcom,sun-camcc syscon"])
+    expect("camcc", "#clock-cells", 1)
+    expect("camcc", "#reset-cells", 1)
+    expect("camcc", "reg", 0xade0000, 0x20000)
+    expect("camcc", "clocks", "rpmhcc", 0, "rpmhcc", 1, "sleep_clk",
+           "gcc", 6)
+    strings("camcc", "clock-names",
+            ["bi_tcxo bi_tcxo_ao sleep_clk iface"])
+    expect("camcc", "qcom,cam_crm-crmc", "camcc_crmc")
+    strings("cambistmclkcc", "compatible", ["qcom,sun-cambistmclkcc syscon"])
+    expect("cambistmclkcc", "#clock-cells", 1)
+    expect("cambistmclkcc", "#reset-cells", 1)
+    expect("cambistmclkcc", "reg", 0x1760000, 0x6000)
+    expect("cambistmclkcc", "clocks", "rpmhcc", 0, "sleep_clk", "gcc", 5)
+    strings("cambistmclkcc", "clock-names", ["bi_tcxo sleep_clk iface"])
 
 
 def main():

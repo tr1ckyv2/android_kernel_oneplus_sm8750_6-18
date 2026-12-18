@@ -1,0 +1,346 @@
+--- a/drivers/clk/qcom/cambistmclkcc-sun.c
++++ b/drivers/clk/qcom/cambistmclkcc-sun.c
+@@ -10,6 +10,7 @@
+ #include <linux/module.h>
+ #include <linux/of_device.h>
+ #include <linux/of.h>
++#include <linux/platform_device.h>
+ #include <linux/regmap.h>
+ #include <linux/pm_runtime.h>
+ 
+@@ -24,13 +25,8 @@
+ #include "clk-regmap-mux.h"
+ #include "common.h"
+ #include "reset.h"
+-#include "vdd-level.h"
+ 
+-static DEFINE_VDD_REGULATORS(vdd_mx, VDD_LOW_L1 + 1, 1, vdd_corner);
+ 
+-static struct clk_vdd_class *cam_bist_mclk_cc_sun_regulators[] = {
+-	&vdd_mx,
+-};
+ 
+ enum {
+ 	P_BI_TCXO,
+@@ -46,7 +42,6 @@
+ 
+ static struct alpha_pll_config cam_bist_mclk_cc_pll0_config = {
+ 	.l = 0x32,
+-	.cal_l = 0x32,
+ 	.alpha = 0x0,
+ 	.config_ctl_val = 0x12000000,
+ 	.config_ctl_hi_val = 0x00890263,
+@@ -58,8 +53,7 @@
+ 	.offset = 0x0,
+ 	.vco_table = rivian_elu_vco,
+ 	.num_vco = ARRAY_SIZE(rivian_elu_vco),
+-	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_RIVIAN_ELU],
+-	.flags = DISABLE_TO_OFF,
++	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_RIVIAN_EVO],
+ 	.clkr = {
+ 		.hw.init = &(const struct clk_init_data) {
+ 			.name = "cam_bist_mclk_cc_pll0",
+@@ -67,13 +61,7 @@
+ 				.fw_name = "bi_tcxo",
+ 			},
+ 			.num_parents = 1,
+-			.ops = &clk_alpha_pll_rivian_elu_ops,
+-		},
+-		.vdd_data = {
+-			.vdd_class = &vdd_mx,
+-			.num_rate_max = VDD_NUM,
+-			.rate_max = (unsigned long[VDD_NUM]) {
+-				[VDD_LOW_L1] = 1125000000},
++			.ops = &clk_alpha_pll_rivian_evo_ops,
+ 		},
+ 	},
+ };
+@@ -112,20 +100,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk0_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -135,20 +116,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk1_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -158,20 +132,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk2_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -181,20 +148,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk3_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -204,20 +164,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk4_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -227,20 +180,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk5_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -250,20 +196,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk6_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -273,20 +212,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_0,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_mclk0_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_mclk7_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_0,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_0),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
+-	},
+-	.clkr.vdd_data = {
+-		.vdd_class = &vdd_mx,
+-		.num_rate_max = VDD_NUM,
+-		.rate_max = (unsigned long[VDD_NUM]) {
+-			[VDD_LOWER_D1] = 68571429},
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -301,14 +233,13 @@
+ 	.hid_width = 5,
+ 	.parent_map = cam_bist_mclk_cc_parent_map_1,
+ 	.freq_tbl = ftbl_cam_bist_mclk_cc_sleep_clk_src,
+-	.enable_safe_config = true,
+-	.flags = HW_CLK_CTRL_MODE,
++	.hw_clk_ctrl = true,
+ 	.clkr.hw.init = &(const struct clk_init_data) {
+ 		.name = "cam_bist_mclk_cc_sleep_clk_src",
+ 		.parent_data = cam_bist_mclk_cc_parent_data_1_ao,
+ 		.num_parents = ARRAY_SIZE(cam_bist_mclk_cc_parent_data_1_ao),
+ 		.flags = CLK_SET_RATE_PARENT,
+-		.ops = &clk_rcg2_ops,
++		.ops = &clk_rcg2_shared_ops,
+ 	},
+ };
+ 
+@@ -489,8 +420,6 @@
+ 	.config = &cam_bist_mclk_cc_sun_regmap_config,
+ 	.clks = cam_bist_mclk_cc_sun_clocks,
+ 	.num_clks = ARRAY_SIZE(cam_bist_mclk_cc_sun_clocks),
+-	.clk_regulators = cam_bist_mclk_cc_sun_regulators,
+-	.num_clk_regulators = ARRAY_SIZE(cam_bist_mclk_cc_sun_regulators),
+ };
+ 
+ static const struct of_device_id cam_bist_mclk_cc_sun_match_table[] = {
+@@ -520,60 +449,50 @@
+ 	struct regmap *regmap;
+ 	int ret;
+ 
+-	regmap = qcom_cc_map(pdev, &cam_bist_mclk_cc_sun_desc);
+-	if (IS_ERR(regmap))
+-		return PTR_ERR(regmap);
+-
+-	ret = qcom_cc_runtime_init(pdev, &cam_bist_mclk_cc_sun_desc);
++	ret = devm_pm_runtime_enable(&pdev->dev);
+ 	if (ret)
+ 		return ret;
+ 
+-	ret = pm_runtime_get_sync(&pdev->dev);
++	ret = pm_runtime_resume_and_get(&pdev->dev);
+ 	if (ret)
+ 		return ret;
+ 
++	regmap = qcom_cc_map(pdev, &cam_bist_mclk_cc_sun_desc);
++	if (IS_ERR(regmap)) {
++		ret = PTR_ERR(regmap);
++		goto err_put_rpm;
++	}
++
+ 	ret = cam_bist_mclk_cc_sun_fixup(pdev, regmap);
+ 	if (ret)
+-		return ret;
++		goto err_put_rpm;
+ 
+-	clk_rivian_elu_pll_configure(&cam_bist_mclk_cc_pll0, regmap, &cam_bist_mclk_cc_pll0_config);
++	clk_rivian_evo_pll_configure(&cam_bist_mclk_cc_pll0, regmap, &cam_bist_mclk_cc_pll0_config);
+ 
+-	/*
+-	 * Keep clocks always enabled:
+-	 *	cam_bist_mclk_cc_sleep_clk
+-	 */
++	/* Keep clocks always enabled: cam_bist_mclk_cc_sleep_clk */
+ 	regmap_update_bits(regmap, 0x40f8, BIT(0), BIT(0));
+ 
+-	ret = qcom_cc_really_probe(pdev, &cam_bist_mclk_cc_sun_desc, regmap);
++	ret = qcom_cc_really_probe(&pdev->dev, &cam_bist_mclk_cc_sun_desc, regmap);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to register CAM BIST MCLK CC clocks\n");
+-		return ret;
++		goto err_put_rpm;
+ 	}
+ 
+-	pm_runtime_put_sync(&pdev->dev);
++	pm_runtime_put(&pdev->dev);
+ 	dev_info(&pdev->dev, "Registered CAM BIST MCLK CC clocks\n");
+ 
+-	return ret;
+-}
++	return 0;
+ 
+-static void cam_bist_mclk_cc_sun_sync_state(struct device *dev)
+-{
+-	qcom_cc_sync_state(dev, &cam_bist_mclk_cc_sun_desc);
++err_put_rpm:
++	pm_runtime_put_sync(&pdev->dev);
++	return ret;
+ }
+ 
+-static const struct dev_pm_ops cam_bist_mclk_cc_sun_pm_ops = {
+-	SET_RUNTIME_PM_OPS(qcom_cc_runtime_suspend, qcom_cc_runtime_resume, NULL)
+-	SET_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
+-				pm_runtime_force_resume)
+-};
+-
+ static struct platform_driver cam_bist_mclk_cc_sun_driver = {
+ 	.probe = cam_bist_mclk_cc_sun_probe,
+ 	.driver = {
+ 		.name = "cam_bist_mclk_cc-sun",
+ 		.of_match_table = cam_bist_mclk_cc_sun_match_table,
+-		.sync_state = cam_bist_mclk_cc_sun_sync_state,
+-		.pm = &cam_bist_mclk_cc_sun_pm_ops,
+ 	},
+ };
+ 
