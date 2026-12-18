@@ -1,4 +1,5 @@
 name: OnePlus 13 kernel - persistent baseline
+run-name: "dodge · ${{ inputs.target || 'ack-probe' }} · ${{ github.ref_name }}"
 
 on:
   push:
@@ -6,6 +7,11 @@ on:
     paths: [.github/workflows/persistent-baseline.yml]
   workflow_dispatch:
     inputs:
+      target:
+        description: Build target (experimental, no flashable packages)
+        type: choice
+        options: [ack-probe, ack-image, baseline-6.6]
+        default: ack-probe
       clean_build:
         description: Use a fresh output directory for this run
         type: boolean
@@ -20,15 +26,16 @@ concurrency:
 
 jobs:
   baseline:
-    if: (github.event_name == 'workflow_dispatch' || github.event.before == '4e04741b58177692b1af000ef058b5e69a0d0284') && github.triggering_actor == 'tr1ckyv2' && github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && (github.ref == 'refs/heads/lineage-24.0' || github.ref == 'refs/heads/port-6.18')
+    if: (github.event_name == 'workflow_dispatch' || github.event.before == '582c81678ed2f36d60ec2fa3a6e9ce906f7b7320') && github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18'
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 240
     defaults:
       run:
         shell: bash
     env:
-      CLANG_PIN: d604c47753dee3241981cc106cd139a2da5eb7aa
-      CLANG_RELEASE: clang-r510928
+      TARGET: ${{ inputs.target || 'ack-probe' }}
+      CLANG_PIN: ${{ inputs.target == 'baseline-6.6' && 'd604c47753dee3241981cc106cd139a2da5eb7aa' || '67062928e797b284f73241cc3b26be382a965c20' }}
+      CLANG_RELEASE: ${{ inputs.target == 'baseline-6.6' && 'clang-r510928' || 'clang-r596125' }}
       CCACHE_MAXSIZE: 15G
       KBUILD_BUILD_USER: op13-ci
       KBUILD_BUILD_HOST: actions-618
@@ -40,6 +47,7 @@ jobs:
           for tool in git make gcc g++ bc bison flex perl python3 openssl pahole ccache rsync tar xz gzip lz4 dtc depmod flock; do
             command -v "$tool" >/dev/null || { echo "::error::Missing host prerequisite: $tool"; exit 1; }
           done
+          if [[ "$TARGET" != baseline-6.6 ]]; then command -v fdtget; fi
           df -h "$HOME"
           free -h
 
@@ -86,7 +94,7 @@ jobs:
             git -C "$temp" remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
             git -C "$temp" sparse-checkout init --cone
             git -C "$temp" sparse-checkout set "$CLANG_RELEASE"
-            git -C "$temp" fetch --depth=1 --filter=blob:none origin "$CLANG_PIN"
+            git -C "$temp" -c http.version=HTTP/1.1 fetch --depth=1 --filter=blob:none origin "$CLANG_PIN"
             git -C "$temp" checkout --detach FETCH_HEAD
             test "$(git -C "$temp" rev-parse HEAD)" = "$CLANG_PIN"
             test -x "$temp/$CLANG_RELEASE/bin/clang"
@@ -102,7 +110,19 @@ jobs:
           printf 'OP13_CACHE=%s\nLLVM_DIR=%s\nCCACHE_DIR=%s\n' "$cache" "$toolroot/$CLANG_RELEASE/bin/" "$cache/ccache" >> "$GITHUB_ENV"
           CCACHE_DIR="$cache/ccache" ccache --max-size="$CCACHE_MAXSIZE"
 
+      - name: Compile Sun drivers and dodge device trees against Android 17 ACK
+        if: env.TARGET != 'baseline-6.6'
+        env:
+          CLEAN_BUILD: ${{ inputs.clean_build }}
+          BUILD_IMAGE: ${{ env.TARGET == 'ack-image' }}
+        run: |
+          set -euo pipefail
+          export DIST_DIR="$RUNNER_TEMP/op13-ack-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'DIST_DIR=%s\n' "$DIST_DIR" >> "$GITHUB_ENV"
+          bash "$GITHUB_WORKSPACE/kernel/oneplus/sm8750/op13/ack-6.18/build.sh"
+
       - name: Build kernel Image, in-tree modules and device trees
+        if: env.TARGET == 'baseline-6.6'
         env:
           CLEAN_BUILD: ${{ inputs.clean_build }}
         run: |
@@ -148,10 +168,10 @@ jobs:
           printf 'DIST_DIR=%s\n' "$dist" >> "$GITHUB_ENV"
           ccache -s
 
-      - name: Upload baseline artifact (not a flashable package)
+      - name: Upload build checks (development only)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: op13-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          name: op13-${{ env.TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.DIST_DIR }}/
           include-hidden-files: true
           retention-days: 7
