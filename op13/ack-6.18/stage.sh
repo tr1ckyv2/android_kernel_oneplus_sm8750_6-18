@@ -18,16 +18,19 @@ dt=arch/arm64/boot/dts/dodge
 header=include/dt-bindings/clock/qcom,tcsrcc-sun.h
 gpucc_header=include/dt-bindings/clock/qcom,gpucc-sun.h
 gxclkctl_header=include/dt-bindings/clock/qcom,gxclkctl-sun.h
+dispcc_header=include/dt-bindings/clock/qcom,dispcc-sun.h
 mkdir -p "$tmp/$clk" "$tmp/$pins" "$tmp/$dt" "$tmp/$(dirname "$header")"
 cp "$lineage/$clk/tcsrcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$clk/gpucc-sun.c" "$tmp/$clk/"
+cp "$lineage/$clk/dispcc-sun.c" "$tmp/$clk/"
 cp "$lineage/$pins/pinctrl-sun.c" "$tmp/$pins/"
 cp "$lineage/$header" "$tmp/$header"
 cp "$lineage/$gpucc_header" "$tmp/$gpucc_header"
 cp "$lineage/$gxclkctl_header" "$tmp/$gxclkctl_header"
+cp "$lineage/$dispcc_header" "$tmp/$dispcc_header"
 git -C "$ack" show "HEAD:$clk/clk-rpmh.c" > "$tmp/$clk/clk-rpmh.c"
 git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-sun.patch" \
-    "$here/clk-rpmh-sun.patch" "$here/gpucc-sun.patch"
+    "$here/clk-rpmh-sun.patch" "$here/gpucc-sun.patch" "$here/dispcc-sun.patch"
 for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile"; do
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
@@ -35,6 +38,7 @@ cat "$here/Kconfig" > "$tmp/drivers/Kconfig.dodge"
 printf '\nsource "drivers/Kconfig.dodge"\n' >> "$tmp/drivers/Kconfig"
 printf '\nobj-$(CONFIG_SM_TCSRCC_SUN) += tcsrcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_GPUCC_SUN) += gpucc-sun.o\n' >> "$tmp/$clk/Makefile"
+printf '\nobj-$(CONFIG_SM_DISPCC_SUN) += dispcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_PINCTRL_SUN) += pinctrl-sun.o\n' >> "$tmp/$pins/Makefile"
 
 # ACK builds .dtbo from .dtso. Keep Lineage's vendor repo unchanged.

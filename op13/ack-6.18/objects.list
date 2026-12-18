@@ -3,6 +3,7 @@ SM_TCSRCC_SUN drivers/clk/qcom/tcsrcc-sun.o
 QCOM_CLK_RPMH drivers/clk/qcom/clk-rpmh.o
 SM_GCC_8750 drivers/clk/qcom/gcc-sm8750.o
 SM_GPUCC_SUN drivers/clk/qcom/gpucc-sun.o
+SM_DISPCC_SUN drivers/clk/qcom/dispcc-sun.o
 INTERCONNECT_QCOM_SM8750 drivers/interconnect/qcom/sm8750.o
 INTERCONNECT_QCOM_RPMH drivers/interconnect/qcom/icc-rpmh.o
 INTERCONNECT_QCOM_BCM_VOTER drivers/interconnect/qcom/bcm-voter.o

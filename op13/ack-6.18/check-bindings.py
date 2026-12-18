@@ -79,4 +79,26 @@ require('{ .compatible = "qcom,sun-gpucc" }' in ported_gpu,
         "Missing Sun GPU clock compatible")
 require('{ .compatible = "qcom,sun-gx_clkctl" }' in ported_gpu,
         "Missing Sun GX clock control compatible")
-print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates and GPU clock tables")
+dispcc_source = Path("drivers/clk/qcom/dispcc-sun.c")
+rel = bindings / "qcom,dispcc-sun.h"
+require((ack / rel).read_bytes() == (lineage / rel).read_bytes(),
+        "Changed qcom,dispcc-sun.h binding")
+original_disp = (lineage / dispcc_source).read_text()
+ported_disp = (ack / dispcc_source).read_text()
+for table in ("disp_cc_sun_clocks", "disp_cc_mx_sun_clocks",
+              "disp_cc_sun_gdscs", "disp_cc_sun_resets"):
+    def disp_rows(text, table=table):
+        return text.split(table + "[] = {", 1)[1].split("};", 1)[0]
+    require(disp_rows(original_disp) == disp_rows(ported_disp),
+            f"Changed {table} table")
+for token in ("vdd_data", "DEFINE_VDD", "clk_regulators", "qcom_cc_runtime",
+              "qcom_cc_sync_state", "enable_safe_config", "HW_CLK_CTRL_MODE",
+              "HW_CTRL_SKIP_DIS", "cal_l", "DISABLE_TO_OFF", "vdd-level.h",
+              "clk_crm", "disp_crm", "crmb_ops", ".crm"):
+    require(token not in ported_disp,
+            f"ACK-incompatible token {token} in dispcc-sun.c")
+require('{ .compatible = "qcom,sun-dispcc" }' in ported_disp,
+        "Missing Sun display clock compatible")
+require('{ .compatible = "qcom,sun-dispcc_mx" }' in ported_disp,
+        "Missing Sun display MX clock compatible")
+print("Verified 25 RPMh slots, Sun pin and PDC tables, TCSR gates, GPU and display clock tables")

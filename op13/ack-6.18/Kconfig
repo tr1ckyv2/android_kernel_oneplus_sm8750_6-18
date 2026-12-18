@@ -19,3 +19,10 @@ config SM_GPUCC_SUN
 	help
 	  Support the downstream Sun GPU_CC and GX_CLKCTL clocks, resets and
 	  power domains used by the Adreno GPU and KGSL drivers.
+
+config SM_DISPCC_SUN
+	tristate "Qualcomm Sun display clock controller (OnePlus 13)"
+	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM && QCOM_GDSC
+	help
+	  Support the downstream Sun display clock controller and its
+	  display MX child device.

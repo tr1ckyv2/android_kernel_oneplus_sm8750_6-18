@@ -182,6 +182,20 @@ def check(tree):
     strings("gpucc", "clock-names", ["bi_tcxo gpll0_out_main gpll0_out_main_div"])
     strings("gxclkctl", "compatible", ["qcom,sun-gx_clkctl"])
     expect("gxclkctl", "power-domains", "gpucc", 0)
+    strings("dispcc", "compatible", ["qcom,sun-dispcc syscon"])
+    expect("dispcc", "#clock-cells", 1)
+    expect("dispcc", "#reset-cells", 1)
+    expect("dispcc", "#power-domain-cells", 1)
+    expect("dispcc", "reg", 0xaf00000, 0x20000)
+    expect("dispcc", "clocks", "rpmhcc", 0, "rpmhcc", 1, "sleep_clk",
+           "gcc", 15)
+    strings("dispcc", "clock-names",
+            ["bi_tcxo bi_tcxo_ao sleep_clk iface"])
+    expect("dispcc", "qcom,disp_crm-crmc", "dispcc_crmc")
+    strings("dispcc_mx", "compatible", ["qcom,sun-dispcc_mx"])
+    expect("dispcc_mx", "#clock-cells", 1)
+    expect("dispcc_mx", "clocks", "rpmhcc", 0, "sleep_clk")
+    strings("dispcc_mx", "clock-names", ["bi_tcxo sleep_clk"])
 
 
 def main():

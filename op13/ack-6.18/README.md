@@ -97,6 +97,17 @@ field. The driver registers the GPU_CC controller and the GX_CLKCTL power
 domain provider. Clock rates, GDSC power-on and power collapse need device
 testing before a GPU driver is enabled.
 
+## Display clocks
+
+ACK 6.18 has no SM8750 display clock controller. The port stages the
+downstream Sun `dispcc-sun` driver with its original clock, reset and GDSC
+tables and the vendor display clock binding. The stage removes downstream
+VDD voting, the display CRM performance control and the `DISABLE_TO_OFF`
+PLL flag, then uses the ACK runtime PM helpers. Hardware-clocked RCGs use
+shared ops. `dispcc_mx` is populated as a child device from the same
+binding. DSI and DP PHY parent clocks, GDSC power transitions and clock
+rates need device testing with the display stack before enabling a panel.
+
 ## GENI buses and thermal monitoring
 
 The private copy of sun-qupv3.dtsi uses three-cell GPI requests for the
