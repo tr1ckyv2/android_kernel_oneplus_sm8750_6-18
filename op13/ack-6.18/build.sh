@@ -42,10 +42,7 @@ if [[ "${CLEAN_BUILD:-false}" == true ]]; then
     trap 'rm -rf -- "$out"' EXIT
 fi
 mkdir -p "$out"
-jobs="$(nproc)"
-ram_jobs="$(awk '/MemAvailable:/ {print int($2/2097152)}' /proc/meminfo)"
-(( ram_jobs >= 1 )) || ram_jobs=1
-(( jobs <= ram_jobs )) || jobs="$ram_jobs"
+jobs="$(python3 "$here/parallel.py")"
 args=(-C "$ack" "O=$out" ARCH=arm64 LLVM=1 "CC=ccache clang"
       KCFLAGS=-D__ANDROID_COMMON_KERNEL__ LOCALVERSION=-dodge-dev)
 echo "Compiling $tag for dodge with $jobs jobs"
@@ -66,7 +63,7 @@ while read -r key obj; do
     grep -Eq "^CONFIG_$key=(y|m)$" "$out/.config" || { echo "Missing CONFIG_$key for $obj" >&2; exit 1; }
     objects+=("$obj")
 done < "$here/objects.list"
-make "${args[@]}" -j"$jobs" "${objects[@]}"
+python3 "$here/parallel.py" Drivers make "${args[@]}" -j"$jobs" "${objects[@]}"
 for obj in "${objects[@]}"; do
     test -s "$out/$obj"
     llvm-readelf -h "$out/$obj" | grep 'Machine:.*AArch64'
@@ -76,13 +73,13 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
 fi
 dt=arch/arm64/boot/dts/dodge
 # Keep downstream binding IDs confined to the device trees.
-make "${args[@]}" -j"$jobs" dtbs "dtstree=$dt" DTC_FLAGS=-@ \
+python3 "$here/parallel.py" DTBs make "${args[@]}" -j"$jobs" dtbs "dtstree=$dt" DTC_FLAGS=-@ \
     "DTC_INCLUDE=$src/scripts/dtc/include-prefixes"
 for file in {sun,sun-v2,sunp,sunp-v2}.dtb dodge-{23821,23893}-sun-overlay{,-T0}.dtbo; do
     test -s "$out/$dt/$file"
     cp "$out/$dt/$file" "$DIST_DIR/"
 done
-python3 "$here/check-dt.py" "$DIST_DIR" --overlay-tool "$out/scripts/dtc/fdtoverlay" | tee "$DIST_DIR/overlay-tests.txt"
+python3 "$here/parallel.py" Overlays python3 "$here/check-dt.py" "$DIST_DIR" --jobs "$jobs" --overlay-tool "$out/scripts/dtc/fdtoverlay" | tee "$DIST_DIR/overlay-tests.txt"
 cp "$here/objects.list" "$DIST_DIR/"
 python3 "$here/inventory.py" "$ack" "$DIST_DIR" > "$DIST_DIR/driver-sources.tsv"
 for base in "$DIST_DIR"/*.dtb; do
@@ -98,7 +95,7 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
     if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
         echo "All 16 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
     fi
-    make "${args[@]}" -j"$jobs" Image modules
+    python3 "$here/parallel.py" Kernel make "${args[@]}" -j"$jobs" Image modules
     cp "$out/arch/arm64/boot/Image" "$out/Module.symvers" "$out/modules.order" "$DIST_DIR/"
 fi
 ccache -s

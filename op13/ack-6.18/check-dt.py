@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Test the final OnePlus 13 wiring, including properties replaced by overlays."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import functools
 from pathlib import Path
 import subprocess
@@ -112,23 +113,32 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("dist", type=Path)
     parser.add_argument("--overlay-tool", default="fdtoverlay")
+    parser.add_argument("--jobs", type=int, default=1)
     args = parser.parse_args()
+
+    def verify(case):
+        board, project, ids, suffix = case
+        overlay = f"dodge-{project}-sun-overlay{suffix}.dtbo"
+        # Project IDs are bootloader metadata on the overlay root.
+        actual = subprocess.check_output(
+            ["fdtget", "-tu", args.dist / overlay, "/", "oplus,project-id"],
+            text=True).strip()
+        if actual != ids:
+            raise SystemExit(f"Unexpected project IDs {actual} in {overlay}")
+        merged = Path(temp) / f"{board}-{overlay}.dtb"
+        subprocess.run([args.overlay_tool, "-i", args.dist / (board + ".dtb"),
+                        "-o", merged, args.dist / overlay], check=True)
+        check(merged)
+        return f"PASS {board} + {overlay}"
+
+    cases = [(board, project, ids, suffix)
+             for board in ("sun", "sun-v2", "sunp", "sunp-v2")
+             for project, ids in (("23821", "23821"), ("23893", "23893 23894 23895"))
+             for suffix in ("", "-T0")]
     with tempfile.TemporaryDirectory() as temp:
-        for board in ("sun", "sun-v2", "sunp", "sunp-v2"):
-            for project, ids in (("23821", "23821"), ("23893", "23893 23894 23895")):
-                for suffix in ("", "-T0"):
-                    overlay = f"dodge-{project}-sun-overlay{suffix}.dtbo"
-                    # Project IDs are bootloader metadata on the overlay root.
-                    actual = subprocess.check_output(
-                        ["fdtget", "-tu", args.dist / overlay, "/", "oplus,project-id"],
-                        text=True).strip()
-                    if actual != ids:
-                        raise SystemExit(f"Unexpected project IDs {actual} in {overlay}")
-                    merged = Path(temp) / f"{board}-{overlay}.dtb"
-                    subprocess.run([args.overlay_tool, "-i", args.dist / (board + ".dtb"),
-                                    "-o", merged, args.dist / overlay], check=True)
-                    check(merged)
-                    print(f"PASS {board} + {overlay}", flush=True)
+        with ThreadPoolExecutor(max_workers=min(args.jobs, 6)) as pool:
+            for line in pool.map(verify, cases):
+                print(line, flush=True)
 
 
 if __name__ == "__main__":
