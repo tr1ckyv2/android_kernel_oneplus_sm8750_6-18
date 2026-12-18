@@ -1,10 +1,7 @@
 name: OnePlus 13 kernel - persistent baseline
-run-name: "dodge · ${{ inputs.target || 'ack-image' }} · ${{ github.ref_name }}"
+run-name: "dodge · ${{ inputs.target || 'ack-probe' }} · ${{ github.ref_name }}"
 
 on:
-  push:
-    branches: [port-6.18]
-    paths: [.github/workflows/persistent-baseline.yml]
   workflow_dispatch:
     inputs:
       target:
@@ -26,14 +23,14 @@ concurrency:
 
 jobs:
   baseline:
-    if: (github.event_name == 'workflow_dispatch' || github.event.before == 'f59e3754d7dbe203fa0140be0521408cd7710f2a') && github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18'
+    if: github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18'
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 240
     defaults:
       run:
         shell: bash
     env:
-      TARGET: ${{ inputs.target || 'ack-image' }}
+      TARGET: ${{ inputs.target || 'ack-probe' }}
       CLANG_PIN: ${{ inputs.target == 'baseline-6.6' && 'd604c47753dee3241981cc106cd139a2da5eb7aa' || '67062928e797b284f73241cc3b26be382a965c20' }}
       CLANG_RELEASE: ${{ inputs.target == 'baseline-6.6' && 'clang-r510928' || 'clang-r596125' }}
       CCACHE_MAXSIZE: 15G
