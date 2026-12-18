@@ -67,8 +67,8 @@ SM8750 MTP reference topology and the voltage limits in sun-regulators.dtsi.
 Verify these assumptions, rail sequencing, gear transitions and suspend on
 both OnePlus board revisions before considering any deployment.
 
-An ack-image build collects the linked storage modules and their modinfo
-dependencies in storage-modules/ alongside dependencies.tsv. It needs kmod
+An ack-image build collects the linked storage and ported clock modules and
+their modinfo dependencies in storage-modules/ alongside dependencies.tsv. It needs kmod
 (modinfo). The set includes DT providers explicitly, but is not a complete
 vendor ramdisk or a modules.load file. A successful build does not establish
 that any driver can probe on the phone.
