@@ -205,7 +205,9 @@ def check(tree):
     strings("camcc", "clock-names",
             ["bi_tcxo bi_tcxo_ao sleep_clk iface"])
     expect("camcc", "qcom,cam_crm-crmc", "camcc_crmc")
-    strings("cambistmclkcc", "compatible", ["qcom,sun-cambistmclkcc syscon"])
+    strings("cambistmclkcc", "compatible",
+            ["qcom,sun-cambistmclkcc syscon",
+             "qcom,sun-cambistmclkcc-v2 syscon"])
     expect("cambistmclkcc", "#clock-cells", 1)
     expect("cambistmclkcc", "#reset-cells", 1)
     expect("cambistmclkcc", "reg", 0x1760000, 0x6000)
