@@ -31,3 +31,17 @@ SERIAL_QCOM_GENI drivers/tty/serial/qcom_geni_serial.o
 NVMEM_QCOM_QFPROM drivers/nvmem/qfprom.o
 QCOM_TSENS drivers/thermal/qcom/tsens.o
 QCOM_TSENS drivers/thermal/qcom/tsens-v2.o
+COMMON_CLK_QCOM drivers/clk/qcom/common.o
+QCOM_GDSC drivers/clk/qcom/gdsc.o
+QCOM_RPMH drivers/soc/qcom/rpmh.o
+QCOM_RPMHPD drivers/pmdomain/qcom/rpmhpd.o
+REGULATOR_FIXED_VOLTAGE drivers/regulator/fixed.o
+INTERCONNECT_QCOM drivers/interconnect/qcom/icc-common.o
+PM_OPP drivers/opp/core.o
+QCOM_SCM drivers/firmware/qcom/qcom_scm.o
+QCOM_TZMEM drivers/firmware/qcom/qcom_tzmem.o
+QCOM_INLINE_CRYPTO_ENGINE drivers/soc/qcom/ice.o
+SCSI_UFSHCD_PLATFORM drivers/ufs/host/ufshcd-pltfrm.o
+SCSI_UFSHCD drivers/ufs/core/ufshcd.o
+SCSI_UFSHCD drivers/ufs/core/ufs-mcq.o
+SCSI_UFS_CRYPTO drivers/ufs/core/ufshcd-crypto.o

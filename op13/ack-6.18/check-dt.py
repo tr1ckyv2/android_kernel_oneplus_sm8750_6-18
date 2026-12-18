@@ -32,7 +32,7 @@ def check(tree):
         if result not in values:
             raise SystemExit(f"{tree.name} unexpected {label}.{key} {result}")
 
-    for node in ("apps_bcm_voter", "rpmhcc"):
+    for node in ("apps_bcm_voter", "rpmhcc", "rpmhpd"):
         if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
             raise SystemExit(f"RSC cannot populate {node}")
     for dma in ("gpi_dma1", "gpi_dma2"):
@@ -67,6 +67,10 @@ def check(tree):
         label = f"tsens{index}"
         strings(label, "compatible", ["qcom,tsens-v2"])
         expect(label, "#qcom,sensors", count)
+    strings("aop_cmd_db_mem", "compatible", ["qcom,cmd-db"])
+    expect("aop_cmd_db_mem", "reg", 0, 0x81c60000, 0, 0x20000)
+    strings("apps_rsc", "reg-names", ["drv-0 drv-1 drv-2"])
+    expect("apps_rsc", "qcom,tcs-offset", 0xd00)
     expect("apps_rsc", "qcom,drv-id", 2)
     expect("apps_rsc", "qcom,tcs-config", 2, 3, 0, 2, 1, 2, 3, 0)
     expect("rpmhcc", "clocks", "xo_board")
@@ -74,16 +78,54 @@ def check(tree):
     strings("gcc", "compatible", ["qcom,sm8750-gcc syscon"])
     expect("gcc", "clocks", "rpmhcc", 0, "rpmhcc", 1, "sleep_clk", "pcie_0_pipe_clk",
            "ufsphy_mem", 0, "ufsphy_mem", 1, "ufsphy_mem", 2, "usb_qmp_dp_phy", 0)
+    strings("rpmhpd", "compatible", ["qcom,sm8750-rpmhpd"])
+    expect("rpmhpd", "#power-domain-cells", 1)
+    expect("rpmhpd", "operating-points-v2", "rpmhpd_opps")
+    expect("gcc", "power-domains", "rpmhpd", 0, "rpmhpd", 8)
+    expect("gcc", "#power-domain-cells", 1)
+    for node in ("aggre1_noc", "aggre2_noc", "clk_virt", "config_noc", "cnoc_main",
+                 "gem_noc", "mc_virt", "system_noc", "lpass_ag_noc", "lpass_lpiaon_noc",
+                 "lpass_lpicx_noc", "mmss_noc", "nsp_noc", "pcie_noc"):
+        expect(node, "#interconnect-cells", 2)
+        expect(node, "qcom,bcm-voters", "apps_bcm_voter")
+    expect("aggre1_noc", "clocks", "gcc", 1, "gcc", 3)
+    strings("qcom_scm", "compatible", ["qcom,scm-sm8750 qcom,scm"])
+    expect("qcom_scm", "interconnects", "aggre2_noc", 2, 7, "mc_virt", 1, 7)
+    expect("qupv3_se4_spi", "interconnects", "clk_virt", 1, 7, "clk_virt", 4, 7,
+           "gem_noc", 2, 7, "config_noc", 19, 7, "aggre1_noc", 1, 7, "mc_virt", 1, 7)
     for node in ("ufshc_mem", "ufsphy_mem"):
         strings(node, "status", ["ok", "okay"])
-    strings("ufsphy_mem", "compatible", ["qcom,sm8750-qmp-ufs-phy"])
+    strings("ufsphy_mem", "compatible", ["oneplus,dodge-qmp-ufs-phy qcom,sm8750-qmp-ufs-phy"])
+    strings("ufshc_mem", "compatible", ["qcom,sm8750-ufshc qcom,ufshc jedec,ufs-2.0"])
+    strings("ufshc_mem", "clock-names", ["core_clk bus_aggr_clk iface_clk core_clk_unipro "
+                                         "ice_core_clk ref_clk tx_lane0_sync_clk "
+                                         "rx_lane0_sync_clk rx_lane1_sync_clk"])
+    strings("ufshc_mem", "reg-names", ["ufs_mem ice mcq_sqd mcq_vs"])
+    expect("ufshc_mem", "reg", 0x1d84000, 0x3000, 0x1d88000, 0x18000,
+           0x1da5000, 0x2000, 0x1da4000, 0x10)
+    expect("ufshc_mem", "lanes-per-direction", 2)
+    strings("ufshc_mem", "reset-names", ["rst"])
+    strings("ufshc_mem", "phy-names", ["ufsphy"])
+    strings("ufsphy_mem", "clock-names", ["ref ref_aux qref"])
+    strings("ufsphy_mem", "reset-names", ["ufsphy"])
     expect("ufshc_mem", "resets", "gcc", 21)
     expect("ufshc_mem", "reset-gpios", "tlmm", 215, 1)
     expect("ufshc_mem", "phys", "ufsphy_mem")
     expect("ufshc_mem", "iommus", "apps_smmu", 0x60, 0)
     expect("ufshc_mem", "power-domains", "gcc", 3)
-    expect("ufshc_mem", "interconnects", "aggre1_noc", 4, "mc_virt", 1,
-           "gem_noc", 2, "config_noc", 26)
+    strings("ufshc_mem", "interconnect-names", ["ufs-ddr cpu-ufs"])
+    expect("ufshc_mem", "interconnects", "aggre1_noc", 4, 7, "mc_virt", 1, 7,
+           "gem_noc", 2, 3, "config_noc", 26, 3)
+    props = subprocess.check_output(["fdtget", "-p", tree, path("ufshc_mem")], text=True)
+    if "freq-table-hz" in props.split():
+        raise SystemExit(f"{tree.name} has incompatible legacy UFS frequencies")
+    expect("ufshc_mem", "operating-points-v2", "dodge_ufs_opps")
+    expect("ufshc_mem", "required-opps", "rpmhpd_opp_nom")
+    for opp, freq, rail, level in (("dodge_ufs_low", 100000000, "rpmhpd_opp_low_svs", 64),
+                                   ("dodge_ufs_nom", 403000000, "rpmhpd_opp_nom", 256)):
+        expect(rail, "opp-level", level)
+        expect(opp, "required-opps", rail)
+        expect(opp, "opp-hz", 0, freq, 0, 0, 0, 0, 0, freq, 0, freq, 0, 0, 0, 0, 0, 0, 0, 0)
     expect("ufshc_mem", "clocks", "gcc", 138, "gcc", 1, "gcc", 137, "gcc", 153,
            "gcc", 141, "rpmhcc", 4, "gcc", 151, "gcc", 147, "gcc", 149)
     expect("ufsphy_mem", "resets", "ufshc_mem", 0)
@@ -93,12 +135,36 @@ def check(tree):
     expect("ufshc_mem", "vccq-supply", "dodge_l1d")
     expect("ufsphy_mem", "vdda-phy-supply", "dodge_l1j")
     expect("ufsphy_mem", "vdda-pll-supply", "dodge_l3g")
-    expect("dodge_l1j", "regulator-min-microvolt", 912000)
+    expect("ufshc_mem", "qcom,vddp-ref-clk-supply", "dodge_l2i")
+    expect("ufshc_mem", "qcom,vccq-parent-supply", "dodge_s7i")
+    expect("ufsphy_mem", "vdda-qref-supply", "dodge_l3i")
+    expect("ufsphy_mem", "vdda-refgen-supply", "dodge_l1f")
+    for label, low, high in (("l1j", 912000, 920000), ("l3g", 1200000, 1256000),
+                             ("l1d", 1200000, 1200000), ("l17b", 2504000, 2504000),
+                             ("l1f", 880000, 920000), ("l3i", 880000, 912000),
+                             ("l2i", 1200000, 1200000), ("s1d", 880000, 1100000),
+                             ("s7i", 1224000, 1340000), ("s3g", 1856000, 2000000),
+                             ("bob1", 3008000, 4000000), ("bob2", 2704000, 3008000)):
+        expect("dodge_" + label, "regulator-min-microvolt", low)
+        expect("dodge_" + label, "regulator-max-microvolt", high)
+    for pmic, supplies in {
+            "b": {"l17": "bob2", "l1-l4-l10": "s3g", "l5-l16": "bob1", "l15": "s3g",
+                  "bob1": "vph", "bob2": "vph"},
+            "d": {"l1": "s7i", "l2": "s1d", "s1": "vph"},
+            "f": {"l1": "s1d"}, "g": {"l3": "s7i", "s3": "vph"},
+            "i": {"l2": "s7i", "l3": "s1d", "s7": "vph"}, "j": {"l1": "s1d"}
+    }.items():
+        parent = path("apps_rsc") + "/regulators-" + pmic
+        if read(parent, "qcom,pmic-id") != pmic:
+            raise SystemExit(f"{tree.name} invalid PMIC ID at {parent}")
+        for name, source in supplies.items():
+            if int(read(parent, f"vdd-{name}-supply", "u")) != ph("dodge_" + source):
+                raise SystemExit(f"{tree.name} {parent} wrong supply for {name}")
     strings("usb0", "compatible", ["qcom,dwc3"])
     expect("usb0", "resets", "gcc", 22)
     expect("usb0", "power-domains", "gcc", 4)
-    expect("usb0", "interconnects", "aggre1_noc", 5, "mc_virt", 1,
-           "gem_noc", 2, "config_noc", 27)
+    expect("usb0", "interconnects", "aggre1_noc", 5, 7, "mc_virt", 1, 7,
+           "gem_noc", 2, 7, "config_noc", 27, 7)
     expect("dwc3_0", "phys", "eusb2_phy0", "usb_qmp_dp_phy", 4)
     expect("eusb2_phy0", "phys", "pmih010x_eusb2_repeater")
     expect("eusb2_phy0", "clocks", "tcsrcc", 2)

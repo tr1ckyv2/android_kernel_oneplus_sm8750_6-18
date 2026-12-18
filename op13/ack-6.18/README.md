@@ -53,10 +53,27 @@ the command database.
 
 The port uses SM8750 GCC and the AP interconnect providers from ACK.
 `map-dt.py` translates shared symbolic IDs for both base and overlay sources.
-Separate camera, display and PCIe offload votes remain unported. The temporary
-MTP edits keep UFS attached to the ACK QMP driver and GCC power domains.
-The RSC clock controller and BCM voter are direct children of the AP RSC.
-Eleven LDO definitions cover storage, USB and touch. The PMIH010x repeater
+The staged Sun files use two-cell AP interconnects with one AP BCM voter.
+The UFS DDR path keeps the always tag and CPU configuration uses active-only.
+Separate camera, display and PCIe offload votes remain unported.
+
+The AP RSC hosts RPMh clocks, the BCM voter, RPMh power domains and regulator
+banks. GCC uses CX and MX as parents based on the Sun GCC voltage votes.
+The UFS OPPs cover 100 and 403 MHz with the vendor nine-clock layout, including
+the host's ICE clock. SCM has a crypto to DDR path. The OnePlus QMP variant
+adds QREF and REFGEN to the PHY bulk sequence. The host holds the shared reset
+reference rail while bound. Parent supplies for the eleven LDOs follow the
+SM8750 MTP reference topology and the voltage limits in sun-regulators.dtsi.
+Verify these assumptions, rail sequencing, gear transitions and suspend on
+both OnePlus board revisions before considering any deployment.
+
+An ack-image build collects the linked storage modules and their modinfo
+dependencies in storage-modules/ alongside dependencies.tsv. It needs kmod
+(modinfo). The set includes DT providers explicitly, but is not a complete
+vendor ramdisk or a modules.load file. A successful build does not establish
+that any driver can probe on the phone.
+
+The PMIH010x repeater
 uses the existing no-trim configuration as an experimental assumption.
 The USB wrapper uses the two-node binding. USB role switching, DP alternate
 mode, storage power transitions and inline encryption need device testing.

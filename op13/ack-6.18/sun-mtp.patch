@@ -12,7 +12,7 @@
  	vdda-phy-max-microamp = <213000>;
  	/*
  	 * Platforms supporting Gear 5 && Rate B require a different
-@@ -209,40 +207,35 @@
+@@ -209,43 +207,38 @@
  	vdda-phy-min-microvolt = <912000>;
  
  	/* VDDA_UFS_0_1P2 */
@@ -59,7 +59,11 @@
 +	qcom,vddp-ref-clk-supply = <&dodge_l2i>;
  	qcom,vddp-ref-clk-max-microamp = <100>;
  
- 	qcom,vccq-parent-supply = <&pm_v8i_s7>;
+-	qcom,vccq-parent-supply = <&pm_v8i_s7>;
++	qcom,vccq-parent-supply = <&dodge_s7i>;
+ 	qcom,vccq-parent-max-microamp = <210000>;
+ 
+ 	reset-gpios = <&tlmm 215 GPIO_ACTIVE_LOW>;
 @@ -310,8 +303,7 @@
  // #endif
  

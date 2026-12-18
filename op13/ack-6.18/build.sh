@@ -142,6 +142,7 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
         echo "All 16 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
     fi
     python3 "$here/parallel.py" Kernel make "${args[@]}" -j"$jobs" Image modules
+    python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules"
     cp "$out/arch/arm64/boot/Image" "$out/Module.symvers" "$out/modules.order" "$DIST_DIR/"
 fi
 ccache -s

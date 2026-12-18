@@ -41,6 +41,11 @@ repeater=drivers/phy/qualcomm/phy-qcom-eusb2-repeater.c
 mkdir -p "$tmp/$(dirname "$repeater")"
 git -C "$ack" show "HEAD:$repeater" > "$tmp/$repeater"
 git -C "$tmp" apply --whitespace=error "$here/pmih010x.patch"
+for path in drivers/phy/qualcomm/phy-qcom-qmp-ufs.c drivers/ufs/host/ufs-qcom.c; do
+    mkdir -p "$tmp/$(dirname "$path")"
+    git -C "$ack" show "HEAD:$path" > "$tmp/$path"
+done
+git -C "$tmp" apply --whitespace=error "$here/dodge-ufs.patch"
 for base in sun sun-v2 sunp sunp-v2; do
     printf '#include "dodge-bindings.h"\n#include "qcom/%s.dts"\n#include "dodge-soc.dtsi"\n' "$base" > "$tmp/$dt/$base.dts"
     printf 'dtb-y += %s.dtb\n' "$base" >> "$tmp/$dt/Makefile"

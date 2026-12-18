@@ -34,4 +34,50 @@ for vendor, upstream in [
             header.extend([f'#undef {key}', f'#define {key} {new[key]}'])
             changes += 1
     print(f'{vendor}: checked {len(shared)} AP IDs, translated {changes}')
+# Include only the domain indices. The vendor level header remains in use.
+domains = (ack / root / "power/qcom,rpmhpd.h").read_text()
+for key in ("RPMHPD_CX", "RPMHPD_MX"):
+    match = re.search(rf"^#define\s+{key}\s+(\d+)$", domains, re.M)
+    if not match:
+        raise SystemExit(f"Missing ACK power domain {key}")
+    header.append(f"#define {key} {match[1]}")
+
 (out / 'dodge-bindings.h').write_text('\n'.join(header) + '\n')
+
+
+# The Sun AP providers share consumers across multiple include files. Switch
+# their specifier width and all consumers together, preserving offload IDs.
+def tag_path(match):
+    path = match[0]
+    endpoints = re.findall(r'&\w+\s+(?:MASTER|SLAVE)_\w+', path)
+    if len(endpoints) != 2 or path.count('&') != 2:
+        raise SystemExit(f"Unexpected Sun ICC path {path}")
+    tag = ('QCOM_ICC_TAG_ACTIVE_ONLY' if 'SLAVE_UFS_MEM_CFG' in path
+           else 'QCOM_ICC_TAG_ALWAYS')
+    return re.sub(r'\b(?:MASTER|SLAVE)_\w+', lambda m: f'{m[0]} {tag}', path)
+
+
+def tag_links(match):
+    value = match[0]
+    tagged = re.sub(r'<[^<>]+>', tag_path, value)
+    if tagged == value:
+        raise SystemExit(f"Untranslated Sun ICC links {value}")
+    return tagged
+
+
+for name in ('sun', 'sun-qupv3', 'sun-thermal', 'sun-usb', 'sun-pcie', 'msm-arm-smmu-sun'):
+    path = out / 'qcom' / (name + '.dtsi')
+    data = path.read_text()
+    if name == 'sun':
+        data, count = re.subn(r'#interconnect-cells\s*=\s*<1>;', '#interconnect-cells = <2>;', data)
+        if count != 14:
+            raise SystemExit(f'Expected 14 Sun ICC providers, found {count}')
+        # The ACK provider has a single AP BCM voter. Vendor CRM and camera
+        # endpoints must not become dependencies of AP storage or SCM.
+        data = re.sub(r'qcom,bcm-voter-names\s*=\s*"hlos"[^;]*;', '', data)
+        data = re.sub(r'qcom,bcm-voters\s*=\s*<&apps_bcm_voter>[^;]*;',
+                      'qcom,bcm-voters = <&apps_bcm_voter>;', data)
+    data, count = re.subn(r'\binterconnects\s*=[^;]+;', tag_links, data)
+    if not count:
+        raise SystemExit(f'No Sun ICC consumers in {name}')
+    path.write_text(data)

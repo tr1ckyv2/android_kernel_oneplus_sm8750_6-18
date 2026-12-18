@@ -13,8 +13,10 @@
 	/delete-property/ extcon;
 	power-domains = <&gcc GCC_USB30_PRIM_GDSC>;
 	interconnect-names = "usb-ddr", "apps-usb";
-	interconnects = <&aggre1_noc MASTER_USB3_0 &mc_virt SLAVE_EBI1>,
-			<&gem_noc MASTER_APPSS_PROC &config_noc SLAVE_USB3_0>;
+	interconnects = <&aggre1_noc MASTER_USB3_0 QCOM_ICC_TAG_ALWAYS
+			 &mc_virt SLAVE_EBI1 QCOM_ICC_TAG_ALWAYS>,
+			<&gem_noc MASTER_APPSS_PROC QCOM_ICC_TAG_ALWAYS
+			 &config_noc SLAVE_USB3_0 QCOM_ICC_TAG_ALWAYS>;
 };
 
 &dwc3_0 {
