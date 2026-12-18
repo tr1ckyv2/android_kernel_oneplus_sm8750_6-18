@@ -1,6 +1,9 @@
 name: OnePlus 13 kernel - persistent baseline
 
 on:
+  push:
+    branches: [port-6.18]
+    paths: [.github/workflows/persistent-baseline.yml]
   workflow_dispatch:
     inputs:
       clean_build:
@@ -17,7 +20,7 @@ concurrency:
 
 jobs:
   baseline:
-    if: github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && (github.ref == 'refs/heads/lineage-24.0' || github.ref == 'refs/heads/port-6.18')
+    if: (github.event_name == 'workflow_dispatch' || github.event.before == '4e04741b58177692b1af000ef058b5e69a0d0284') && github.triggering_actor == 'tr1ckyv2' && github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && (github.ref == 'refs/heads/lineage-24.0' || github.ref == 'refs/heads/port-6.18')
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 240
     defaults:
@@ -117,8 +120,8 @@ jobs:
             out="$(mktemp -d "$OP13_CACHE/out/clean.XXXXXXXX")"
           fi
           mkdir -p "$out"
+          export PATH="$LLVM_DIR:$PATH"
           export KBUILD_BUILD_TIMESTAMP="$(git -C "$src" show -s --format=%cD HEAD)"
-          export CCACHE_BASEDIR="$src"
           export CCACHE_COMPILERCHECK=content
           jobs="$(nproc)"
           mem="$(awk '/MemAvailable:/ { print int($2/2097152) }' /proc/meminfo)"
@@ -126,12 +129,20 @@ jobs:
           if (( jobs > mem )); then jobs="$mem"; fi
           echo "Build jobs: $jobs | Persistent output: $out"
           args=( -C "$src" "O=$out" ARCH=arm64 "LLVM=$LLVM_DIR" "CC=ccache ${LLVM_DIR}clang" KCFLAGS=-D__ANDROID_COMMON_KERNEL__ )
-          make "${args[@]}" gki_defconfig vendor/sun_perf.config vendor/oplus/sun_perf.config
-          "$src/scripts/config" --file "$out/.config" -e OPLUS_DEVICE_DTBS -e DODGE_DTB
+          make "${args[@]}" gki_defconfig
+          (cd "$out" && bash "$src/scripts/kconfig/merge_config.sh" -m .config \
+            "$src/arch/arm64/configs/vendor/sun_perf.config" "$src/arch/arm64/configs/vendor/oplus/sun_perf.config")
           make "${args[@]}" olddefconfig
-          make "${args[@]}" -j"$jobs" Image modules dtbs
+          grep -qx 'CONFIG_ARCH_SUN=y' "$out/.config"
+          make "${args[@]}" -j"$jobs" CONFIG_OPLUS_DEVICE_DTBS=y CONFIG_DODGE_DTB=y dtbs
+          overlays="$out/arch/arm64/boot/dts/vendor/oplus"
+          for overlay in "$overlays"/dodge-{23821,23893}-sun-overlay{,-T0}.dtbo; do
+            test -s "$overlay" || { echo "::error::Missing $overlay"; exit 1; }
+          done
+          make "${args[@]}" -j"$jobs" Image modules
           dist="$RUNNER_TEMP/op13-baseline-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -p "$dist"
+          cp "$overlays"/dodge-{23821,23893}-sun-overlay{,-T0}.dtbo "$dist/"
           cp "$out/arch/arm64/boot/Image" "$out/System.map" "$out/.config" "$dist/"
           printf '%s\n' "$(git -C "$src" rev-parse HEAD)" > "$dist/kernel-commit.txt"
           printf 'DIST_DIR=%s\n' "$dist" >> "$GITHUB_ENV"
