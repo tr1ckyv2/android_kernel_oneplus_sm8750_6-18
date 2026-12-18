@@ -1,6 +1,14 @@
 --- a/drivers/clk/qcom/gpucc-sun.c
 +++ b/drivers/clk/qcom/gpucc-sun.c
-@@ -26,15 +26,6 @@
+@@ -10,6 +10,7 @@
+ #include <linux/module.h>
+ #include <linux/of_device.h>
+ #include <linux/of.h>
++#include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
+ 
+@@ -26,15 +27,6 @@
  #include "common.h"
  #include "gdsc.h"
  #include "reset.h"
@@ -16,7 +24,7 @@
  
  enum {
  	P_BI_TCXO,
-@@ -51,7 +42,6 @@
+@@ -51,7 +43,6 @@
  
  static const struct alpha_pll_config gpu_cc_pll0_config = {
  	.l = 0x34,
@@ -24,7 +32,7 @@
  	.alpha = 0x1555,
  	.config_ctl_val = 0x19660387,
  	.config_ctl_hi_val = 0x098060a0,
-@@ -65,7 +55,6 @@
+@@ -65,7 +56,6 @@
  	.vco_table = taycan_elu_vco,
  	.num_vco = ARRAY_SIZE(taycan_elu_vco),
  	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_TAYCAN_ELU],
@@ -32,7 +40,7 @@
  	.clkr = {
  		.hw.init = &(const struct clk_init_data) {
  			.name = "gpu_cc_pll0",
-@@ -75,16 +64,6 @@
+@@ -75,16 +65,6 @@
  			.num_parents = 1,
  			.ops = &clk_alpha_pll_taycan_elu_ops,
  		},
@@ -49,7 +57,7 @@
  	},
  };
  
-@@ -143,23 +122,13 @@
+@@ -143,23 +123,13 @@
  	.hid_width = 5,
  	.parent_map = gpu_cc_parent_map_1,
  	.freq_tbl = ftbl_gpu_cc_gmu_clk_src,
@@ -75,7 +83,7 @@
  	},
  };
  
-@@ -176,22 +145,13 @@
+@@ -176,22 +146,13 @@
  	.hid_width = 5,
  	.parent_map = gpu_cc_parent_map_1,
  	.freq_tbl = ftbl_gpu_cc_hub_clk_src,
@@ -100,7 +108,7 @@
  	},
  };
  
-@@ -532,8 +492,6 @@
+@@ -532,8 +493,6 @@
  	.num_clks = ARRAY_SIZE(gpu_cc_sun_clocks),
  	.resets = gpu_cc_sun_resets,
  	.num_resets = ARRAY_SIZE(gpu_cc_sun_resets),
@@ -109,7 +117,7 @@
  	.gdscs = gpu_cc_sun_gdscs,
  	.num_gdscs = ARRAY_SIZE(gpu_cc_sun_gdscs),
  };
-@@ -577,7 +535,7 @@
+@@ -577,7 +536,7 @@
  	regmap_update_bits(regmap, 0x9004, BIT(0), BIT(0));
  	regmap_update_bits(regmap, 0x90cc, BIT(0), BIT(0));
  
@@ -118,7 +126,7 @@
  	if (ret) {
  		dev_err(&pdev->dev, "Failed to register GPU CC clocks\n");
  		return ret;
-@@ -588,17 +546,11 @@
+@@ -588,17 +547,11 @@
  	return ret;
  }
  
@@ -136,7 +144,7 @@
  	},
  };
  
-@@ -626,7 +578,7 @@
+@@ -626,7 +579,7 @@
  		return PTR_ERR(regmap);
  	}
  
