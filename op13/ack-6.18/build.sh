@@ -61,7 +61,11 @@ done
 echo "Requested vendor options missing or changed after olddefconfig:"
 grep '^CONFIG_' "$here/dodge.config" | grep -Fxv -f "$out/.config" || true
 # Validate the actual ported objects before doing a long kernel link.
-objects=(drivers/clk/qcom/tcsrcc-sun.o drivers/pinctrl/qcom/pinctrl-sun.o drivers/clk/qcom/clk-rpmh.o)
+objects=()
+while read -r key obj; do
+    grep -Eq "^CONFIG_$key=(y|m)$" "$out/.config" || { echo "Missing CONFIG_$key for $obj" >&2; exit 1; }
+    objects+=("$obj")
+done < "$here/objects.list"
 make "${args[@]}" -j"$jobs" "${objects[@]}"
 for obj in "${objects[@]}"; do
     test -s "$out/$obj"
@@ -70,20 +74,13 @@ done
 dt=arch/arm64/boot/dts/dodge
 # Keep downstream binding IDs confined to the device trees.
 make "${args[@]}" -j"$jobs" dtbs "dtstree=$dt" DTC_FLAGS=-@ \
-    "DTC_INCLUDE=$vendor $src/scripts/dtc/include-prefixes $ack/scripts/dtc/include-prefixes"
+    "DTC_INCLUDE=$src/scripts/dtc/include-prefixes"
 for file in {sun,sun-v2,sunp,sunp-v2}.dtb dodge-{23821,23893}-sun-overlay{,-T0}.dtbo; do
     test -s "$out/$dt/$file"
     cp "$out/$dt/$file" "$DIST_DIR/"
 done
-for overlay in "$DIST_DIR"/*.dtbo; do
-    project="${overlay##*/dodge-}"
-    ids="$(fdtget -t u "$overlay" / oplus,project-id)"
-    case "${project%%-*}" in
-        23821) test "$ids" = "23821" ;;
-        23893) test "$ids" = "23893 23894 23895" ;;
-        *) exit 1 ;;
-    esac
-done
+python3 "$here/check-dt.py" "$DIST_DIR" --overlay-tool "$out/scripts/dtc/fdtoverlay" | tee "$DIST_DIR/overlay-tests.txt"
+cp "$here/objects.list" "$DIST_DIR/"
 for base in "$DIST_DIR"/*.dtb; do
     rpmh="$(fdtget "$base" /__symbols__ rpmhcc)"
     fdtget "$base" "$rpmh" compatible | grep -wF "qcom,sun-rpmh-clk"
@@ -92,7 +89,7 @@ for base in "$DIST_DIR"/*.dtb; do
         fdtget "$base" "$path" compatible | grep -wF "qcom,sun-$node"
     done
 done
-echo "Sun TLMM, TCSR, RPMh and dodge DT build checks passed"
+echo "Verified ${#objects[@]} ARM64 objects and all 16 dodge combinations"
 if [[ "${BUILD_IMAGE:-false}" == true ]]; then
     make "${args[@]}" -j"$jobs" Image modules
     cp "$out/arch/arm64/boot/Image" "$out/Module.symvers" "$out/modules.order" "$DIST_DIR/"

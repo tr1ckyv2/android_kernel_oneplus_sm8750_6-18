@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Test the final OnePlus 13 wiring, including properties replaced by overlays."""
+import argparse
+import functools
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+def check(tree):
+    @functools.lru_cache(None)
+    def read(path, key, kind="s"):
+        return subprocess.check_output(
+            ["fdtget", "-t", kind, tree, path, key], text=True).strip()
+
+    def path(label):
+        return read("/__symbols__", label)
+
+    def ph(label):
+        return int(read(path(label), "phandle", "u"))
+
+    def expect(label, key, *cells):
+        actual = [int(n) for n in read(path(label), key, "u").split()]
+        wanted = [ph(x) if isinstance(x, str) else x for x in cells]
+        if actual != wanted:
+            raise SystemExit(f"{tree.name} {label}.{key} {actual} != {wanted}")
+
+    def strings(label, key, values):
+        result = read(path(label), key)
+        if result not in values:
+            raise SystemExit(f"{tree.name} unexpected {label}.{key} {result}")
+
+    for node in ("apps_bcm_voter", "rpmhcc"):
+        if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
+            raise SystemExit(f"RSC cannot populate {node}")
+    expect("apps_rsc", "qcom,drv-id", 2)
+    expect("apps_rsc", "qcom,tcs-config", 2, 3, 0, 2, 1, 2, 3, 0)
+    expect("rpmhcc", "clocks", "xo_board")
+    expect("xo_board", "clock-frequency", 76800000)
+    strings("gcc", "compatible", ["qcom,sm8750-gcc syscon"])
+    expect("gcc", "clocks", "rpmhcc", 0, "rpmhcc", 1, "sleep_clk", "pcie_0_pipe_clk",
+           "ufsphy_mem", 0, "ufsphy_mem", 1, "ufsphy_mem", 2, "usb_qmp_dp_phy", 0)
+    for node in ("ufshc_mem", "ufsphy_mem"):
+        strings(node, "status", ["ok", "okay"])
+    strings("ufsphy_mem", "compatible", ["qcom,sm8750-qmp-ufs-phy"])
+    expect("ufshc_mem", "resets", "gcc", 21)
+    expect("ufshc_mem", "reset-gpios", "tlmm", 215, 1)
+    expect("ufshc_mem", "phys", "ufsphy_mem")
+    expect("ufshc_mem", "iommus", "apps_smmu", 0x60, 0)
+    expect("ufshc_mem", "power-domains", "gcc", 3)
+    expect("ufshc_mem", "interconnects", "aggre1_noc", 4, "mc_virt", 1,
+           "gem_noc", 2, "config_noc", 26)
+    expect("ufshc_mem", "clocks", "gcc", 138, "gcc", 1, "gcc", 137, "gcc", 153,
+           "gcc", 141, "rpmhcc", 4, "gcc", 151, "gcc", 147, "gcc", 149)
+    expect("ufsphy_mem", "resets", "ufshc_mem", 0)
+    expect("ufsphy_mem", "power-domains", "gcc", 2)
+    expect("ufsphy_mem", "clocks", "rpmhcc", 0, "gcc", 144, "tcsrcc", 1)
+    expect("ufshc_mem", "vcc-supply", "dodge_l17b")
+    expect("ufshc_mem", "vccq-supply", "dodge_l1d")
+    expect("ufsphy_mem", "vdda-phy-supply", "dodge_l1j")
+    expect("ufsphy_mem", "vdda-pll-supply", "dodge_l3g")
+    expect("dodge_l1j", "regulator-min-microvolt", 912000)
+    strings("usb0", "compatible", ["qcom,dwc3"])
+    expect("usb0", "resets", "gcc", 22)
+    expect("usb0", "power-domains", "gcc", 4)
+    expect("usb0", "interconnects", "aggre1_noc", 5, "mc_virt", 1,
+           "gem_noc", 2, "config_noc", 27)
+    expect("dwc3_0", "phys", "eusb2_phy0", "usb_qmp_dp_phy", 4)
+    expect("eusb2_phy0", "phys", "pmih010x_eusb2_repeater")
+    expect("eusb2_phy0", "clocks", "tcsrcc", 2)
+    expect("usb_qmp_dp_phy", "resets", "gcc", 25, "gcc", 23)
+    expect("usb_qmp_dp_phy", "power-domains", "gcc", 5)
+    strings("pmih010x_eusb2_repeater", "compatible", ["qcom,pmih010x-eusb2-repeater"])
+    expect("pmih010x_eusb2_repeater", "vdd18-supply", "dodge_l15b")
+    expect("pmih010x_eusb2_repeater", "vdd3-supply", "dodge_l5b")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dist", type=Path)
+    parser.add_argument("--overlay-tool", default="fdtoverlay")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as temp:
+        for board in ("sun", "sun-v2", "sunp", "sunp-v2"):
+            for project, ids in (("23821", "23821"), ("23893", "23893 23894 23895")):
+                for suffix in ("", "-T0"):
+                    overlay = f"dodge-{project}-sun-overlay{suffix}.dtbo"
+                    # Project IDs are bootloader metadata on the overlay root.
+                    actual = subprocess.check_output(
+                        ["fdtget", "-tu", args.dist / overlay, "/", "oplus,project-id"],
+                        text=True).strip()
+                    if actual != ids:
+                        raise SystemExit(f"Unexpected project IDs {actual} in {overlay}")
+                    merged = Path(temp) / f"{board}-{overlay}.dtb"
+                    subprocess.run([args.overlay_tool, "-i", args.dist / (board + ".dtb"),
+                                    "-o", merged, args.dist / overlay], check=True)
+                    check(merged)
+                    print(f"PASS {board} + {overlay}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

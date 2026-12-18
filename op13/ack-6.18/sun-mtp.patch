@@ -1,0 +1,87 @@
+--- a/arch/arm64/boot/dts/dodge/qcom/sun-mtp.dtsi
++++ b/arch/arm64/boot/dts/dodge/qcom/sun-mtp.dtsi
+@@ -197,10 +197,8 @@
+ };
+ 
+ &ufsphy_mem {
+-	compatible = "qcom,ufs-phy-qmp-v4-sun";
+-
+ 	/* VDDA_UFS_CORE */
+-	vdda-phy-supply = <&pm_v6j_l1>;
++	vdda-phy-supply = <&dodge_l1j>;
+ 	vdda-phy-max-microamp = <213000>;
+ 	/*
+ 	 * Platforms supporting Gear 5 && Rate B require a different
+@@ -209,40 +207,35 @@
+ 	vdda-phy-min-microvolt = <912000>;
+ 
+ 	/* VDDA_UFS_0_1P2 */
+-	vdda-pll-supply = <&pm_v8g_l3>;
++	vdda-pll-supply = <&dodge_l3g>;
+ 	vdda-pll-max-microamp = <18300>;
+ 
+-	/* Phy GDSC for VDD_MX, always on */
+-	vdd-phy-gdsc-supply = <&gcc_ufs_mem_phy_gdsc>;
+-
+ 	/* Qref power supply, Refer Qref diagram */
+-	vdda-qref-supply = <&pm_v8i_l3>;
++	vdda-qref-supply = <&dodge_l3i>;
+ 	vdda-qref-max-microamp = <64500>;
+ 
+ 	/*
+ 	 * Refer to Sun's Power Grid Analysis document.
+ 	 * Add vote for REFGEN_VDD_A_0P9/VDD_A_PCIE_0_0P9 regulator.
+ 	 */
+-	vdda-refgen-supply = <&pm_v6f_l1>;
++	vdda-refgen-supply = <&dodge_l1f>;
+ 	vdda-refgen-max-microamp = <206000>;
+ 
+ 	status = "ok";
+ };
+ 
+ &ufshc_mem {
+-	vdd-hba-supply = <&gcc_ufs_phy_gdsc>;
+-
+-	vcc-supply = <&pm_humu_l17>;
++	vcc-supply = <&dodge_l17b>;
+ 	vcc-max-microamp = <1300000>;
+ 
+-	vccq-supply = <&pm_v8d_l1>;
++	vccq-supply = <&dodge_l1d>;
+ 	vccq-max-microamp = <1200000>;
+ 
+-	qcom,vccq-proxy-vote-supply = <&pm_v8d_l1>;
++	qcom,vccq-proxy-vote-supply = <&dodge_l1d>;
+ 	qcom,vccq-proxy-vote-max-microamp = <1200000>;
+ 
+ 	/* UFS Rst pin is always on. It is shared with VDD_PX14 */
+-	qcom,vddp-ref-clk-supply = <&pm_v8i_l2>;
++	qcom,vddp-ref-clk-supply = <&dodge_l2i>;
+ 	qcom,vddp-ref-clk-max-microamp = <100>;
+ 
+ 	qcom,vccq-parent-supply = <&pm_v8i_s7>;
+@@ -310,8 +303,7 @@
+ // #endif
+ 
+ &eusb2_phy0 {
+-	dummy-supply = <&pmih010x_eusb2_repeater>;
+-	usb-repeater = <&pmih010x_eusb2_repeater>;
++	phys = <&pmih010x_eusb2_repeater>;
+ };
+ 
+ &qupv3_se4_i2c {
+--- a/arch/arm64/boot/dts/dodge/qcom/sun-pmic-overlay.dtsi
++++ b/arch/arm64/boot/dts/dodge/qcom/sun-pmic-overlay.dtsi
+@@ -83,8 +83,10 @@
+ };
+ 
+ &pmih010x_eusb2_repeater {
+-	vdd18-supply = <&pm_humu_l15>;
+-	vdd3-supply = <&pm_humu_l5>;
++	compatible = "qcom,pmih010x-eusb2-repeater";
++	#phy-cells = <0>;
++	vdd18-supply = <&dodge_l15b>;
++	vdd3-supply = <&dodge_l5b>;
+ };
+ 
+ &pmih010x_haptics {

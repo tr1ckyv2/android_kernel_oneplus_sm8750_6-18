@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Sun MTP V8 RPMh rails used by UFS, USB and the eUSB2 repeater.
+ * Use ACK mode numbers here. The downstream header uses other values.
+ */
+#define DODGE_LDO(_id, low, high) \
+	regulator-name = _id; \
+	regulator-min-microvolt = <low>; \
+	regulator-max-microvolt = <high>; \
+	regulator-initial-mode = <3>; \
+	regulator-allow-set-load; \
+	regulator-allowed-modes = <1 3>
+
+&apps_rsc {
+	regulators-b {
+		compatible = "qcom,pm8550-rpmh-regulators";
+		qcom,pmic-id = "b";
+
+		dodge_l5b: ldo5 {
+			DODGE_LDO("dodge_l5b", 3100000, 3148000);
+		};
+
+		dodge_l15b: ldo15 {
+			DODGE_LDO("dodge_l15b", 1800000, 1800000);
+		};
+
+		dodge_l17b: ldo17 {
+			DODGE_LDO("dodge_l17b", 2504000, 2504000);
+		};
+	};
+
+	regulators-d {
+		compatible = "qcom,pm8550ve-rpmh-regulators";
+		qcom,pmic-id = "d";
+
+		dodge_l1d: ldo1 {
+			DODGE_LDO("dodge_l1d", 1200000, 1200000);
+		};
+
+		dodge_l2d: ldo2 {
+			DODGE_LDO("dodge_l2d", 880000, 912000);
+		};
+	};
+
+	regulators-f {
+		compatible = "qcom,pm8550ve-rpmh-regulators";
+		qcom,pmic-id = "f";
+
+		dodge_l1f: ldo1 {
+			DODGE_LDO("dodge_l1f", 880000, 920000);
+		};
+	};
+
+	regulators-g {
+		compatible = "qcom,pm8550ve-rpmh-regulators";
+		qcom,pmic-id = "g";
+
+		dodge_l3g: ldo3 {
+			DODGE_LDO("dodge_l3g", 1200000, 1256000);
+		};
+	};
+
+	regulators-i {
+		compatible = "qcom,pm8550ve-rpmh-regulators";
+		qcom,pmic-id = "i";
+
+		dodge_l2i: ldo2 {
+			DODGE_LDO("dodge_l2i", 1200000, 1200000);
+		};
+
+		dodge_l3i: ldo3 {
+			DODGE_LDO("dodge_l3i", 880000, 912000);
+		};
+	};
+
+	regulators-j {
+		compatible = "qcom,pm8550vs-rpmh-regulators";
+		qcom,pmic-id = "j";
+
+		dodge_l1j: ldo1 {
+			DODGE_LDO("dodge_l1j", 912000, 920000);
+		};
+	};
+};
+#undef DODGE_LDO

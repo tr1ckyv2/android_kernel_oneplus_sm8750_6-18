@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include <dt-bindings/phy/phy.h>
+
+/* Keep the downstream two-node layout and use the ACK legacy wrapper.
+ * Only QSCRATCH belongs to the wrapper. DWC3 owns the controller window.
+ */
+&usb0 {
+	compatible = "qcom,dwc3";
+	reg = <0x0a6f8800 0x400>;
+	/delete-property/ reg-names;
+	/delete-property/ USB3_GDSC-supply;
+	/delete-property/ dummy-supply;
+	/delete-property/ extcon;
+	power-domains = <&gcc GCC_USB30_PRIM_GDSC>;
+	interconnect-names = "usb-ddr", "apps-usb";
+	interconnects = <&aggre1_noc MASTER_USB3_0 &mc_virt SLAVE_EBI1>,
+			<&gem_noc MASTER_APPSS_PROC &config_noc SLAVE_USB3_0>;
+};
+
+&dwc3_0 {
+	/delete-property/ usb-phy;
+	phys = <&eusb2_phy0>, <&usb_qmp_dp_phy PHY_TYPE_USB3>;
+	phy-names = "usb2-phy", "usb3-phy";
+};
+
+&eusb2_phy0 {
+	compatible = "qcom,sm8750-m31-eusb2-phy";
+	#phy-cells = <0>;
+	clocks = <&tcsrcc TCSR_USB2_CLKREF_EN>;
+	clock-names = "ref";
+	vdd-supply = <&dodge_l2d>;
+	vdda12-supply = <&dodge_l3g>;
+	vdd_refgen-supply = <&dodge_l1f>;
+};
+
+&usb_qmp_dp_phy {
+	compatible = "qcom,sm8750-qmp-usb3-dp-phy";
+	/delete-property/ usb3_dp_phy_gdsc-supply;
+	/delete-property/ vdd-supply;
+	/delete-property/ core-supply;
+	/delete-property/ qcom,qmp-phy-init-seq;
+	/delete-property/ qcom,qmp-phy-reg-offset;
+	power-domains = <&gcc GCC_USB3_PHY_GDSC>;
+	vdda-phy-supply = <&dodge_l2d>;
+	vdda-pll-supply = <&dodge_l3g>;
+	clocks = <&gcc GCC_USB3_PRIM_PHY_AUX_CLK>, <&tcsrcc TCSR_USB3_CLKREF_EN>,
+		 <&gcc GCC_USB3_PRIM_PHY_COM_AUX_CLK>, <&gcc GCC_USB3_PRIM_PHY_PIPE_CLK>;
+	clock-names = "aux", "ref", "com_aux", "usb3_pipe";
+	resets = <&gcc GCC_USB3_PHY_PRIM_BCR>, <&gcc GCC_USB3_DP_PHY_PRIM_BCR>;
+	reset-names = "phy", "common";
+	#clock-cells = <1>;
+	#phy-cells = <1>;
+};

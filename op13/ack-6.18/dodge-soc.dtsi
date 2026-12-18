@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* SM8750 AP fabrics accept one-cell, provider-local IDs with no tag. */
+&aggre1_noc { compatible = "qcom,sm8750-aggre1-noc"; };
+&aggre2_noc { compatible = "qcom,sm8750-aggre2-noc"; };
+&clk_virt { compatible = "qcom,sm8750-clk-virt"; };
+&config_noc { compatible = "qcom,sm8750-config-noc"; };
+&cnoc_main { compatible = "qcom,sm8750-cnoc-main"; };
+&gem_noc { compatible = "qcom,sm8750-gem-noc"; };
+&lpass_ag_noc { compatible = "qcom,sm8750-lpass-ag-noc"; };
+&lpass_lpiaon_noc { compatible = "qcom,sm8750-lpass-lpiaon-noc"; };
+&lpass_lpicx_noc { compatible = "qcom,sm8750-lpass-lpicx-noc"; };
+&mc_virt { compatible = "qcom,sm8750-mc-virt"; };
+&mmss_noc { compatible = "qcom,sm8750-mmss-noc"; };
+&nsp_noc { compatible = "qcom,sm8750-nsp-noc"; };
+&pcie_noc { compatible = "qcom,sm8750-pcie-anoc"; };
+&system_noc { compatible = "qcom,sm8750-system-noc"; };
+
+&gcc {
+	compatible = "qcom,sm8750-gcc", "syscon";
+	/delete-property/ clock-names;
+	/delete-property/ vdd_cx-supply;
+	/delete-property/ vdd_mx-supply;
+	clocks = <&rpmhcc RPMH_CXO_CLK>, <&rpmhcc RPMH_CXO_CLK_A>,
+		 <&sleep_clk>, <&pcie_0_pipe_clk>,
+		 <&ufsphy_mem 0>, <&ufsphy_mem 1>, <&ufsphy_mem 2>,
+		 <&usb_qmp_dp_phy 0>;
+	#power-domain-cells = <1>;
+};
+
+/* ACK's RSC driver reads TCS data and populates children on the RSC itself. */
+&apps_rsc_drv2 {
+	/delete-node/ bcm_voter;
+	/delete-node/ clock-controller;
+};
+
+&apps_rsc {
+	qcom,drv-id = <2>;
+	qcom,tcs-offset = <0xd00>;
+	qcom,tcs-config = <ACTIVE_TCS 3>, <SLEEP_TCS 2>,
+			  <WAKE_TCS 2>, <CONTROL_TCS 0>;
+
+	apps_bcm_voter: bcm-voter {
+		compatible = "qcom,bcm-voter";
+	};
+
+	rpmhcc: clock-controller {
+		compatible = "qcom,sun-rpmh-clk";
+		clocks = <&xo_board>;
+		clock-names = "xo";
+		#clock-cells = <1>;
+	};
+};
+
+&ufsphy_mem {
+	compatible = "qcom,sm8750-qmp-ufs-phy";
+	clocks = <&rpmhcc RPMH_CXO_CLK>, <&gcc GCC_UFS_PHY_PHY_AUX_CLK>,
+		 <&tcsrcc TCSR_UFS_CLKREF_EN>;
+	clock-names = "ref", "ref_aux", "qref";
+	reset-names = "ufsphy";
+	power-domains = <&gcc GCC_UFS_MEM_PHY_GDSC>;
+	#clock-cells = <1>;
+};
+
+&ufshc_mem {
+	compatible = "qcom,sm8750-ufshc", "qcom,ufshc", "jedec,ufs-2.0";
+	power-domains = <&gcc GCC_UFS_PHY_GDSC>;
+	clock-names = "core_clk", "bus_aggr_clk", "iface_clk", "core_clk_unipro",
+		      "ice_core_clk", "ref_clk", "tx_lane0_sync_clk",
+		      "rx_lane0_sync_clk", "rx_lane1_sync_clk";
+};
+
+&pdc {
+	compatible = "qcom,sm8750-pdc", "qcom,pdc";
+};
+
+&ipcc_mproc {
+	compatible = "qcom,sm8750-ipcc", "qcom,ipcc";
+};
+
+&aoss_qmp {
+	compatible = "qcom,sm8750-aoss-qmp", "qcom,aoss-qmp";
+};
+
+&apps_smmu {
+	compatible = "qcom,sm8750-smmu-500", "qcom,smmu-500", "arm,mmu-500";
+};
+
+&soc {
+	cache-controller@24800000 {
+		compatible = "qcom,sm8750-llcc";
+		reg-names = "llcc0_base", "llcc1_base", "llcc2_base", "llcc3_base",
+			    "llcc_broadcast_base", "llcc_broadcast_and_base";
+	};
+};
+
+#include "dodge-power.dtsi"
+#include "dodge-usb.dtsi"

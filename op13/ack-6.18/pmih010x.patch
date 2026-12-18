@@ -1,0 +1,14 @@
+--- a/drivers/phy/qualcomm/phy-qcom-eusb2-repeater.c
++++ b/drivers/phy/qualcomm/phy-qcom-eusb2-repeater.c
+@@ -271,6 +271,11 @@
+ 		.data = &pm8550b_eusb2_cfg,
+ 	},
+ 	{
++		/* PMIH010x also leaves the trim values to firmware and board DT. */
++		.compatible = "qcom,pmih010x-eusb2-repeater",
++		.data = &pmiv0104_eusb2_cfg,
++	},
++	{
+ 		.compatible = "qcom,pmiv0104-eusb2-repeater",
+ 		.data = &pmiv0104_eusb2_cfg,
+ 	},

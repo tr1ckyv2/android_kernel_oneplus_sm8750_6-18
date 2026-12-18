@@ -31,12 +31,21 @@ printf '\nobj-$(CONFIG_SM_TCSRCC_SUN) += tcsrcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_PINCTRL_SUN) += pinctrl-sun.o\n' >> "$tmp/$pins/Makefile"
 
 # ACK builds .dtbo from .dtso. Keep Lineage's vendor repo unchanged.
+vendor="$lineage/arch/arm64/boot/dts/vendor"
+cp -a "$vendor/qcom" "$vendor/oplus" "$tmp/$dt/"
+git -C "$tmp" apply --whitespace=error "$here/sun-mtp.patch"
+python3 "$here/map-dt.py" "$ack" "$tmp/$dt"
+cp "$here"/dodge-*.dtsi "$tmp/$dt/"
+repeater=drivers/phy/qualcomm/phy-qcom-eusb2-repeater.c
+mkdir -p "$tmp/$(dirname "$repeater")"
+git -C "$ack" show "HEAD:$repeater" > "$tmp/$repeater"
+git -C "$tmp" apply --whitespace=error "$here/pmih010x.patch"
 for base in sun sun-v2 sunp sunp-v2; do
-    printf '#include "qcom/%s.dts"\n' "$base" > "$tmp/$dt/$base.dts"
+    printf '#include "dodge-bindings.h"\n#include "qcom/%s.dts"\n#include "dodge-soc.dtsi"\n' "$base" > "$tmp/$dt/$base.dts"
     printf 'dtb-y += %s.dtb\n' "$base" >> "$tmp/$dt/Makefile"
 done
 for overlay in dodge-{23821,23893}-sun-overlay{,-T0}; do
-    printf '#include "oplus/%s.dts"\n' "$overlay" > "$tmp/$dt/$overlay.dtso"
+    printf '#include "dodge-bindings.h"\n#include "oplus/%s.dts"\n' "$overlay" > "$tmp/$dt/$overlay.dtso"
     printf 'dtb-y += %s.dtbo\n' "$overlay" >> "$tmp/$dt/Makefile"
 done
 
