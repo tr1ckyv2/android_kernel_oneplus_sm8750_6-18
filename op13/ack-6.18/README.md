@@ -236,10 +236,21 @@ SM8850 hardware reference, with the standard ACK mailbox and SCMI core.
 The eight AP mailbox channels, IRQ and register windows are checked against
 the Lineage device tree. The SCMI SRAM now uses the actual 1/1 address and
 size cells of the SoC bus. CPU clock domains use the common SCMI protocol.
-The vendor-only SCMI protocols and PDP mailbox hardware are not ported.
-The PMIC SDAM, thermal alarm, PON, power-key and RTC drivers use the native
-ACK implementations; storage, encryption, device mapper and Binder
-options are explicitly requested.
+The Qualcomm SCMI vendor protocol 0x80 (`qcom_scmi_vendor`), its device
+lookup client (`qcom_scmi_client`) and the downstream vendor operations are
+ported with the firmware vendor id `Qualcomm` and supported version 1.0.
+The companion DCVS clients still need their own ports, and the shared PDP
+mailbox hardware is not ported. The PMIC SDAM, thermal alarm, PON, power-key
+and RTC drivers use the native ACK implementations; storage, encryption,
+device mapper and Binder options are explicitly requested.
+
+The `qcom,ice-use-hwkm` UFS property now enables the ACK ICE HWKM path so
+userdata can use hardware-wrapped keys instead of raw keys. The downstream
+`qcom-reboot-reason` driver writes the OnePlus restart reasons to the PMIC
+SDAM `restart_reason` nvmem cell, and `pmic-pon-log` decodes the SDAM PON
+log without the downstream ipc logging framework. These modules build and
+are included in the AOSP first-stage input set, but none has been tested on
+the phone yet.
 
 Use the `aosp-boot` workflow target or set both BUILD_IMAGE=true and
 BUILD_AOSP_BOOT=true for a local build. The output includes:
@@ -309,5 +320,6 @@ MDT loader build dependencies. The existing PAS authentication path is
 unchanged. No Sun PAS device-tree compatible strings are replaced:
 the downstream and upstream remoteproc register windows, memory
 regions and power-domain layouts differ. The Qualcomm secure/DMA heap
-ABI, Gunyah transports and the actual Sun remoteproc attachments still
-need hardware-specific integration before full AOSP boot can be claimed.
+ABI, Gunyah transports, the IOMMU vendor helpers and the actual Sun
+remoteproc attachments still need hardware-specific integration before
+full AOSP boot can be claimed.
