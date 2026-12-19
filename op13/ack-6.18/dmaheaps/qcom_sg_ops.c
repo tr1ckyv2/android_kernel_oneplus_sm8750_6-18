@@ -215,122 +215,39 @@ int qcom_sg_dma_buf_end_cpu_access(struct dma_buf *dmabuf,
 }
 EXPORT_SYMBOL_GPL(qcom_sg_dma_buf_end_cpu_access);
 
-static int sgl_sync_range(struct device *dev, struct scatterlist *sgl,
-			  unsigned int nents, unsigned long offset,
-			  unsigned long length,
-			  enum dma_data_direction dir, bool for_cpu)
-{
-	int i;
-	struct scatterlist *sg;
-	unsigned int len = 0;
-	dma_addr_t sg_dma_addr;
-
-	for_each_sg(sgl, sg, nents, i) {
-		if (sg_dma_len(sg) == 0)
-			break;
-
-		if (i > 0) {
-			if (!get_dma_ops(dev))
-				return 0;
-
-			pr_warn_ratelimited("Partial cmo only supported with 1 segment\n"
-				"is dma_set_max_seg_size being set on dev:%s\n",
-				dev_name(dev));
-			return -EINVAL;
-		}
-	}
-
-	for_each_sg(sgl, sg, nents, i) {
-		unsigned int sg_offset, sg_left, size = 0;
-
-		if (i == 0)
-			sg_dma_addr = sg_dma_address(sg);
-
-		len += sg->length;
-		if (len <= offset) {
-			sg_dma_addr += sg->length;
-			continue;
-		}
-
-		sg_left = len - offset;
-		sg_offset = sg->length - sg_left;
-
-		size = (length < sg_left) ? length : sg_left;
-		if (for_cpu)
-			dma_sync_single_range_for_cpu(dev, sg_dma_addr,
-						      sg_offset, size, dir);
-		else
-			dma_sync_single_range_for_device(dev, sg_dma_addr,
-							 sg_offset, size, dir);
-
-		offset += size;
-		length -= size;
-		sg_dma_addr += sg->length;
-
-		if (length == 0)
-			break;
-	}
-
-	return 0;
-}
-
+/*
+ * ACK's mapped SG tables may contain multiple DMA segments. Until the
+ * downstream partial CMO semantics are ported, synchronize the entire
+ * buffer through the normal DMA API. This preserves coherency without
+ * inferring a contiguous DMA address from the original page list.
+ */
 int qcom_sg_dma_buf_begin_cpu_access_partial(struct dma_buf *dmabuf,
-					     enum dma_data_direction dir,
-					     unsigned int offset,
-					     unsigned int len)
+                                             enum dma_data_direction dir,
+                                             unsigned int offset,
+                                             unsigned int len)
 {
 	struct qcom_sg_buffer *buffer = dmabuf->priv;
-	struct dma_heap_attachment *a;
-	int ret = 0;
 
-	if (buffer->uncached)
+	if (offset > buffer->len || len > buffer->len - offset)
+		return -EINVAL;
+	if (!len)
 		return 0;
-
-	mutex_lock(&buffer->lock);
-
-	if (buffer->vmap_cnt)
-		invalidate_kernel_vmap_range(buffer->vaddr + offset, len);
-
-	list_for_each_entry(a, &buffer->attachments, list) {
-		if (!a->mapped)
-			continue;
-
-		ret = sgl_sync_range(a->dev, a->table->sgl, a->table->orig_nents,
-				     offset, len, dir, true);
-	}
-	mutex_unlock(&buffer->lock);
-
-	return ret;
+	return qcom_sg_dma_buf_begin_cpu_access(dmabuf, dir);
 }
 EXPORT_SYMBOL_GPL(qcom_sg_dma_buf_begin_cpu_access_partial);
 
 int qcom_sg_dma_buf_end_cpu_access_partial(struct dma_buf *dmabuf,
-					   enum dma_data_direction direction,
-					   unsigned int offset,
-					   unsigned int len)
+                                           enum dma_data_direction dir,
+                                           unsigned int offset,
+                                           unsigned int len)
 {
 	struct qcom_sg_buffer *buffer = dmabuf->priv;
-	struct dma_heap_attachment *a;
-	int ret = 0;
 
-	if (buffer->uncached)
+	if (offset > buffer->len || len > buffer->len - offset)
+		return -EINVAL;
+	if (!len)
 		return 0;
-
-	mutex_lock(&buffer->lock);
-
-	if (buffer->vmap_cnt)
-		flush_kernel_vmap_range(buffer->vaddr + offset, len);
-
-	list_for_each_entry(a, &buffer->attachments, list) {
-		if (!a->mapped)
-			continue;
-
-		ret = sgl_sync_range(a->dev, a->table->sgl, a->table->orig_nents,
-				     offset, len, direction, false);
-	}
-	mutex_unlock(&buffer->lock);
-
-	return ret;
+	return qcom_sg_dma_buf_end_cpu_access(dmabuf, dir);
 }
 EXPORT_SYMBOL_GPL(qcom_sg_dma_buf_end_cpu_access_partial);
 
@@ -340,9 +257,15 @@ int qcom_sg_mmap(struct dma_buf *dmabuf, struct vm_area_struct *vma)
 	struct sg_table *table = &buffer->sg_table;
 	struct scatterlist *sg;
 	unsigned long addr = vma->vm_start;
-	unsigned long offset = vma->vm_pgoff * PAGE_SIZE;
+	unsigned long offset;
 	int ret;
 	int i;
+
+	if (vma->vm_pgoff > (buffer->len >> PAGE_SHIFT))
+		return -EINVAL;
+	offset = vma->vm_pgoff << PAGE_SHIFT;
+	if (vma->vm_end - vma->vm_start > buffer->len - offset)
+		return -EINVAL;
 
 	if (buffer->uncached)
 		vma->vm_page_prot = pgprot_writecombine(vma->vm_page_prot);
@@ -369,20 +292,23 @@ int qcom_sg_mmap(struct dma_buf *dmabuf, struct vm_area_struct *vma)
 		if (addr >= vma->vm_end)
 			return 0;
 	}
-	return 0;
+	return -EINVAL;
 }
 EXPORT_SYMBOL_GPL(qcom_sg_mmap);
 
 void *qcom_sg_do_vmap(struct qcom_sg_buffer *buffer)
 {
 	struct sg_table *table = &buffer->sg_table;
-	int npages = PAGE_ALIGN(buffer->len) / PAGE_SIZE;
-	struct page **pages = vmalloc(sizeof(struct page *) * npages);
-	struct page **tmp = pages;
+	unsigned long npages = buffer->len >> PAGE_SHIFT;
+	unsigned long nr = 0;
+	struct page **pages;
 	struct sg_page_iter piter;
 	pgprot_t pgprot = PAGE_KERNEL;
-	void *vaddr;
+	void *vaddr = ERR_PTR(-EINVAL);
 
+	if (!PAGE_ALIGNED(buffer->len) || !npages || npages > UINT_MAX)
+		return ERR_PTR(-EINVAL);
+	pages = kvmalloc_array(npages, sizeof(*pages), GFP_KERNEL);
 	if (!pages)
 		return ERR_PTR(-ENOMEM);
 
@@ -390,16 +316,18 @@ void *qcom_sg_do_vmap(struct qcom_sg_buffer *buffer)
 		pgprot = pgprot_writecombine(PAGE_KERNEL);
 
 	for_each_sgtable_page(table, &piter, 0) {
-		WARN_ON(tmp - pages >= npages);
-		*tmp++ = sg_page_iter_page(&piter);
+		if (nr >= npages)
+			goto out;
+		pages[nr++] = sg_page_iter_page(&piter);
 	}
+	if (nr != npages)
+		goto out;
 
-	vaddr = vmap(pages, npages, VM_MAP, pgprot);
-	vfree(pages);
-
+	vaddr = vmap(pages, (unsigned int)npages, VM_MAP, pgprot);
 	if (!vaddr)
-		return ERR_PTR(-ENOMEM);
-
+		vaddr = ERR_PTR(-ENOMEM);
+out:
+	kvfree(pages);
 	return vaddr;
 }
 
@@ -437,6 +365,10 @@ void qcom_sg_vunmap(struct dma_buf *dmabuf, struct iosys_map *map)
 	struct qcom_sg_buffer *buffer = dmabuf->priv;
 
 	mutex_lock(&buffer->lock);
+	if (WARN_ON_ONCE(!buffer->vmap_cnt)) {
+		mutex_unlock(&buffer->lock);
+		return;
+	}
 	if (!--buffer->vmap_cnt) {
 		vunmap(buffer->vaddr);
 		buffer->vaddr = NULL;

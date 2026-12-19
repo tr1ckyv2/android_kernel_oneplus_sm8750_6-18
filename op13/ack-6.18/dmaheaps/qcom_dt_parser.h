@@ -35,6 +35,7 @@ struct platform_heap {
 	struct device *dev;
 	bool is_uncached;
 	bool is_nomap;
+	bool rmem_attached;
 	u32 token;
 	u32 max_align;
 };
@@ -53,5 +54,7 @@ struct platform_data {
 
 struct platform_data *parse_heap_dt(struct platform_device *pdev);
 void free_pdata(const struct platform_data *pdata);
+void release_heap_device(struct platform_heap *heap);
+void release_heap_devices(struct platform_data *pdata);
 
 #endif /* _QCOM_DT_PARSER_H */

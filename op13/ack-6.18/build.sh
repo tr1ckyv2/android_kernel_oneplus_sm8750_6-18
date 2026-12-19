@@ -172,6 +172,7 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
         python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules" \
             --installed "$install_root/lib/modules/$release"
         python3 "$here/aosp-boot-bundle.py" "$out" "$DIST_DIR" "$install_root"
+        python3 "$here/boot-partition-plan.py" "$out" "$DIST_DIR"
     else
         python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules"
     fi

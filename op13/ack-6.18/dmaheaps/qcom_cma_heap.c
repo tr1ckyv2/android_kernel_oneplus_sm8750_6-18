@@ -98,8 +98,10 @@ static struct dma_buf *cma_heap_allocate(struct dma_heap *heap,
 			 * Avoid wasting time zeroing memory if the process
 			 * has been killed by SIGKILL
 			 */
-			if (fatal_signal_pending(current))
+			if (fatal_signal_pending(current)) {
+				ret = -EINTR;
 				goto free_cma;
+			}
 
 			page++;
 			nr_clear_pages--;
@@ -115,8 +117,10 @@ static struct dma_buf *cma_heap_allocate(struct dma_heap *heap,
 	sg_set_page(helper_buffer->sg_table.sgl, cma_pages, size, 0);
 
 	if (helper_buffer->uncached) {
-		dma_map_sgtable(dma_heap_get_dev(heap), &helper_buffer->sg_table,
-				DMA_BIDIRECTIONAL, 0);
+		ret = dma_map_sgtable(dma_heap_get_dev(heap), &helper_buffer->sg_table,
+				      DMA_BIDIRECTIONAL, 0);
+		if (ret)
+			goto free_sgtable;
 		dma_unmap_sgtable(dma_heap_get_dev(heap), &helper_buffer->sg_table,
 				  DMA_BIDIRECTIONAL, 0);
 	}

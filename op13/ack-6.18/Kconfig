@@ -98,9 +98,9 @@ config QCOM_DMABUF_HEAPS
 	depends on DMABUF_HEAPS
 	help
 	  Register the Qualcomm DMA-BUF heaps described by qcom,dma-heaps.
-	  This port supports the system heap and reserved-memory CMA heaps;
-	  secure carveout heaps are not registered until SMMU and secure-buffer
-	  support is ported.
+	  This port supports the system heap and the verified non-secure
+	  display CMA pool only. Other vendor heaps require their original
+	  permission and ownership implementation.
 
 config QCOM_DMABUF_HEAPS_SYSTEM
 	bool "Qualcomm DMA-BUF system heap"
@@ -112,7 +112,7 @@ config QCOM_DMABUF_HEAPS_CMA
 	bool "Qualcomm DMA-BUF CMA heaps"
 	depends on QCOM_DMABUF_HEAPS
 	help
-	  Create CMA heaps for qcom,dma-heaps children with a memory-region.
+	  Create only the verified non-secure display CMA heap.
 
 config POWER_RESET_QCOM_REBOOT_REASON
 	tristate "Qualcomm PMIC restart reason writer (OnePlus 13)"

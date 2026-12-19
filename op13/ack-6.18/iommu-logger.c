@@ -9,6 +9,8 @@
 #include <linux/iommu.h>
 #include <linux/io-pgtable.h>
 #include <linux/slab.h>
+#include <linux/device.h>
+#include <linux/mutex.h>
 
 #include "iommu-logger.h"
 
@@ -29,7 +31,11 @@ static unsigned int iommu_logger_pgtable_levels(struct io_pgtable *iop)
 		return 0;
 	}
 
+	if (!iop->cfg.pgsize_bitmap)
+		return 0;
 	pg_shift = __ffs(iop->cfg.pgsize_bitmap);
+	if (pg_shift <= ilog2(pte_size) || ias <= pg_shift)
+		return 0;
 	bits_per_level = pg_shift - ilog2(pte_size);
 	va_bits = ias - pg_shift;
 	return DIV_ROUND_UP(va_bits, bits_per_level);
@@ -107,8 +113,14 @@ static struct iommu_debug_attachment *iommu_logger_init(
 		return ERR_PTR(-ENOMEM);
 	}
 
+	/* Hold the device and group refs until this attachment is removed. */
 	group = iommu_group_get(dev);
-	iommu_group_put(group);
+	if (!group) {
+		kfree(client_name);
+		kfree(logger);
+		return ERR_PTR(-ENODEV);
+	}
+	get_device(dev);
 
 	INIT_LIST_HEAD(&logger->list);
 	logger->domain = domain;
@@ -132,7 +144,7 @@ int iommu_logger_register(struct iommu_domain *domain, struct device *dev,
 
 	/* qcom,iommu-dma = "disabled" causes ops to be NULL */
 	if (!ops)
-		return 0;
+		return -EOPNOTSUPP;
 
 	if (!domain || !dev)
 		return -EINVAL;
@@ -156,21 +168,49 @@ out:
 }
 EXPORT_SYMBOL(iommu_logger_register);
 
+static void iommu_logger_free_attachment(struct iommu_debug_attachment *logger)
+{
+	list_del(&logger->list);
+	iommu_group_put(logger->group);
+	put_device(logger->dev);
+	kfree(logger->client_name);
+	kfree(logger);
+}
+
 void iommu_logger_unregister(struct device *dev, struct iommu_domain *domain)
 {
 	struct iommu_debug_attachment *logger, *tmp;
+	LIST_HEAD(detached);
 
+	/* Match both when given a pair; NULL selects all entries for one side. */
+	if (!dev && !domain)
+		return;
 	mutex_lock(&iommu_debug_attachments_lock);
 	list_for_each_entry_safe(logger, tmp, &iommu_debug_attachments, list) {
-		if (logger->dev == dev || logger->domain == domain) {
-			list_del(&logger->list);
-			kfree(logger->client_name);
-			kfree(logger);
-		}
+		if (dev && logger->dev != dev)
+			continue;
+		if (domain && logger->domain != domain)
+			continue;
+		list_move_tail(&logger->list, &detached);
 	}
 	mutex_unlock(&iommu_debug_attachments_lock);
+	list_for_each_entry_safe(logger, tmp, &detached, list)
+		iommu_logger_free_attachment(logger);
 }
 EXPORT_SYMBOL(iommu_logger_unregister);
+
+static void __exit iommu_logger_exit(void)
+{
+	struct iommu_debug_attachment *logger, *tmp;
+	LIST_HEAD(detached);
+
+	mutex_lock(&iommu_debug_attachments_lock);
+	list_splice_init(&iommu_debug_attachments, &detached);
+	mutex_unlock(&iommu_debug_attachments_lock);
+	list_for_each_entry_safe(logger, tmp, &detached, list)
+		iommu_logger_free_attachment(logger);
+}
+module_exit(iommu_logger_exit);
 
 MODULE_DESCRIPTION("QTI IOMMU logger");
 MODULE_LICENSE("GPL");

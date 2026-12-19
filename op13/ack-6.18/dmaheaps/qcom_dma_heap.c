@@ -17,61 +17,74 @@
 
 /*
  * We cache the file ops used by DMA-BUFs so that a user with a struct file
- * pointer can determine if that file is for a DMA-BUF. We can't initialize
- * the pointer here at compile time as ERR_PTR() evaluates to a function.
+ * pointer can determine if that file is for a DMA-BUF. NULL until the
+ * first successful export.
  */
-#define FOPS_INIT_VAL ERR_PTR(-EINVAL)
 static const struct file_operations *dma_buf_cached_fops;
 
 static int qcom_dma_heap_probe(struct platform_device *pdev)
 {
-	int ret = 0;
-	int i;
 	struct platform_data *heaps;
+	int i, ret;
+	bool incomplete = false;
 
-	qcom_system_heap_create("qcom,system", NULL, false);
-#ifdef CONFIG_QCOM_DMABUF_HEAPS_SYSTEM_UNCACHED
-	qcom_system_heap_create("qcom,system-uncached", NULL, true);
-#endif
+	/* Validate supported reserved-memory bindings before registering heaps. */
 	heaps = parse_heap_dt(pdev);
-	if (IS_ERR_OR_NULL(heaps))
-		return PTR_ERR(heaps);
+	if (IS_ERR(heaps))
+		return dev_err_probe(&pdev->dev, PTR_ERR(heaps),
+				     "failed to prepare heap devices\n");
 
+	ret = qcom_system_heap_create("qcom,system", NULL, false);
+	if (ret) {
+		release_heap_devices(heaps);
+		free_pdata(heaps);
+		return dev_err_probe(&pdev->dev, ret,
+				     "required qcom,system heap unavailable\n");
+	}
+#ifdef CONFIG_QCOM_DMABUF_HEAPS_SYSTEM_UNCACHED
+	ret = qcom_system_heap_create("qcom,system-uncached", NULL, true);
+	if (ret) {
+		dev_err(&pdev->dev, "optional uncached heap unavailable: %d\n", ret);
+		incomplete = true;
+	}
+#endif
 	for (i = 0; i < heaps->nr; i++) {
 		struct platform_heap *heap_data = &heaps->heaps[i];
 
-		if (heap_data->type != HEAP_TYPE_CMA) {
-			pr_warn("%s: DMA-BUF Heap: type %u (%s) is not supported yet; skipping\n",
-				__func__, heap_data->type, heap_data->name);
-			continue;
-		}
-
 		ret = qcom_add_cma_heap(heap_data);
-		if (ret)
-			pr_err("%s: DMA-BUF Heap: Failed to create %s, error is %d\n",
-			       __func__, heap_data->name, ret);
-		else
-			pr_info("%s: DMA-BUF Heap: Created %s\n", __func__,
-				heap_data->name);
+		if (ret) {
+			dev_err(&pdev->dev, "heap %s unavailable: %d\n",
+				heap_data->name, ret);
+			release_heap_device(heap_data);
+			incomplete = true;
+		} else {
+			dev_info(&pdev->dev, "created non-secure heap %s\n",
+				 heap_data->name);
+		}
 	}
 
+	/*
+	 * dma_heap_add() has no unregister API. Keep the registered system
+	 * heap and any successfully registered non-secure CMA heap alive;
+	 * report optional failures explicitly instead of retrying a partially
+	 * registered probe or publishing an incorrect secure heap.
+	 */
 	free_pdata(heaps);
-
-	dma_buf_cached_fops = FOPS_INIT_VAL;
-
-	return ret;
+	if (incomplete)
+		dev_warn(&pdev->dev, "partial non-secure heap initialization\n");
+	return 0;
 }
 
 void qcom_store_dma_buf_fops(struct file *file)
 {
-	if (dma_buf_cached_fops == FOPS_INIT_VAL)
-		dma_buf_cached_fops = file->f_op;
+	if (file)
+		cmpxchg(&dma_buf_cached_fops, NULL, file->f_op);
 }
 EXPORT_SYMBOL(qcom_store_dma_buf_fops);
 
 bool qcom_is_dma_buf_file(struct file *file)
 {
-	return file->f_op == dma_buf_cached_fops;
+	return file && file->f_op == READ_ONCE(dma_buf_cached_fops);
 }
 EXPORT_SYMBOL(qcom_is_dma_buf_file);
 
@@ -80,11 +93,14 @@ static const struct of_device_id qcom_dma_heap_match_table[] = {
 	{},
 };
 
+MODULE_DEVICE_TABLE(of, qcom_dma_heap_match_table);
+
 static struct platform_driver qcom_dma_heap_driver = {
 	.probe = qcom_dma_heap_probe,
 	.driver = {
 		.name = "qcom-dma-heap",
 		.of_match_table = qcom_dma_heap_match_table,
+		.suppress_bind_attrs = true,
 	},
 };
 

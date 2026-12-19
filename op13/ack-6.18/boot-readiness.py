@@ -166,6 +166,17 @@ def main():
         report_totals["active-rom-modules"] = counts
         print("Active ROM modules:", ", ".join(f"{k}={v}" for k,v in sorted(counts.items())))
 
+    blockers = json.loads((HERE / "boot-port-blockers.json").read_text())
+    with (args.dist / "boot-port-blockers.tsv").open("w") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(["group", "reference_module", "status", "ack_path",
+                         "reference_source", "remaining_prerequisite"])
+        for group in blockers["groups"]:
+            for module in group["modules"]:
+                status, path = dlkm_lookup(key(module))
+                writer.writerow([group["name"], module, status, path,
+                                 group["reference"], group["prerequisite"]])
+
     target = json.loads((HERE / "lineage-24-dodge.json").read_text())
     (args.dist / "rom-boot-readiness.json").write_text(json.dumps({
         "target": target["rom"],

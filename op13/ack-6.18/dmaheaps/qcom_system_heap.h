@@ -19,7 +19,7 @@ struct qcom_system_heap {
 };
 
 #ifdef CONFIG_QCOM_DMABUF_HEAPS_SYSTEM
-void qcom_system_heap_create(const char *name, const char *system_alias, bool uncached);
+int qcom_system_heap_create(const char *name, const char *system_alias, bool uncached);
 void qcom_system_heap_free(struct qcom_sg_buffer *buffer);
 struct page *qcom_sys_heap_alloc_largest_available(struct dynamic_page_pool **pools,
 						   unsigned long size,
@@ -34,10 +34,10 @@ enum zone_type dynamic_pool_gfp_zone(gfp_t flags);
 bool dynamic_pool_zone_watermark_ok_safe(struct zone *z, unsigned int order,
 					unsigned long mark, int highest_zoneidx);
 #else
-static inline void qcom_system_heap_create(const char *name, const char *system_alias,
+static inline int qcom_system_heap_create(const char *name, const char *system_alias,
 					   bool uncached)
 {
-
+	return -EOPNOTSUPP;
 }
 static inline void qcom_system_heap_free(struct qcom_sg_buffer *buffer)
 {

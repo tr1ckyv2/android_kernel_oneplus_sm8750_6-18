@@ -23,6 +23,7 @@ def load(name):
 collector = load("storage-modules")
 bundle = load("aosp-boot-bundle")
 coverage = load("boot-readiness")
+partition = load("boot-partition-plan")
 RELEASE = "6.18.0-dodge-test"
 
 
@@ -97,6 +98,49 @@ class TestBundle(unittest.TestCase):
             coverage.main()
         for name in ["first-stage", "recovery", "system-dlkm", "vendor-dlkm", "observed-rom-modules"]:
             self.assertTrue((self.dist / (name + "-coverage.tsv")).is_file())
+
+    def test_all_modules_and_partition_dependencies(self):
+        self.collect()
+        self.pack()
+        manifest = (self.dist / "aosp-all-modules.tsv").read_text()
+        self.assertIn("kernel/drivers/late.ko", manifest)
+        refs = self.root / "refs"
+        refs.mkdir()
+        profiles = {"first-stage": "root.ko\nbuiltin.ko\nlate.ko\n",
+                    "system-dlkm": "dependency.ko\n",
+                    "vendor-dlkm": "root.ko\nmissing.ko\n",
+                    "recovery": "root.ko\n"}
+        for name, contents in profiles.items():
+            (refs / f"lineage-{name}.list").write_text(contents)
+        partition.prepare(self.dist, self.out, refs)
+        report = json.loads((self.dist / "boot-partition-plan.json").read_text())
+        self.assertFalse(report["flash_ready"])
+        self.assertEqual(report["installed_modules"], 3)
+        self.assertEqual(report["candidate_coverage"]["first-stage"],
+                         {"candidate": 1, "built-in": 1, "not-in-first-stage": 1})
+        self.assertEqual(report["candidate_coverage"]["vendor-dlkm"],
+                         {"candidate-cross-partition-deps": 1, "missing-exact-name": 1})
+        self.assertIn("dependency=first-stage,system-dlkm",
+                      (self.dist / "boot-partition-plan.tsv").read_text())
+
+    def test_reject_extra_installed_module(self):
+        self.collect()
+        (self.stage / "kernel/drivers/extra.ko").write_bytes(b"stale")
+        with self.assertRaisesRegex(SystemExit, "differs from Kbuild"):
+            self.pack()
+
+    def test_reject_non_first_stage_wrong_release(self):
+        self.collect()
+        original = self.modinfo
+
+        def late_modinfo(args, **kwargs):
+            if args[2] == "vermagic" and Path(args[-1]).stem == "late":
+                return "6.6.0 SMP"
+            return original(args, **kwargs)
+
+        self.modinfo = late_modinfo
+        with self.assertRaisesRegex(SystemExit, "Wrong module release"):
+            self.pack()
 
     def test_observed_profile_only_public_reference_names(self):
         def names(path):

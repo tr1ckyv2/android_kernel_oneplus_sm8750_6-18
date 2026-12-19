@@ -95,6 +95,52 @@ def depmod(root, release, out, report):
         raise SystemExit("depmod did not generate modules.dep")
 
 
+def installed_manifest(out, dist, installed, release):
+    """Validate the entire uncompressed same-build module set and hard graph."""
+    expected = {Path("kernel") / module_path(str(Path(line).with_suffix(".ko")))
+                for line in (out / "modules.order").read_text().splitlines() if line}
+    actual = {p.relative_to(installed) for p in installed.rglob("*.ko")}
+    if expected != actual:
+        raise SystemExit("Installed module set differs from Kbuild modules.order: "
+                         f"missing={sorted(expected - actual)}, extra={sorted(actual - expected)}")
+    names = [p.name.replace("-", "_") for p in actual]
+    if len(names) != len(set(names)):
+        raise SystemExit("Ambiguous installed module names")
+    graph = {}
+    for line in (installed / "modules.dep").read_text().splitlines():
+        module, colon, dependencies = line.partition(":")
+        path = module_path(module)
+        deps = [module_path(dep) for dep in dependencies.split()]
+        if not colon or path in graph or path not in actual or set(deps) - actual:
+            raise SystemExit(f"Invalid installed modules.dep row: {line}")
+        graph[path] = deps
+    if set(graph) != actual:
+        raise SystemExit("Incomplete installed modules.dep")
+    config = set((out / ".config").read_text().splitlines())
+    require_signer = bool(config & {"CONFIG_MODULE_SIG_FORCE=y", "CONFIG_MODULE_SIG_ALL=y"})
+    metadata = {}
+    for path in sorted(actual):
+        source = installed / path
+        if source.is_symlink() or not source.resolve().is_relative_to(installed.resolve()):
+            raise SystemExit(f"Invalid installed module file: {path}")
+        vermagic = subprocess.check_output(["modinfo", "-F", "vermagic", source],
+                                           text=True).strip()
+        if not vermagic or vermagic.split()[0] != release:
+            raise SystemExit(f"Wrong module release: {path}: {vermagic}")
+        signer = subprocess.check_output(["modinfo", "-F", "signer", source],
+                                         text=True).strip()
+        if require_signer and not signer:
+            raise SystemExit(f"Required module signature missing: {path}")
+        metadata[path] = (digest(source), vermagic, signer)
+    with (dist / "aosp-all-modules.tsv").open("w") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(["module", "installed_path", "sha256", "vermagic", "signer",
+                         "hard_dependencies"])
+        for path, info in metadata.items():
+            writer.writerow([path.name, str(path), *info, ",".join(map(str, graph[path]))])
+    return metadata
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
@@ -114,6 +160,7 @@ def main():
         if host_link.is_symlink():
             host_link.unlink()
     depmod(root, release, out, dist / "aosp-all-depmod.log")
+    metadata = installed_manifest(out, dist, installed, release)
     package = dist / "storage-modules"
     ordered = first_stage(package)
     dest = dist / "aosp-first-stage" / "lib/modules"
@@ -129,17 +176,9 @@ def main():
             selected = package / path
             if not source.is_file() or not selected.is_file():
                 raise SystemExit(f"Missing installed first-stage module {path}")
-            sha = digest(source)
+            sha, vermagic, signer = metadata[Path("kernel") / path]
             if sha != digest(selected):
                 raise SystemExit(f"Module package differs from modules_install: {path}")
-            vermagic = subprocess.check_output(["modinfo", "-F", "vermagic", source],
-                                               text=True).strip()
-            if not vermagic or vermagic.split()[0] != release:
-                raise SystemExit(f"Wrong module release: {path}: {vermagic}")
-            signer = subprocess.check_output(["modinfo", "-F", "signer", source],
-                                             text=True).strip()
-            if "CONFIG_MODULE_SIG_FORCE=y" in (out / ".config").read_text().splitlines() and not signer:
-                raise SystemExit(f"Required module signature missing: {path}")
             shutil.copyfile(source, flat / path.name)
             rows.append((path.name, str(path), sha, vermagic, signer))
 

@@ -12,9 +12,9 @@
 #ifdef CONFIG_QCOM_DMABUF_HEAPS_CMA
 int qcom_add_cma_heap(struct platform_heap *heap_data);
 #else
-static int qcom_add_cma_heap(struct platform_heap *heap_data)
+static inline int qcom_add_cma_heap(struct platform_heap *heap_data)
 {
-	return 1;
+	return -EOPNOTSUPP;
 }
 #endif
 

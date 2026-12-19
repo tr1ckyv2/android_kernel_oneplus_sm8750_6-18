@@ -8,6 +8,8 @@
 #define __LINUX_QTI_IOMMU_LOGGER_H
 
 #include <linux/io-pgtable.h>
+#include <linux/list.h>
+#include <linux/errno.h>
 
 enum iommu_logger_pgtable_fmt {
 	IOMMU_LOGGER_ARM_32_LPAE_S1,
@@ -35,17 +37,19 @@ struct iommu_debug_attachment {
 	struct device *dev;
 };
 
-#if IS_ENABLED(CONFIG_QTI_IOMMU_SUPPORT)
+#if IS_REACHABLE(CONFIG_QTI_IOMMU_SUPPORT)
 
+/* Caller must unregister before the domain/page-table lifetime ends. */
 int iommu_logger_register(struct iommu_domain *domain, struct device *dev,
 			  struct io_pgtable_ops *ops);
+/* With both arguments, match the exact attachment. NULL matches one side. */
 void iommu_logger_unregister(struct device *dev, struct iommu_domain *domain);
 #else
 static inline int iommu_logger_register(struct iommu_domain *domain,
 					struct device *dev,
 					struct io_pgtable_ops *ops)
 {
-	return 0;
+	return -EOPNOTSUPP;
 }
 
 static inline void iommu_logger_unregister(struct device *dev, struct iommu_domain *domain) {}

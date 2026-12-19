@@ -32,6 +32,26 @@ def check(tree):
         if result not in values:
             raise SystemExit(f"{tree.name} unexpected {label}.{key} {result}")
 
+    # The partial DMA heap implementation must not publish secure CMA
+    # under an ordinary allocator. Check the only allowed CMA binding.
+    heap_parent = path("soc") + "/qcom,dma-heaps"
+    display = heap_parent + "/qcom,display"
+    region = path("non_secure_display_memory")
+    if (read(heap_parent, "compatible") != "qcom,dma-heaps" or
+            read(display, "qcom,dma-heap-name") != "qcom,display" or
+            int(read(display, "qcom,dma-heap-type", "u")) != 2 or
+            int(read(display, "memory-region", "u")) != ph("non_secure_display_memory") or
+            region.rsplit("/", 1)[1] != "non_secure_display_region" or
+            read(region, "compatible") != "shared-dma-pool"):
+        raise SystemExit(f"{tree.name} display DMA heap binding mismatch")
+    region_props = set(subprocess.check_output(
+        ["fdtget", "-p", tree, region], text=True).split())
+    display_props = set(subprocess.check_output(
+        ["fdtget", "-p", tree, display], text=True).split())
+    if ("reusable" not in region_props or "no-map" in region_props or
+            {"qcom,token", "qcom,uncached-heap"} & display_props):
+        raise SystemExit(f"{tree.name} display heap is not the verified non-secure CMA pool")
+
     # Match the recovery's console/pmsg partition of the persistent RAM.
     expect("reserved_memory", "#address-cells", 2)
     expect("reserved_memory", "#size-cells", 2)
@@ -164,6 +184,8 @@ def check(tree):
     expect("ufshc_mem", "interconnects", "aggre1_noc", 4, 7, "mc_virt", 1, 7,
            "gem_noc", 2, 3, "config_noc", 26, 3)
     props = subprocess.check_output(["fdtget", "-p", tree, path("ufshc_mem")], text=True)
+    if "qcom,ice-use-hwkm" not in props.split():
+        raise SystemExit(f"{tree.name} missing UFS wrapped-key DT property")
     if "freq-table-hz" in props.split():
         raise SystemExit(f"{tree.name} has incompatible legacy UFS frequencies")
     expect("ufshc_mem", "operating-points-v2", "dodge_ufs_opps")

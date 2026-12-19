@@ -254,9 +254,11 @@ the phone yet.
 
 The Qualcomm DMA-BUF heap driver is ported to the ACK 6.18 dma-buf ops,
 standard dma_map_sgtable paths and the new shrinker API. It registers the
-qcom,system heap and CMA heaps from `qcom,dma-heaps`. Secure, carveout and
-TVM heaps are logged and skipped because they need mem_buf, Gunyah and
-secure-buffer support that is not ported yet. The `qti-iommu` logger
+qcom,system heap and the verified non-secure display CMA pool from
+`qcom,dma-heaps` only. All other vendor/secure/carveout/TVM heaps are
+logged and skipped before reserved-memory attachment; their original
+mem_buf, Gunyah and secure-buffer permission implementation is not ported.
+Allocation, DMA mapping and page-pool failure paths are explicitly handled. The `qti-iommu` logger
 (`QTI_IOMMU_SUPPORT`) is also ported as `iommu-logger.ko` for downstream
 IOMMU debug consumers; the ACK arm-smmu driver does not call it yet.
 
@@ -271,6 +273,10 @@ BUILD_AOSP_BOOT=true for a local build. The output includes:
   with a dependency-first modules.load and relocated depmod metadata.
 * `aosp-first-stage-modules.tsv` — release, SHA256 and signer metadata;
   `aosp-*-depmod.log` — dependency checks.
+* `aosp-all-modules.tsv` — checks the entire installed module set against
+  modules.order, installed hard dependencies, metadata and SHA256.
+* `boot-partition-plan.tsv/json` — exact-name placement candidates and
+  cross-partition hard dependencies. Not a partition image or load list.
 * First-stage, system_dlkm and vendor_dlkm reference coverage tables.
   These compare names to the pinned Lineage lists, not ABI compatibility.
 
@@ -331,3 +337,9 @@ regions and power-domain layouts differ. The Qualcomm secure/DMA heap
 ABI, Gunyah transports, the IOMMU vendor helpers and the actual Sun
 remoteproc attachments still need hardware-specific integration before
 full AOSP boot can be claimed.
+
+`boot-port-blockers.tsv` tracks selected Gunyah, mem_buf, QRTR, IOMMU,
+DCVS and display/GPU modules against the pinned reference sources.
+A built module does not establish ABI or hardware compatibility. The DT
+validation requires the original UFS HWKM property and the explicitly
+non-secure display CMA binding; it does not test runtime encryption.

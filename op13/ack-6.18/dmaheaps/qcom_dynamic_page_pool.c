@@ -84,9 +84,9 @@ int dynamic_page_pool_total(struct dynamic_page_pool *pool, bool high)
 	return count << pool->order;
 }
 
-struct dynamic_page_pool *dynamic_page_pool_create(gfp_t gfp_mask, unsigned int order)
+static struct dynamic_page_pool *dynamic_page_pool_create(gfp_t gfp_mask, unsigned int order)
 {
-	struct dynamic_page_pool *pool = kmalloc(sizeof(*pool), GFP_KERNEL);
+	struct dynamic_page_pool *pool = kzalloc(sizeof(*pool), GFP_KERNEL);
 
 	if (!pool)
 		return NULL;
@@ -96,12 +96,10 @@ struct dynamic_page_pool *dynamic_page_pool_create(gfp_t gfp_mask, unsigned int 
 	INIT_LIST_HEAD(&pool->high_items);
 	pool->gfp_mask = gfp_mask | __GFP_COMP;
 	pool->order = order;
+	atomic_set(&pool->count, 0);
 	spin_lock_init(&pool->lock);
 
-	mutex_lock(&pool_list_lock);
-	list_add(&pool->list, &pool_list);
-	mutex_unlock(&pool_list_lock);
-
+	INIT_LIST_HEAD(&pool->list);
 	return pool;
 }
 
@@ -268,39 +266,42 @@ static unsigned long dynamic_page_pool_shrink_scan(struct shrinker *shrinker,
 struct dynamic_page_pool **dynamic_page_pool_create_pools(int vmid,
 							  prerelease_callback callback)
 {
-	struct dynamic_page_pool **pool_list;
+	struct dynamic_page_pool **pools;
 	int i;
 	int ret;
 
-	pool_list = kmalloc_array(NUM_ORDERS, sizeof(*pool_list), GFP_KERNEL);
-	if (!pool_list)
+	pools = kmalloc_array(NUM_ORDERS, sizeof(*pools), GFP_KERNEL);
+	if (!pools)
 		return ERR_PTR(-ENOMEM);
 
 	for (i = 0; i < NUM_ORDERS; i++) {
-		pool_list[i] = dynamic_page_pool_create(order_flags[i],
+		pools[i] = dynamic_page_pool_create(order_flags[i],
 							orders[i]);
-		pool_list[i]->vmid = vmid;
-		pool_list[i]->prerelease_callback = callback;
-		atomic_set(&pool_list[i]->count, 0);
-		pool_list[i]->last_low_watermark_ktime = 0;
-
-		if (IS_ERR_OR_NULL(pool_list[i])) {
+		if (IS_ERR_OR_NULL(pools[i])) {
 			int j;
 
 			pr_err("%s: page pool creation failed for the order %u pool!\n",
 			       __func__, orders[i]);
 			for (j = 0; j < i; j++)
-				dynamic_page_pool_destroy(pool_list[j]);
+				dynamic_page_pool_destroy(pools[j]);
 
 			ret = -ENOMEM;
 			goto free_pool_arr;
 		}
+		pools[i]->vmid = vmid;
+		pools[i]->prerelease_callback = callback;
+		atomic_set(&pools[i]->count, 0);
+		pools[i]->last_low_watermark_ktime = 0;
+
+		mutex_lock(&pool_list_lock);
+		list_add(&pools[i]->list, &pool_list);
+		mutex_unlock(&pool_list_lock);
 	}
 
-	return pool_list;
+	return pools;
 
 free_pool_arr:
-	kfree(pool_list);
+	kfree(pools);
 
 	return ERR_PTR(ret);
 }

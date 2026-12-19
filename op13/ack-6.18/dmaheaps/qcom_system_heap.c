@@ -379,7 +379,10 @@ static void system_heap_free_pages(struct qcom_sg_buffer *buffer,
 				if (compound_order(page) == orders[j])
 					break;
 			}
-			dynamic_page_pool_free(sys_heap->pool_list[j], page);
+			if (j == NUM_ORDERS)
+				__free_pages(page, compound_order(page));
+			else
+				dynamic_page_pool_free(sys_heap->pool_list[j], page);
 		}
 	}
 	sg_free_table(table);
@@ -492,7 +495,14 @@ int system_qcom_sg_buffer_alloc(struct dma_heap *heap,
 	 * unmap it now so we don't get corruption later on.
 	 */
 	if (buffer->uncached) {
-		dma_map_sgtable(dma_heap_get_dev(heap), table, DMA_BIDIRECTIONAL, 0);
+		ret = dma_map_sgtable(dma_heap_get_dev(heap), table,
+				      DMA_BIDIRECTIONAL, 0);
+		if (ret) {
+			for_each_sg(table->sgl, sg, table->orig_nents, i)
+				__free_pages(sg_page(sg), compound_order(sg_page(sg)));
+			sg_free_table(table);
+			return ret;
+		}
 		dma_unmap_sgtable(dma_heap_get_dev(heap), table, DMA_BIDIRECTIONAL, 0);
 	}
 
@@ -547,12 +557,16 @@ static const struct dma_heap_ops system_heap_ops = {
 	.allocate = system_heap_allocate,
 };
 
-void qcom_system_heap_create(const char *name, const char *system_alias, bool uncached)
+int qcom_system_heap_create(const char *name, const char *system_alias, bool uncached)
 {
 	struct dma_heap_export_info exp_info;
 	struct dma_heap *heap;
 	struct qcom_system_heap *sys_heap;
 	int ret;
+
+	/* This partial port does not register additional heap aliases. */
+	if (system_alias)
+		return -EOPNOTSUPP;
 
 	ret = dynamic_page_pool_init_shrinker();
 	if (ret)
@@ -592,22 +606,7 @@ void qcom_system_heap_create(const char *name, const char *system_alias, bool un
 
 	pr_info("%s: DMA-BUF Heap: Created '%s'\n", __func__, name);
 
-	if (system_alias != NULL) {
-		exp_info.name = system_alias;
-
-		heap = dma_heap_add(&exp_info);
-		if (IS_ERR(heap)) {
-			pr_err("%s: Failed to create '%s', error is %ld\n", __func__,
-			       system_alias, PTR_ERR(heap));
-			return;
-		}
-
-		dma_coerce_mask_and_coherent(dma_heap_get_dev(heap), DMA_BIT_MASK(64));
-
-		pr_info("%s: DMA-BUF Heap: Created '%s'\n", __func__, system_alias);
-	}
-
-	return;
+	return 0;
 
 stop_worker:
 	system_heap_destroy_refill_worker(sys_heap);
@@ -620,4 +619,5 @@ free_heap:
 
 out:
 	pr_err("%s: Failed to create '%s', error is %d\n", __func__, name, ret);
+	return ret;
 }

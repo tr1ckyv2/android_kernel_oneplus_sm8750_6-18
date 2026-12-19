@@ -11,15 +11,10 @@
 #include <linux/of_device.h>
 #include <linux/of_address.h>
 #include <linux/of_reserved_mem.h>
+#include <linux/string.h>
 
 #include <linux/qcom_dma_heap.h>
 #include "qcom_dt_parser.h"
-
-#ifdef CONFIG_PANIC_ON_QCOM_DMA_HEAPS_FAILURE
-#define QCOM_DMA_HEAP_WARN(fmt...) panic(fmt)
-#else /* CONFIG_PANIC_ON_QCOM_DMA_HEAPS_FAILURE */
-#define QCOM_DMA_HEAP_WARN(fmt...) WARN(1, fmt)
-#endif /* CONFIG_PANIC_ON_QCOM_DMA_HEAPS_FAILURE */
 
 static int populate_heap(struct device_node *node,
 			 struct platform_heap *heap)
@@ -53,7 +48,7 @@ static int populate_heap(struct device_node *node,
 
 err:
 	if (ret)
-		QCOM_DMA_HEAP_WARN("%s: Unable to populate heap %s, err: %d\n",
+		pr_err("%s: Unable to populate heap %s, err: %d\n",
 				   __func__, of_node_full_name(node), ret);
 	return ret;
 }
@@ -79,22 +74,15 @@ static int heap_dt_init(struct device_node *mem_node,
 		return -EINVAL;
 	}
 
-	/*
-	 * We only need to call this when the memory-region is managed by
-	 * a reserved memory region driver (e.g. CMA, coherent, etc). In that
-	 * case, they will have ops for device specific initialization for
-	 * the memory region. Otherwise, we have a pure carveout, which needs
-	 * not be initialized.
-	 */
-	if (rmem->ops) {
-		ret = of_reserved_mem_device_init_by_idx(dev, dev->of_node, 0);
-		if (ret) {
-			dev_err(dev,
-				"Failed to initialize memory region rc: %d\n",
-				ret);
-			return ret;
-		}
+	/* The only supported region is a managed, non-secure CMA pool. */
+	if (!rmem->ops)
+		return -ENODEV;
+	ret = of_reserved_mem_device_init_by_idx(dev, dev->of_node, 0);
+	if (ret) {
+		dev_err(dev, "Failed to initialize memory region rc: %d\n", ret);
+		return ret;
 	}
+	heap->rmem_attached = true;
 
 	heap->base = rmem->base;
 	heap->size = rmem->size;
@@ -103,88 +91,110 @@ static int heap_dt_init(struct device_node *mem_node,
 	return ret;
 }
 
-static void release_reserved_memory_regions(struct platform_heap *heaps,
-					    int idx)
+/*
+ * Do not create or attach a device for a heap whose permission semantics
+ * are not implemented. The pinned Sun DT describes this display region as
+ * a non-secure reusable shared DMA pool. The other CMA and secure heaps
+ * require their original mem_buf permission/ownership integration.
+ */
+static bool supported_heap(struct device_node *node,
+			   struct device_node *mem_node,
+			   const struct platform_heap *heap)
 {
-	struct device *dev;
-	struct device_node *node, *mem_node;
+	return IS_ENABLED(CONFIG_QCOM_DMABUF_HEAPS_CMA) &&
+	       heap->type == HEAP_TYPE_CMA && !heap->is_uncached &&
+	       !strcmp(heap->name, "qcom,display") &&
+	       !of_property_present(node, "qcom,token") &&
+	       mem_node &&
+	       of_node_name_eq(mem_node, "non_secure_display_region") &&
+	       of_device_is_compatible(mem_node, "shared-dma-pool") &&
+	       of_property_read_bool(mem_node, "reusable") &&
+	       !of_property_read_bool(mem_node, "no-map");
+}
 
-	for (idx = idx - 1; idx >= 0; idx--) {
-		dev = heaps[idx].dev;
-		node = dev->of_node;
-		mem_node = of_parse_phandle(node, "memory-region", 0);
+void release_heap_device(struct platform_heap *heap)
+{
+	if (!heap->dev)
+		return;
+	if (heap->rmem_attached)
+		of_reserved_mem_device_release(heap->dev);
+	of_platform_device_destroy(heap->dev, NULL);
+	heap->dev = NULL;
+	heap->rmem_attached = false;
+}
 
-		if (mem_node)
-			of_reserved_mem_device_release(dev);
+void release_heap_devices(struct platform_data *pdata)
+{
+	int i;
 
-		of_node_put(mem_node);
-	}
+	for (i = 0; i < pdata->nr; i++)
+		release_heap_device(&pdata->heaps[i]);
 }
 
 struct platform_data *parse_heap_dt(struct platform_device *pdev)
 {
-	struct platform_data *pdata = NULL;
-	struct device_node *node;
-	struct device_node *mem_node;
-	struct platform_device *new_dev = NULL;
+	struct platform_data *pdata;
+	struct device_node *node, *mem_node;
 	const struct device_node *dt_node = pdev->dev.of_node;
-	int ret;
-	int idx = 0;
+	int count = 0, ret;
 
 	pdata = kzalloc(sizeof(*pdata), GFP_KERNEL);
 	if (!pdata)
 		return ERR_PTR(-ENOMEM);
 
 	for_each_available_child_of_node(dt_node, node)
-		pdata->nr++;
+		count++;
 
-	/*
-	 * No heaps defined in the devicetree. However, there may be other
-	 * heaps (e.g. system heaps) that do not need to be defined in the
-	 * devicetree.
-	 */
-	if (!pdata->nr)
-		goto out;
+	if (!count)
+		return pdata;
 
-	pdata->heaps = kcalloc(pdata->nr, sizeof(*pdata->heaps), GFP_KERNEL);
+	pdata->heaps = kcalloc(count, sizeof(*pdata->heaps), GFP_KERNEL);
 	if (!pdata->heaps) {
 		kfree(pdata);
 		return ERR_PTR(-ENOMEM);
 	}
 
 	for_each_available_child_of_node(dt_node, node) {
-		new_dev = of_platform_device_create(node, NULL, &pdev->dev);
-		if (!new_dev) {
-			pr_err("Failed to create device %s\n", node->name);
-			ret = -EINVAL;
-			goto free_heaps;
-		}
-		of_dma_configure(&new_dev->dev, node, true);
+		struct platform_heap heap = {};
+		struct platform_device *new_dev;
 
-		pdata->heaps[idx].dev = &new_dev->dev;
-
-		ret = populate_heap(node, &pdata->heaps[idx]);
+		ret = populate_heap(node, &heap);
 		if (ret)
-			goto free_heaps;
+			goto fail;
 
 		mem_node = of_parse_phandle(node, "memory-region", 0);
-		if (mem_node) {
-			ret = heap_dt_init(mem_node, &pdata->heaps[idx]);
-			if (ret)
-				goto free_heaps;
-
+		if (!supported_heap(node, mem_node, &heap)) {
+			dev_warn(&pdev->dev,
+				 "heap %s not supported without verified permissions; skipping\n",
+				 heap.name);
 			of_node_put(mem_node);
+			continue;
 		}
 
-		++idx;
+		new_dev = of_platform_device_create(node, NULL, &pdev->dev);
+		if (!new_dev) {
+			ret = -ENODEV;
+			of_node_put(mem_node);
+			goto fail;
+		}
+		heap.dev = &new_dev->dev;
+		ret = of_dma_configure(heap.dev, node, true);
+		if (!ret)
+			ret = heap_dt_init(mem_node, &heap);
+		of_node_put(mem_node);
+		if (ret) {
+			release_heap_device(&heap);
+			goto fail;
+		}
+
+		pdata->heaps[pdata->nr++] = heap;
 	}
 
-out:
 	return pdata;
 
-free_heaps:
+fail:
 	of_node_put(node);
-	release_reserved_memory_regions(pdata->heaps, idx);
+	release_heap_devices(pdata);
 	free_pdata(pdata);
 	return ERR_PTR(ret);
 }
