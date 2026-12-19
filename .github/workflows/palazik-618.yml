@@ -1,0 +1,168 @@
+name: palazik-618-aosp
+
+# Build palazik/op13_kernel_6.18 on the local self-hosted runner (actions-618), with 8 make jobs.
+# Based on palazik's build.yml, adapted for a self-hosted Ubuntu 24.04 runner without host apt changes:
+# clang comes from scripts/get_clang.sh, pahole 1.30 / bindgen are built into ~/host-tools.
+on:
+  workflow_dispatch:
+    inputs:
+      logger:
+        description: Bring-up logger (RAM log, boot deadline, held restarts)
+        type: boolean
+        default: true
+      perf:
+        description: Performance tuning (perf/, tools/perf_tune.py)
+        type: boolean
+        default: true
+
+concurrency:
+  group: palazik-618-aosp
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: bash
+    env:
+      JOBS: 8
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 9G
+      CCACHE_COMPRESS: 'true'
+      OP13_LOGGER: ${{ inputs.logger && '1' || '0' }}
+      OP13_PERF: ${{ inputs.perf && '1' || '0' }}
+      OP13_MEMCOMP: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+          fetch-depth: 1
+
+      - name: Host tools (pahole 1.30, bindgen, clang, Rust)
+        run: |
+          set -euo pipefail
+          ccache --max-size=9G || true
+          T=$HOME/host-tools
+          mkdir -p "$T/bin"
+          if [ ! -x "$T/bin/pahole" ]; then
+            rm -rf /tmp/dwarves
+            git clone -q --depth 1 --branch v1.30 --recurse-submodules --shallow-submodules \
+              https://github.com/acmel/dwarves /tmp/dwarves
+            cmake -S /tmp/dwarves -B /tmp/dwarves/build -DCMAKE_BUILD_TYPE=Release -D__LIB=lib \
+              -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX="$T" > /dev/null
+            make -C /tmp/dwarves/build -j"$JOBS" > /dev/null
+            make -C /tmp/dwarves/build install > /dev/null
+          fi
+          echo "$T/bin" >> "$GITHUB_PATH"
+          export PATH="$T/bin:$PATH"
+          pahole --version
+          bash scripts/get_clang.sh
+          "$PWD/toolchain/clang-r584948c/bin/clang" --version | head -1
+          rustup toolchain install 1.91.1 --profile minimal --component rust-src --component rustfmt > /dev/null
+          rustup default 1.91.1
+          [ -x "$T/bin/bindgen" ] || cargo install -q bindgen-cli --version 0.72.1 --locked --root "$T"
+          echo "LIBCLANG_PATH=$PWD/toolchain/clang-r584948c/lib" >> "$GITHUB_ENV"
+          rustc --version
+          bindgen --version
+          ccache -s || true
+
+      - name: Sources
+        run: bash scripts/fetch.sh
+
+      - name: Build GKI kernel
+        run: bash scripts/build_gki.sh
+
+      - name: Build SoC modules (sun)
+        id: soc
+        continue-on-error: true
+        run: bash scripts/build_soc.sh
+
+      - name: Build techpack modules (sun)
+        id: tp
+        continue-on-error: true
+        run: bash scripts/build_tp.sh
+
+      - name: Build OnePlus boot modules
+        id: oplus
+        continue-on-error: true
+        run: bash scripts/build_oplus.sh
+
+      - name: Build OnePlus extra modules (touch)
+        id: extra
+        continue-on-error: true
+        run: bash scripts/build_extra.sh
+
+      - name: Build every other OnePlus driver (from OnePlus' Bazel definitions) and WALT
+        id: vendor
+        continue-on-error: true
+        run: bash scripts/build_vendor.sh
+
+      - name: Display driver (the OnePlus 13's, with OnePlus' extension)
+        id: display
+        continue-on-error: true
+        run: bash scripts/build_display.sh
+
+      - name: Boot image
+        id: bootimg
+        continue-on-error: true
+        run: |
+          (while sleep 120; do echo "mem: $(free -m | awk '/^Mem/{print "used " $3 "M avail " $7 "M"} /^Swap/{print "swap " $3 "M"}' | paste -sd' ')" \
+            "top: $(ps -eo rss=,comm= --sort=-rss | head -2 | awk '{printf "%s %dM; ", $2, $1/1024}')"; done) &
+          trap "kill $! 2>/dev/null" EXIT
+          bash scripts/build_bootimg.sh
+
+      - name: Collect
+        if: always()
+        run: |
+          ccache -s || true
+          mkdir -p dist/gki dist/soc dist/logs
+          cp out/gki/arch/arm64/boot/Image out/gki/.config out/gki/Module.symvers \
+            out/gki/include/config/kernel.release dist/gki/ 2>/dev/null || true
+          [ -d out/gki-staging ] && cp -r out/gki-staging dist/gki/ || true
+          find src/soc -name '*.ko' -exec cp {} dist/soc/ \; 2>/dev/null || true
+          cp src/soc/Module.symvers dist/soc/ 2>/dev/null || true
+          mkdir -p dist/tp && cp out/tpmods/*.ko dist/tp/ 2>/dev/null || true
+          cp -r out/tp-log dist/logs/ 2>/dev/null || true
+          mkdir -p dist/oplus && cp out/oplusmods/*.ko dist/oplus/ 2>/dev/null || true
+          cp -r out/oplus-log dist/logs/ 2>/dev/null || true
+          mkdir -p dist/extra && cp out/extramods/*.ko dist/extra/ 2>/dev/null || true
+          cp -r out/extra-log dist/logs/ 2>/dev/null || true
+          mkdir -p dist/vendor && cp out/vendormods/*.ko dist/vendor/ 2>/dev/null || true
+          cp -r out/vendor-log dist/logs/ 2>/dev/null || true
+          mkdir -p dist/walt && cp out/waltmods/*.ko dist/walt/ 2>/dev/null || true
+          cp -r out/walt-log dist/logs/ 2>/dev/null || true
+          cp -r out/display-log dist/logs/ 2>/dev/null && rm -f dist/logs/display-log/*.ko || true
+          cp out/vendor/modules.json out/vendor/plan.txt dist/logs/ 2>/dev/null || true
+          cp -r out/boot/full dist/logs/full-lists 2>/dev/null || true
+          cp out/*.log out/*.txt dist/logs/ 2>/dev/null || true
+          cp out/soc-kconfig/.config dist/logs/soc.config 2>/dev/null || true
+          cp out/boot/*.img dist/ 2>/dev/null || true
+          cp src/pins.lock dist/logs/ 2>/dev/null || true
+          cp out/boot/*.txt out/boot/*.log out/boot/depmod.err dist/logs/ 2>/dev/null || true
+          cp -r out/boot/stage/rd/lib/modules dist/layer-modules 2>/dev/null && rm -f dist/layer-modules/*.ko || true
+          echo "soc modules: $(ls dist/soc/*.ko 2>/dev/null | wc -l), techpack modules: $(ls dist/tp/*.ko 2>/dev/null | wc -l)"
+          du -sh dist/*
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: op13-618-aosp-${{ github.run_number }}-logger-${{ inputs.logger && '1' || '0' }}
+          path: dist/
+          retention-days: 14
+
+      - name: Result
+        if: always()
+        run: |
+          fail=
+          for s in "SoC modules=${{ steps.soc.outcome }}" "techpack modules=${{ steps.tp.outcome }}" \
+              "OnePlus boot modules=${{ steps.oplus.outcome }}" "OnePlus extra modules=${{ steps.extra.outcome }}" \
+              "OnePlus drivers and WALT=${{ steps.vendor.outcome }}" "display driver=${{ steps.display.outcome }}" \
+              "boot image=${{ steps.bootimg.outcome }}"; do
+            [ "${s#*=}" = success ] || { echo "::error::${s%%=*}: ${s#*=}"; fail=1; }
+          done
+          [ -f dist/boot-full.img ] || { echo "::error::no boot-full.img"; fail=1; }
+          bash scripts/check_op15_fallback.sh || fail=1
+          [ -z "$fail" ] && echo "every step built; boot-full.img is there"
+          [ -z "$fail" ]
