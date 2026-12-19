@@ -81,11 +81,14 @@ jobs:
       - name: Host tools - Rust 1.91.1 (cached in ~/.rustup)
         run: |
           set -euo pipefail
-          if ! rustup toolchain list | grep -q '^1\.91\.1'; then
-            echo "installing Rust 1.91.1..."
-            rustup toolchain install 1.91.1 --profile minimal --component rust-src --component rustfmt > /dev/null
+          if ! rustc +1.91.1 --version >/dev/null 2>&1 || \
+             ! rustup component list --toolchain 1.91.1 --installed 2>/dev/null | grep -q '^rust-src' || \
+             ! rustup component list --toolchain 1.91.1 --installed 2>/dev/null | grep -q '^rustfmt'; then
+            echo "installing (or repairing) Rust 1.91.1..."
+            rustup toolchain uninstall 1.91.1 >/dev/null 2>&1 || true
+            rustup toolchain install 1.91.1 --profile minimal --component rust-src --component rustfmt
           else
-            echo "Rust 1.91.1 already installed"
+            echo "Rust 1.91.1 already installed with rust-src and rustfmt"
           fi
           rustup default 1.91.1
           rustc --version
