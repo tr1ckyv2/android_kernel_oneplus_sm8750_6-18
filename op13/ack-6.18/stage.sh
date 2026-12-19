@@ -92,9 +92,10 @@ git -C "$ack" show "HEAD:drivers/power/reset/Makefile" > "$tmp/drivers/power/res
 printf '\nobj-$(CONFIG_POWER_RESET_QCOM_REBOOT_REASON) += qcom-reboot-reason.o\n' >> "$tmp/drivers/power/reset/Makefile"
 socq=drivers/soc/qcom
 mkdir -p "$tmp/$socq"
-cp "$here/pmic-pon-log.c" "$tmp/$socq/"
+cp "$here/pmic-pon-log.c" "$here/boot_stats.c" "$tmp/$socq/"
 git -C "$ack" show "HEAD:$socq/Makefile" > "$tmp/$socq/Makefile"
 printf '\nobj-$(CONFIG_QTI_PMIC_PON_LOG) += pmic-pon-log.o\n' >> "$tmp/$socq/Makefile"
+printf 'obj-$(CONFIG_DODGE_BOOT_STATS) += boot_stats.o\n' >> "$tmp/$socq/Makefile"
 heaps=drivers/dma-buf/heaps
 mkdir -p "$tmp/$heaps" "$tmp/include/linux" "$tmp/include/dt-bindings/arm/msm"
 for file in qcom_dma_heap.c qcom_dt_parser.c qcom_dt_parser.h qcom_sg_ops.c qcom_sg_ops.h qcom_dma_heap_priv.h qcom_system_heap.c qcom_system_heap.h qcom_dynamic_page_pool.c qcom_dynamic_page_pool.h qcom_cma_heap.c qcom_cma_heap.h; do

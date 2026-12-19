@@ -23,6 +23,7 @@ GROUPS = {
     "entropy": r"qcom,(?:trng|prng)(?:-|$)",
     "audio-bus": r"qcom,(?:bam-v|slim-ngd)",
     "led-pwm": r"qcom,(?:pm8350c-pwm|pmk8550-pwm)",
+    "boot-stats": r"qcom,(?:msm-imem-boot_stats|mpm2-sleep-counter)",
     "display-gpu": r"kgsl|adreno(?![-_]smmu)|mdss|(?:^|,)sde(?:-|$)|(?:^|,)dsi(?:-|$)|(?:^|,)display(?:-|$)",
 }
 
@@ -50,6 +51,7 @@ SOURCE_PATHS = {
     "audio-bus": ["drivers/dma/qcom/bam_dma.c", "drivers/slimbus/qcom-ngd-ctrl.c",
                   "drivers/soc/qcom/pdr_interface.c"],
     "led-pwm": ["drivers/leds/rgb/leds-qcom-lpg.c"],
+    "boot-stats": ["drivers/soc/qcom/boot_stats.c"],
 }
 
 

@@ -424,3 +424,13 @@ NGD remain disabled, whereas TRNG, the remotely controlled BAM supplier,
 and both referenced PMIC PWM nodes are enabled. These counts are DT
 evidence only. Actual probe, DMA ownership and peripheral operation
 remain untested.
+
+### Firmware boot statistics
+
+Ported the observed Lineage `boot_stats.ko` as a read-only diagnostic.
+It checks the original boot-statistics and MPM counter DT resources,
+their minimum sizes, and the nonzero DT counter frequency before
+reading. It maps only the defined diagnostic fields, releases mappings
+and DT references on every path, and logs elapsed firmware counters
+without physical addresses or writes. No early boot dependency is
+added: this is a late candidate matching the reference vendor list.

@@ -87,6 +87,13 @@ config QTI_C1DCVS_SCMI_V2
 	  Qualcomm SCMI provider on matching devicetree devices.
 	  This initial port is read-only and does not vote for frequencies.
 
+config DODGE_BOOT_STATS
+	tristate "OnePlus 13 firmware boot statistics"
+	depends on ARCH_QCOM && OF && HAS_IOMEM
+	help
+	  Read the original firmware boot timing and MPM counter bindings.
+	  Diagnostic only; no write to IMEM or the counter registers.
+
 config QTI_PMIC_PON_LOG
 	tristate "Qualcomm PMIC power-on log decoder (OnePlus 13)"
 	depends on NVMEM

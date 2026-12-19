@@ -36,7 +36,7 @@ FIRST_STAGE_ROOTS = (
 
 LATE_ROOTS = (
     "clk-debug", "debugcc-sun",
-    "qcom-rng", "cfg80211", "mac80211",
+    "qcom-rng", "cfg80211", "mac80211", "boot_stats",
     "bam_dma", "slimbus", "slim-qcom-ngd-ctrl", "pdr_interface", "leds-qcom-lpg",
     "qcom_glink", "qcom_glink_smem", "qcom_smd",
     "qrtr-smd", "qrtr-mhi", "qrtr-tun", "mhi", "qcom_q6v5_pas", "qcom_q6v5", "qcom_common", "qcom_sysmon", "qmi_helpers", "c1dcvs_scmi_v2",
