@@ -66,6 +66,19 @@ config SM_EVACC_SUN
 	help
 	  Support the downstream Sun EVA clock controller clocks and resets.
 
+config QCOM_SCMI_VENDOR
+	tristate "Qualcomm SCMI vendor protocol (OnePlus 13)"
+	depends on ARM_SCMI_PROTOCOL
+	help
+	  Register the Qualcomm vendor SCMI protocol 0x80 (vendor id
+	  "Qualcomm") used by CPUCP-backed DCVS clients on the OnePlus 13.
+
+config QCOM_SCMI_CLIENT
+	tristate "Qualcomm SCMI vendor client lookup"
+	depends on ARM_SCMI_PROTOCOL && QCOM_SCMI_VENDOR
+	help
+	  Export get_qcom_scmi_device() for Qualcomm DCVS client modules.
+
 config POWER_RESET_QCOM_REBOOT_REASON
 	tristate "Qualcomm PMIC restart reason writer (OnePlus 13)"
 	depends on ARCH_QCOM && NVMEM

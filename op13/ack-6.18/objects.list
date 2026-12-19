@@ -60,6 +60,8 @@ ARM_SCMI_PROTOCOL drivers/firmware/arm_scmi/perf.o
 ARM_SCMI_TRANSPORT_MAILBOX drivers/firmware/arm_scmi/transports/mailbox.o
 COMMON_CLK_SCMI drivers/clk/clk-scmi.o
 ARM_SCMI_CPUFREQ drivers/cpufreq/scmi-cpufreq.o
+QCOM_SCMI_VENDOR drivers/firmware/arm_scmi/qcom_scmi_vendor.o
+QCOM_SCMI_CLIENT drivers/firmware/arm_scmi/qcom_scmi_client.o
 NVMEM_SPMI_SDAM drivers/nvmem/qcom-spmi-sdam.o
 QCOM_SPMI_TEMP_ALARM drivers/thermal/qcom/qcom-spmi-temp-alarm.o
 POWER_RESET_QCOM_PON drivers/power/reset/qcom-pon.o
