@@ -121,7 +121,7 @@ dt=arch/arm64/boot/dts/dodge
 # Keep downstream binding IDs confined to the device trees.
 python3 "$here/parallel.py" DTBs make "${args[@]}" -j"$jobs" dtbs "dtstree=$dt" DTC_FLAGS=-@ \
     "DTC_INCLUDE=$src/scripts/dtc/include-prefixes"
-for file in {sun,sun-v2,sunp,sunp-v2}.dtb dodge-{23821,23893}-sun-overlay{,-T0}.dtbo; do
+for file in {sun,sun-v2,sun-tp,sun-tp-v2,sunp,sunp-v2,sunp-tp,sunp-tp-v2}.dtb dodge-{23821,23893}-sun-overlay{,-T0}.dtbo; do
     test -s "$out/$dt/$file"
     cp "$out/$dt/$file" "$DIST_DIR/"
 done
@@ -141,10 +141,10 @@ for base in "$DIST_DIR"/*.dtb; do
         fdtget "$base" "$path" compatible | grep -wF "${pair#*:}"
     done
 done
-echo "Verified ${#objects[@]} ARM64 objects and all 16 dodge combinations"
+echo "Verified ${#objects[@]} ARM64 objects and all 32 dodge combinations"
 if [[ "${BUILD_IMAGE:-false}" == true ]]; then
     if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-        echo "All 16 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
+        echo "All 32 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
     fi
     python3 "$here/parallel.py" Kernel make "${args[@]}" -j"$jobs" Image modules
     python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules"

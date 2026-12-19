@@ -83,7 +83,7 @@ for path in drivers/phy/qualcomm/phy-qcom-qmp-ufs.c drivers/ufs/host/ufs-qcom.c;
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
 git -C "$tmp" apply --whitespace=error "$here/dodge-ufs.patch"
-for base in sun sun-v2 sunp sunp-v2; do
+for base in sun sun-v2 sun-tp sun-tp-v2 sunp sunp-v2 sunp-tp sunp-tp-v2; do
     printf '#include "dodge-bindings.h"\n#include "qcom/%s.dts"\n#include "dodge-soc.dtsi"\n' "$base" > "$tmp/$dt/$base.dts"
     printf 'dtb-y += %s.dtb\n' "$base" >> "$tmp/$dt/Makefile"
 done

@@ -60,7 +60,8 @@ def check(tree):
     strings("oplus_nu1669", "compatible", ["oplus,rx-nu1669"])
     # sun-v2 moves eight DSP/DDR sensors from TSENS1 to TSENS3.
     soc, revision = map(int, read("/", "qcom,msm-id", "u").split())
-    if soc not in (618, 639) or revision not in (0x10000, 0x20000):
+    # Alternate thermal profile bases set bit 24 of the SoC ID.
+    if soc & 0xffffff not in (618, 639) or revision not in (0x10000, 0x20000):
         raise SystemExit(f"Unexpected SoC {soc}, revision {revision} in {tree.name}")
     counts = (15, 7, 16, 9) if revision == 0x20000 else (15, 15, 16, 1)
     for index, count in enumerate(counts):
@@ -266,7 +267,8 @@ def main():
         return f"PASS {board} + {overlay}"
 
     cases = [(board, project, ids, suffix)
-             for board in ("sun", "sun-v2", "sunp", "sunp-v2")
+             for board in ("sun", "sun-v2", "sun-tp", "sun-tp-v2",
+                           "sunp", "sunp-v2", "sunp-tp", "sunp-tp-v2")
              for project, ids in (("23821", "23821"), ("23893", "23893 23894 23895"))
              for suffix in ("", "-T0")]
     with tempfile.TemporaryDirectory() as temp:
