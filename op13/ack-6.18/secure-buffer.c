@@ -18,6 +18,7 @@
 #include <linux/gunyah/gh_rm_drv.h>
 #include <linux/ktime.h>
 #include <linux/kernel.h>
+#include <linux/mm.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
@@ -44,7 +45,7 @@ static void set_each_page_of_sg(struct sg_table *table, u64 flag)
 		if (sg->length % PAGE_SIZE)
 			npages++;
 		while (npages--)
-			set_page_private(nth_page(sg_page(sg), npages), flag);
+			set_page_private(pfn_to_page(page_to_pfn(sg_page(sg)) + npages), flag);
 	}
 }
 
