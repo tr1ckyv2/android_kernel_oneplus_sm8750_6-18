@@ -63,6 +63,7 @@ ARM_SCMI_CPUFREQ drivers/cpufreq/scmi-cpufreq.o
 NVMEM_SPMI_SDAM drivers/nvmem/qcom-spmi-sdam.o
 QCOM_SPMI_TEMP_ALARM drivers/thermal/qcom/qcom-spmi-temp-alarm.o
 POWER_RESET_QCOM_PON drivers/power/reset/qcom-pon.o
+POWER_RESET_QCOM_REBOOT_REASON drivers/power/reset/qcom-reboot-reason.o
 INPUT_PM8941_PWRKEY drivers/input/misc/pm8941-pwrkey.o
 RTC_DRV_PM8XXX drivers/rtc/rtc-pm8xxx.o
 QCOM_SOCINFO drivers/soc/qcom/socinfo.o

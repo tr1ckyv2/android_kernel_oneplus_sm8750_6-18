@@ -81,11 +81,15 @@ repeater=drivers/phy/qualcomm/phy-qcom-eusb2-repeater.c
 mkdir -p "$tmp/$(dirname "$repeater")"
 git -C "$ack" show "HEAD:$repeater" > "$tmp/$repeater"
 git -C "$tmp" apply --whitespace=error "$here/pmih010x.patch"
-for path in drivers/phy/qualcomm/phy-qcom-qmp-ufs.c drivers/ufs/host/ufs-qcom.c; do
+for path in drivers/phy/qualcomm/phy-qcom-qmp-ufs.c drivers/ufs/host/ufs-qcom.c drivers/soc/qcom/ice.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
-git -C "$tmp" apply --whitespace=error "$here/dodge-ufs.patch"
+git -C "$tmp" apply --whitespace=error "$here/dodge-ufs.patch" "$here/dodge-ice-hwkm.patch"
+mkdir -p "$tmp/drivers/power/reset"
+cp "$here/qcom-reboot-reason.c" "$tmp/drivers/power/reset/"
+git -C "$ack" show "HEAD:drivers/power/reset/Makefile" > "$tmp/drivers/power/reset/Makefile"
+printf '\nobj-$(CONFIG_POWER_RESET_QCOM_REBOOT_REASON) += qcom-reboot-reason.o\n' >> "$tmp/drivers/power/reset/Makefile"
 for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"

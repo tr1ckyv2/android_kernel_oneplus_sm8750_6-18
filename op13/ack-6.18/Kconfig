@@ -66,6 +66,13 @@ config SM_EVACC_SUN
 	help
 	  Support the downstream Sun EVA clock controller clocks and resets.
 
+config POWER_RESET_QCOM_REBOOT_REASON
+	tristate "Qualcomm PMIC restart reason writer (OnePlus 13)"
+	depends on ARCH_QCOM && NVMEM
+	help
+	  Store the reboot reason in the PMIC SDAM restart_reason nvmem cell
+	  so the bootloader and userspace can read the reset cause.
+
 config DODGE_CPUCP
 	tristate "OnePlus 13 CPUCP v2 AP mailbox"
 	depends on ARCH_QCOM && ARM64 && MAILBOX
