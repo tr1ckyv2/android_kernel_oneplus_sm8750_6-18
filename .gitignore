@@ -38,6 +38,7 @@
 *.o
 *.o.*
 *.patch
+!op13/ack-6.18/*.patch
 *.rmeta
 *.rpm
 *.rsi

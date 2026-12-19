@@ -1,0 +1,16 @@
+diff --git a/drivers/clk/qcom/gcc-sm8750.c b/drivers/clk/qcom/gcc-sm8750.c
+--- a/drivers/clk/qcom/gcc-sm8750.c
++++ b/drivers/clk/qcom/gcc-sm8750.c
+@@ -3197,6 +3197,12 @@ static const struct qcom_cc_desc gcc_sm8750_desc = {
+ 	.num_resets = ARRAY_SIZE(gcc_sm8750_resets),
+ 	.gdscs = gcc_sm8750_gdscs,
+ 	.num_gdscs = ARRAY_SIZE(gcc_sm8750_gdscs),
++	/*
++	 * Matches upstream: resume CX/MX through RPMh before gdsc_register()
++	 * links the GDSCs as subdomains. A GDSC left on by the bootloader
++	 * otherwise makes pm_genpd_add_subdomain() return -EINVAL.
++	 */
++	.use_rpm = true,
+ };
+ 
+ static const struct of_device_id gcc_sm8750_match_table[] = {

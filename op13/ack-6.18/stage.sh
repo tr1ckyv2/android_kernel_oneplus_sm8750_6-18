@@ -43,9 +43,10 @@ cp "$lineage/$camcc_header" "$tmp/$camcc_header"
 cp "$lineage/$cambist_header" "$tmp/$cambist_header"
 cp "$lineage/$video_header" "$tmp/$video_header"
 cp "$lineage/$eva_header" "$tmp/$eva_header"
-for path in clk-rpmh.c clk-branch.c clk-branch.h clk-alpha-pll.c clk-alpha-pll.h; do
+for path in clk-rpmh.c clk-branch.c clk-branch.h clk-alpha-pll.c clk-alpha-pll.h gcc-sm8750.c; do
     git -C "$ack" show "HEAD:$clk/$path" > "$tmp/$clk/$path"
 done
+git -C "$tmp" apply --whitespace=error "$here/gcc-sm8750-rpm.patch"
 git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-sun.patch" \
     "$here/clk-rpmh-sun.patch" "$here/clk-branch-sun.patch" "$here/gpucc-sun.patch" "$here/dispcc-sun.patch" \
     "$here/camcc-sun.patch" "$here/cambistmclkcc-sun.patch" \
