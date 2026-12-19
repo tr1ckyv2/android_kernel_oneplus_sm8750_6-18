@@ -30,9 +30,13 @@
       "modules": [
         "mem_buf.ko",
         "mem_buf_dev.ko",
-        "mem_buf_msgq.ko"
+        "mem_buf_msgq.ko",
+        "secure_buffer.ko"
       ],
-      "prerequisite": "Gunyah messaging and resource management, original secure-buffer and permission implementation."
+      "prerequisite": "Gunyah messaging and resource management; mem_buf still needs the original permission and ownership implementation.",
+      "partial_modules": {
+        "secure_buffer.ko": "ACK SCM assign based VM permission helper with batched rollback; memory ownership and secure VMID behavior unverified"
+      }
     },
     {
       "name": "qrtr-gunyah",

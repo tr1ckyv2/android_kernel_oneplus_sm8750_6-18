@@ -104,6 +104,9 @@ printf 'obj-$(CONFIG_QCOM_CPUSS_SLEEP_STATS_V4) += qcom_cpuss_sleep_stats_v4.o\n
 printf 'obj-$(CONFIG_DODGE_RPMH_STATS_V4) += qcom_rpmh_stats_v4.o\n' >> "$tmp/$socq/Makefile"
 cp "$here/smp2p_sleepstate.c" "$tmp/$socq/"
 printf 'obj-$(CONFIG_DODGE_SMP2P_SLEEPSTATE) += smp2p_sleepstate.o\n' >> "$tmp/$socq/Makefile"
+cp "$here/secure-buffer.c" "$tmp/$socq/secure_buffer.c"
+cp "$here/trace-secure-buffer.h" "$tmp/$socq/trace_secure_buffer.h"
+printf 'obj-$(CONFIG_QCOM_SECURE_BUFFER) += secure_buffer.o\n' >> "$tmp/$socq/Makefile"
 heaps=drivers/dma-buf/heaps
 mkdir -p "$tmp/$heaps" "$tmp/include/linux" "$tmp/include/dt-bindings/arm/msm"
 for file in qcom_dma_heap.c qcom_dt_parser.c qcom_dt_parser.h qcom_sg_ops.c qcom_sg_ops.h qcom_dma_heap_priv.h qcom_system_heap.c qcom_system_heap.h qcom_dynamic_page_pool.c qcom_dynamic_page_pool.h qcom_cma_heap.c qcom_cma_heap.h; do

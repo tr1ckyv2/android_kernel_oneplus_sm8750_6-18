@@ -39,6 +39,22 @@ a different cache root, set OP13_CACHE. Normal runs preserve unchanged file
 timestamps and reuse the output directory. CLEAN_BUILD=true uses temporary
 output and still reuses the compiler cache.
 
+## Module audit and first boot chain
+
+`observed-audit.py` writes `observed-module-audit.tsv`, `.json` and `.md` into
+the aosp-boot output. Each of the 572 module names observed on the working 6.6
+kernel gets a status from the same-build `kernel.config`, `modules.builtin`,
+`modules.order`, `aosp-all-modules.tsv` (sha256, vermagic, signer, hard
+dependencies) and the packaged directories. Renamed candidates are reported as
+candidates only. Boot-essential entries are marked from the stock vendor_boot
+first-stage list. `boot-chain-audit.py` checks the DTB/DTBO set, first-stage
+load order and hard-dependency closure, key config options and the gaps against
+`stock-vendor-boot.json`, which `vendor-boot-evidence.py` extracts from a local
+stock vendor_boot and dtbo image. Committed report copies live in `reports/`.
+`secure_buffer` is ported on top of the native ACK SCM memory assign call; the
+stock first-stage Gunyah modules and `secure_buffer` are included in the flat
+first-stage bundle. None of these reports prove probe or device boot.
+
 ## Scope
 
 The physical Sun TLMM binding uses a different register base than the

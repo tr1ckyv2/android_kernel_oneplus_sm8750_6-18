@@ -176,6 +176,14 @@ config POWER_RESET_QCOM_REBOOT_REASON
 	  Store the reboot reason in the PMIC SDAM restart_reason nvmem cell
 	  so the bootloader and userspace can read the reset cause.
 
+config QCOM_SECURE_BUFFER
+	tristate "Qualcomm secure buffer VM permission helper (OnePlus 13)"
+	depends on ARM64 && QCOM_SCM && GH_RM_DRV
+	help
+	  Downstream-compatible secure buffer permission helper. It translates
+	  hyp_assign_table requests to the native ACK SCM memory assign call.
+	  Memory ownership, rollback and isolation behavior need device validation.
+
 config GH_DBL
 	tristate "Qualcomm Gunyah doorbell driver (dodge port)"
 	depends on ARM64 && GUNYAH_HYPERCALLS

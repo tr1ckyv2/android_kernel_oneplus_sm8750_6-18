@@ -167,15 +167,55 @@ class TestBundle(unittest.TestCase):
         self.assertEqual(rows["gunyah_qtvm.ko"]["build_status"], "module")
         self.assertEqual(rows["gunyah_qcom.ko"]["build_status"], "not-found")
         self.assertNotIn("gh_rm_drv", coverage.CANDIDATES)
-        for name in ("gh_ctrl", "gh_dbl", "gh_msgq", "gh_rm_drv", "qrtr-gunyah"):
-            self.assertIn(name, collector.LATE_ROOTS)
-            self.assertNotIn(name, collector.FIRST_STAGE_ROOTS)
+        self.assertIn("gh_ctrl", collector.LATE_ROOTS)
+        self.assertNotIn("gh_ctrl", collector.FIRST_STAGE_ROOTS)
+        for name in ("gh_dbl", "gh_msgq", "gh_rm_drv", "qrtr-gunyah"):
+            self.assertIn(name, collector.FIRST_STAGE_ROOTS)
+            self.assertNotIn(name, collector.LATE_ROOTS)
         report = json.loads((HERE / "boot-port-blockers.json").read_text())
         gunyah = next(g for g in report["groups"] if g["name"] == "gunyah")
         for name in ("gh_dbl.ko", "gh_msgq.ko", "gh_rm_drv.ko"):
             self.assertIn(name, gunyah["partial_modules"])
         qrtr = next(g for g in report["groups"] if g["name"] == "qrtr-gunyah")
         self.assertIn("qrtr_gunyah.ko", qrtr["partial_modules"])
+
+    def test_secure_buffer_first_stage_root_and_partial(self):
+        roots = set(map(collector.canonical, collector.FIRST_STAGE_ROOTS))
+        self.assertIn("secure_buffer", roots)
+        self.assertNotIn("secure_buffer", collector.LATE_ROOTS)
+        self.assertTrue((HERE / "secure-buffer.c").is_file())
+        report = json.loads((HERE / "boot-port-blockers.json").read_text())
+        group = next(g for g in report["groups"] if g["name"] == "mem-buf")
+        self.assertIn("secure_buffer.ko", group["partial_modules"])
+
+    def test_observed_audit_evidence(self):
+        audit = load("observed-audit")
+        dist = self.root / "audit-dist"
+        (dist / "aosp-first-stage/lib/modules").mkdir(parents=True)
+        (dist / "storage-modules").mkdir()
+        (dist / "kernel.config").write_text("CONFIG_FOO=m\n# CONFIG_BAR is not set\n")
+        (dist / "kernel.release").write_text(RELEASE + "\n")
+        (dist / "modules.builtin").write_text("kernel/drivers/builtin.ko\n")
+        (dist / "modules.order").write_text("drivers/foo.o\n")
+        (dist / "objects.list").write_text("FOO drivers/foo.o\n")
+        with (dist / "aosp-all-modules.tsv").open("w") as stream:
+            stream.write("module\tinstalled_path\tsha256\tvermagic\tsigner\thard_dependencies\n")
+            stream.write(f"foo.ko\tkernel/drivers/foo.ko\tabc123\t{RELEASE} SMP\tTest\t\n")
+        (dist / "aosp-first-stage/lib/modules/foo.ko").write_bytes(b"foo")
+        (dist / "aosp-first-stage/lib/modules/modules.load").write_text("foo.ko\n")
+        observed = self.root / "observed.list"
+        observed.write_text("foo.ko\nbuiltin.ko\nmissing.ko\n")
+        out = self.root / "audit-out"
+        with patch.object(sys, "argv", ["observed-audit", str(dist), "--observed",
+                                       str(observed), "--output-dir", str(out)]):
+            audit.main()
+        with (out / "observed-module-audit.tsv").open() as stream:
+            rows = {row["observed_module"]: row for row in csv.DictReader(stream, delimiter="\t")}
+        self.assertEqual(rows["foo.ko"]["status"], "built-and-packaged")
+        self.assertEqual(rows["foo.ko"]["config_value"], "m")
+        self.assertEqual(rows["builtin.ko"]["status"], "built-in")
+        self.assertEqual(rows["missing.ko"]["status"], "missing")
+        self.assertTrue((out / "observed-module-audit.md").is_file())
 
     def test_observed_priority_distinguishes_packaging_and_kunit(self):
         profiles = {"first-stage": {"early", "missing"}, "system-dlkm": {"system"},

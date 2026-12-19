@@ -118,3 +118,4 @@ GH_RM_DRV drivers/virt/gunyah/gh_rm_iface.o
 GH_RM_DRV drivers/virt/gunyah/gh_rm_irq.o
 GH_RM_DRV drivers/virt/gunyah/gh_guest_pops.o
 QRTR_GUNYAH net/qrtr/gunyah.o
+QCOM_SECURE_BUFFER drivers/soc/qcom/secure_buffer.o

@@ -20,7 +20,7 @@ FIRST_STAGE_ROOTS = (
     "clk-scmi", "scmi-cpufreq", "nvmem_qfprom", "nvmem_qcom-spmi-sdam",
     "qcom_tsens", "qcom-spmi-temp-alarm", "qcom-pon",
     "qcom-reboot-reason", "qcom_scmi_vendor", "qcom_scmi_client",
-    "iommu-logger", "qcom_iommu_util", "pmic-pon-log", "qcom_dma_heaps", "pm8941-pwrkey", "rtc-pm8xxx",
+    "iommu-logger", "qcom_iommu_util", "pmic-pon-log", "qcom_dma_heaps", "secure_buffer", "pm8941-pwrkey", "rtc-pm8xxx",
     # The pinned Lineage Sun list explicitly loads these AP clock suppliers
     # in the vendor ramdisk. Keep their same-build dependencies there too.
     "gpucc-sun", "dispcc-sun", "camcc-sun", "cambistmclkcc-sun",
@@ -31,6 +31,8 @@ FIRST_STAGE_ROOTS = (
     # Buses and USB gadget diagnostics.
     "gpi", "i2c-qcom-geni", "spi-geni-qcom",
     "dwc3-qcom-legacy", "dwc3-qcom", "phy-qcom-m31-eusb2",
+    # Stock vendor_boot first-stage Gunyah clients built in this port.
+    "gh_dbl", "gh_msgq", "gh_rm_drv", "qrtr-gunyah",
     "phy-qcom-qmp-combo", "phy-qcom-qmp-usbc", "phy-qcom-eusb2-repeater",
 )
 
@@ -41,7 +43,6 @@ LATE_ROOTS = (
     "bam_dma", "slimbus", "slim-qcom-ngd-ctrl", "pdr_interface", "leds-qcom-lpg",
     "qcom_glink", "qcom_glink_smem", "qcom_smd",
     "qrtr-smd", "qrtr-mhi", "qrtr-tun", "mhi", "qcom_q6v5_pas", "qcom_q6v5", "qcom_common", "qcom_sysmon", "qmi_helpers", "c1dcvs_scmi_v2",
-    "gh_dbl", "gh_msgq", "gh_rm_drv", "qrtr-gunyah",
 )
 ROOTS = FIRST_STAGE_ROOTS + LATE_ROOTS
 
