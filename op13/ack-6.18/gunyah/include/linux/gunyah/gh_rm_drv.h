@@ -272,7 +272,7 @@ struct gh_vm_auth_param_entry {
 } __packed;
 
 /* Arch specific APIs */
-#if IS_ENABLED(CONFIG_GH_ARM64_DRV)
+#if 1 /* dodge: helpers provided by gh_rm_irq.c */
 /* IRQ APIs */
 int gh_get_irq(u32 virq, u32 type, struct fwnode_handle *handle);
 int gh_put_irq(int irq);

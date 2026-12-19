@@ -92,3 +92,22 @@ int gh_put_virq(int virq)
 
 	return -EINVAL;
 }
+
+int gh_put_irq(int irq)
+{
+	struct irq_data *irq_data;
+	unsigned long virq;
+
+	if (irq <= 0)
+		return -EINVAL;
+
+	irq_data = irq_get_irq_data(irq);
+	if (!irq_data)
+		return -EINVAL;
+
+	virq = irq_data->hwirq;
+
+	irq_dispose_mapping(irq);
+
+	return gh_put_virq(virq);
+}

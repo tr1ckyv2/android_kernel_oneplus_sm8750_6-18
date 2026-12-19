@@ -20,8 +20,14 @@ extern struct gunyah_rm *rm;
 
 #ifndef QCOM_SCM_VMID_HLOS
 #define QCOM_SCM_VMID_HLOS 0x3
+#endif
+#ifndef QCOM_SCM_VMID_TVM
 #define QCOM_SCM_VMID_TVM 0x2D
+#endif
+#ifndef QCOM_SCM_VMID_OEMVM
 #define QCOM_SCM_VMID_OEMVM 0x31
+#endif
+#ifndef QCOM_SCM_VMID_SOCCP
 #define QCOM_SCM_VMID_SOCCP 0x3C
 #endif
 int gh_rm_mem_append(gh_memparcel_handle_t handle, u8 flags,
