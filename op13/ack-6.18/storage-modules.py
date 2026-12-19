@@ -18,6 +18,9 @@ ROOTS = (
     "smem", "qcom_aoss", "llcc-qcom", "qcom-ipcc", "qcom_hwspinlock",
     "smp2p", "spmi-pmic-arb", "qcom-spmi-pmic", "pinctrl-spmi-gpio",
     "pinctrl-spmi-mpp",
+    # USB gadget and PHYs so recovery can start adbd for diagnostics
+    "dwc3-qcom-legacy", "dwc3-qcom", "phy-qcom-m31-eusb2",
+    "phy-qcom-qmp-combo", "phy-qcom-qmp-usbc", "phy-qcom-eusb2-repeater",
 )
 
 

@@ -108,6 +108,24 @@
 	compatible = "qcom,sm8750-aoss-qmp", "qcom,aoss-qmp";
 };
 
+/* Let the upstream pstore ramoops driver write the console log to the
+ * reserved region at the address the firmware uses on this board.
+ */
+&soc {
+	qcom_ramoops {
+		compatible = "ramoops", "qcom,ramoops";
+		reg = <0x0 0x880000000 0x0 0x240000>;
+	};
+};
+
+&reserved_memory {
+	ramoops-region {
+		reg = <0x0 0x880000000 0x0 0x240000>;
+		/delete-property/ alloc-ranges;
+		/delete-property/ size;
+	};
+};
+
 &apps_smmu {
 	compatible = "qcom,sm8750-smmu-500", "qcom,smmu-500", "arm,mmu-500";
 };
