@@ -20,7 +20,7 @@
 #define QCOM_SCMI_SUPPORTED_VERSION	0x10000
 
 static int qcom_scmi_send_cmd(const struct scmi_protocol_handle *ph,
-			      u8 msg_id, const void *buf, size_t tx_size,
+			      u8 msg_id, void *buf, size_t tx_size,
 			      u64 algo_str, u32 param_id, size_t rx_size)
 {
 	struct scmi_xfer *t;
