@@ -1,70 +1,104 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Collect the storage providers and their hard module dependencies for bring-up."""
+"""Collect AP boot suppliers and linked dependencies without modifying modules."""
+import argparse
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 
-# DT suppliers are not necessarily referenced by exported symbols.
-ROOTS = (
+# Explicit DT suppliers, even if no ELF module imports their symbols.
+FIRST_STAGE_ROOTS = (
     "cmd-db", "qcom_rpmh", "rpmhpd", "qcom-rpmh-regulator", "clk-qcom",
-    "clk-rpmh", "gcc-sm8750", "tcsrcc-sun", "gpucc-sun", "dispcc-sun",
-    "camcc-sun", "cambistmclkcc-sun", "videocc-sun", "evacc-sun",
-    "clk-debug", "debugcc-sun", "icc-bcm-voter", "icc-rpmh",
-    "qnoc-sm8750", "pinctrl-msm", "pinctrl-sun",     "qcom-pdc", "arm_smmu",
+    "clk-rpmh", "gcc-sm8750", "tcsrcc-sun", "icc-bcm-voter", "icc-rpmh",
+    "qnoc-sm8750", "pinctrl-msm", "pinctrl-sun", "qcom-pdc", "arm_smmu",
     "qcom-scm", "qcom_tzmem", "qcom_ice", "phy-qcom-qmp-ufs", "ufs-qcom",
-    # First-stage boot providers present in the SM8750 vendor ramdisk
     "smem", "qcom_aoss", "llcc-qcom", "qcom-ipcc", "qcom_hwspinlock",
     "smp2p", "spmi-pmic-arb", "qcom-spmi-pmic", "pinctrl-spmi-gpio",
     "pinctrl-spmi-mpp",
-    # USB gadget and PHYs so recovery can start adbd for diagnostics
+    # CPU frequency/clock firmware and PMIC consumers.
+    "qcom_cpucp", "scmi-core", "scmi-module", "scmi_transport_mailbox",
+    "clk-scmi", "scmi-cpufreq", "nvmem_qfprom", "nvmem_qcom-spmi-sdam",
+    "qcom_tsens", "qcom-spmi-temp-alarm", "qcom-pon",
+    "pm8941-pwrkey", "rtc-pm8xxx",
+    # Buses and USB gadget diagnostics.
+    "gpi", "i2c-qcom-geni", "spi-geni-qcom",
     "dwc3-qcom-legacy", "dwc3-qcom", "phy-qcom-m31-eusb2",
     "phy-qcom-qmp-combo", "phy-qcom-qmp-usbc", "phy-qcom-eusb2-repeater",
 )
+
+LATE_ROOTS = (
+    "gpucc-sun", "dispcc-sun", "camcc-sun", "cambistmclkcc-sun",
+    "videocc-sun", "evacc-sun", "clk-debug", "debugcc-sun",
+)
+ROOTS = FIRST_STAGE_ROOTS + LATE_ROOTS
 
 
 def canonical(name):
     return name.replace("-", "_")
 
 
-def collect(out, dest):
+def paths(file):
+    for line in file.read_text().splitlines():
+        if not line:
+            continue
+        path = Path(line).with_suffix(".ko")
+        if path.is_absolute() or ".." in path.parts:
+            raise SystemExit(f"Invalid module path {path}")
+        yield path
+
+
+def collect(out, dest, installed=None):
     built = {}
-    for line in (out / "modules.order").read_text().splitlines():
-        module = Path(line).with_suffix(".ko")
-        if module.is_absolute() or ".." in module.parts:
-            raise SystemExit(f"Invalid module path {module}")
-        key = canonical(module.stem)
-        if key in built and built[key] != module:
-            raise SystemExit(f"Ambiguous module name {key}")
-        built[key] = module
+    for module in paths(out / "modules.order"):
+        name = canonical(module.stem)
+        if name in built and built[name] != module:
+            raise SystemExit(f"Ambiguous module name {name}")
+        built[name] = module
+    builtin = {canonical(p.stem) for p in paths(out / "modules.builtin")}
+
+    def source(module):
+        if installed is None:
+            return out / module
+        return installed / "kernel" / module
 
     dependencies = {}
     queue = list(map(canonical, ROOTS))
-    for key in queue:
-        if key in dependencies:
+    for name in queue:
+        if name in dependencies or name in builtin:
             continue
-        module = built.get(key)
-        if module is None or not (out / module).is_file():
-            raise SystemExit(f"Missing storage module {key}")
-        raw = subprocess.check_output(["modinfo", "-F", "depends", out / module],
+        module = built.get(name)
+        if module is None or not source(module).is_file():
+            raise SystemExit(f"Missing boot provider module {name}")
+        raw = subprocess.check_output(["modinfo", "-F", "depends", source(module)],
                                       text=True).strip()
-        deps = [canonical(name) for name in raw.split(",") if name]
-        dependencies[key] = deps
+        deps = [canonical(x) for x in raw.split(",") if x]
+        deps = [x for x in deps if x not in builtin]
+        dependencies[name] = deps
         queue.extend(deps)
 
-    # Keep original .ko files unchanged, including any signatures.
     dest.mkdir(parents=True, exist_ok=True)
     with (dest / "dependencies.tsv").open("w") as report:
         print("module", "hard_dependencies", sep="\t", file=report)
-        for key, deps in sorted(dependencies.items()):
-            module = built[key]
+        for name, deps in sorted(dependencies.items()):
+            module = built[name]
             target = dest / module
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(out / module, target)
+            shutil.copyfile(source(module), target)
             print(module, ",".join(str(built[d]) for d in deps), sep="\t", file=report)
-    print(f"Collected {len(dependencies)} linked storage modules including dependencies")
+    with (dest / "first-stage-roots.tsv").open("w") as report:
+        print("name", "status", "module", sep="\t", file=report)
+        for root in FIRST_STAGE_ROOTS:
+            name = canonical(root)
+            print(root, "built-in" if name in builtin else "module",
+                  "" if name in builtin else built[name], sep="\t", file=report)
+    print(f"Collected {len(dependencies)} linked boot modules including dependencies")
 
 
 if __name__ == "__main__":
-    collect(Path(sys.argv[1]).resolve(), Path(sys.argv[2]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("out", type=Path)
+    parser.add_argument("dest", type=Path)
+    parser.add_argument("--installed", type=Path,
+                        help="Kbuild modules_install release directory (signed/stripped)")
+    args = parser.parse_args()
+    collect(args.out.resolve(), args.dest, args.installed)

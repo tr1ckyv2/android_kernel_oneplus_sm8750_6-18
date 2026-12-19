@@ -101,7 +101,9 @@ make "${args[@]}" gki_defconfig
 (cd "$out" && bash "$ack/scripts/kconfig/merge_config.sh" -m .config "$here/dodge.config")
 make "${args[@]}" olddefconfig
 grep -qx CONFIG_DEBUG_INFO_BTF=y "$out/.config" || { echo "BTF unexpectedly disabled" >&2; exit 1; }
-for key in PSTORE PSTORE_RAM PSTORE_CONSOLE PSTORE_PMSG; do
+for key in PSTORE PSTORE_RAM PSTORE_CONSOLE PSTORE_PMSG \
+    BLK_DEV_DM DM_VERITY DM_CRYPT DM_DEFAULT_KEY EXT4_FS F2FS_FS EROFS_FS \
+    FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT ANDROID_BINDER_IPC ANDROID_BINDERFS; do
     grep -qx "CONFIG_$key=y" "$out/.config" || { echo "Missing built-in CONFIG_$key" >&2; exit 1; }
 done
 cp "$out/.config" "$DIST_DIR/kernel.config"
@@ -160,7 +162,19 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
         echo "All 32 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
     fi
     python3 "$here/parallel.py" Kernel make "${args[@]}" -j"$jobs" Image modules
-    python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules"
+    if [[ "${BUILD_AOSP_BOOT:-false}" == true ]]; then
+        install_root="$DIST_DIR/aosp-kernel"
+        mkdir -p "$install_root"
+        python3 "$here/parallel.py" ModulesInstall make "${args[@]}" -j"$jobs" \
+            modules_install "INSTALL_MOD_PATH=$install_root" INSTALL_MOD_STRIP=1
+        release="$(cat "$out/include/config/kernel.release")"
+        [[ "$release" =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "Invalid kernel release" >&2; exit 1; }
+        python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules" \
+            --installed "$install_root/lib/modules/$release"
+        python3 "$here/aosp-boot-bundle.py" "$out" "$DIST_DIR" "$install_root"
+    else
+        python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules"
+    fi
     python3 "$here/boot-readiness.py" "$out" "$DIST_DIR"
     cp "$out/modules.builtin" "$out/modules.builtin.modinfo" "$out/System.map" "$DIST_DIR/"
     cp "$out/include/config/kernel.release" "$DIST_DIR/kernel.release"

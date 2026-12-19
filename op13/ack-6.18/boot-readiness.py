@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Report 6.18 module coverage against LineageOS's first-stage module list."""
+"""Report 6.18 module coverage against pinned LineageOS module lists."""
 import argparse
 import csv
 from pathlib import Path
@@ -95,24 +95,41 @@ def main():
             return "built-not-packaged", linked[name]
         return "missing", ""
 
-    totals = {}
-    with (args.dist / "first-stage-coverage.tsv").open("w") as table:
-        writer = csv.writer(table, delimiter="\t", lineterminator="\n")
-        writer.writerow(["lineage_module", "status", "ack_path_or_candidate"])
-        for raw in (HERE / "lineage-first-stage.list").read_text().splitlines():
-            raw = raw.split("#", 1)[0].strip()
-            if not raw:
-                continue
-            name = key(raw)
-            status, path = lookup(name)
-            if status == "missing":
-                for candidate in CANDIDATES.get(name, ()):
-                    candidate_status, candidate_path = lookup(candidate)
-                    if candidate_status != "missing":
-                        status, path = "candidate-" + candidate_status, candidate_path
-                        break
-            writer.writerow([raw, status, path])
-            totals[status] = totals.get(status, 0) + 1
+    def compare(reference, report, lookup):
+        totals = {}
+        with (args.dist / report).open("w") as table:
+            writer = csv.writer(table, delimiter="\t", lineterminator="\n")
+            writer.writerow(["lineage_module", "status", "ack_path_or_candidate"])
+            for raw in (HERE / reference).read_text().splitlines():
+                raw = raw.split("#", 1)[0].strip()
+                if not raw:
+                    continue
+                name = key(raw)
+                status, path = lookup(name)
+                if status == "missing":
+                    for candidate in CANDIDATES.get(name, ()):
+                        candidate_status, candidate_path = lookup(candidate)
+                        if candidate_status != "missing":
+                            status, path = "candidate-" + candidate_status, candidate_path
+                            break
+                writer.writerow([raw, status, path])
+                totals[status] = totals.get(status, 0) + 1
+        return totals
+
+    stage_dir = args.dist / "aosp-first-stage" / "lib/modules"
+    if stage_dir.is_dir():
+        packaged = {key(p): p.name for p in stage_dir.glob("*.ko")}
+    totals = compare("lineage-first-stage.list", "first-stage-coverage.tsv", lookup)
+    def dlkm_lookup(name):
+        if name in builtin:
+            return "built-in", builtin[name]
+        if name in linked:
+            return "built", linked[name]
+        return "missing", ""
+
+    for profile in ("system-dlkm", "vendor-dlkm"):
+        counts = compare(f"lineage-{profile}.list", f"{profile}-coverage.tsv", dlkm_lookup)
+        print(profile + " coverage:", ", ".join(f"{k}={v}" for k,v in sorted(counts.items())))
 
     # A diagnostic list, not a vendor_boot modules.load: only ELF hard
     # dependencies are sorted here.  DT provider/probe order and missing

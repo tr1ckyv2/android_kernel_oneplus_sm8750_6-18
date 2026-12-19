@@ -9,12 +9,14 @@ No changes to the root kernel version are needed.
 ## Building
 
 Run the persistent baseline workflow on the port-6.18 ref. The port branch
-defines three targets. The default branch still runs the original baseline.
+defines four targets. The default branch still runs the original baseline.
 
 * `ack-probe` checks each Kconfig selection in `objects.list`, compiles the
-  listed ARM64 objects, builds four DTBs and four DTBOs and applies all
-  sixteen combinations. The resulting trees are checked in temporary storage.
+  listed ARM64 objects, builds eight DTBs and four DTBOs and applies all
+  32 combinations. The resulting trees are checked in temporary storage.
 * `ack-image` performs those checks before building Image and in-tree modules.
+* `aosp-boot` also installs the same-build modules and generates audited AOSP
+  first-stage module inputs and coverage reports (not flashable images).
 * `baseline-6.6` builds LineageOS 6.6 with the original toolchain.
 
 For local use, put sm8750, sm8750-devicetrees and sm8750-modules side by side
@@ -225,3 +227,39 @@ Compare wall time on equivalent builds with the same cache state. The
 Actions summary reports process CPU seconds divided by wall seconds for
 each measured phase. It excludes other VM processes and host activity.
 Use build_jobs 6 for comparison, or lower the setting under memory pressure.
+
+
+## AOSP boot inputs
+
+The Sun CPUCP v2 AP mailbox implementation is derived from the pinned
+SM8850 hardware reference, with the standard ACK mailbox and SCMI core.
+The eight AP mailbox channels, IRQ and register windows are checked against
+the Lineage device tree. The SCMI SRAM now uses the actual 1/1 address and
+size cells of the SoC bus. CPU clock domains use the common SCMI protocol.
+The vendor-only SCMI protocols and PDP mailbox hardware are not ported.
+The PMIC SDAM, thermal alarm, PON, power-key and RTC drivers use the native
+ACK implementations; storage, encryption, device mapper and Binder
+options are explicitly requested.
+
+Use the `aosp-boot` workflow target or set both BUILD_IMAGE=true and
+BUILD_AOSP_BOOT=true for a local build. The output includes:
+
+* Image, all eight DTBs, four DTBOs and the effective kernel configuration.
+* `aosp-kernel/lib/modules/<kernel-release>/` — all Kbuild-installed in-tree
+  modules, including dependency metadata. Kbuild controls stripping and
+  signing according to its existing configuration.
+* `aosp-first-stage/lib/modules/` — the audited boot-provider module subset
+  with a dependency-first modules.load and relocated depmod metadata.
+* `aosp-first-stage-modules.tsv` — release, SHA256 and signer metadata;
+  `aosp-*-depmod.log` — dependency checks.
+* First-stage, system_dlkm and vendor_dlkm reference coverage tables.
+  These compare names to the pinned Lineage lists, not ABI compatibility.
+
+This is an input to a matching AOSP device build, not an AK3 installer or
+a replacement vendor_boot/DTBO/DLKM image. The ROM must be rebuilt with
+the matching kernel, applicable DTs, first-stage ramdisk module list and
+the correct 6.18 system/vendor DLKM modules. Device-specific external
+modules, including display, GPU, touch, modem, audio and power/charging,
+require their own ports and runtime verification. Do not combine 6.6
+modules with these outputs. The reference stock ROM's init scripts and
+security changes are not part of this port.

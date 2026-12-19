@@ -53,3 +53,15 @@ SCSI_UFSHCD_PLATFORM drivers/ufs/host/ufshcd-pltfrm.o
 SCSI_UFSHCD drivers/ufs/core/ufshcd.o
 SCSI_UFSHCD drivers/ufs/core/ufs-mcq.o
 SCSI_UFS_CRYPTO drivers/ufs/core/ufshcd-crypto.o
+DODGE_CPUCP drivers/mailbox/qcom_cpucp.o
+SRAM drivers/misc/sram.o
+ARM_SCMI_PROTOCOL drivers/firmware/arm_scmi/driver.o
+ARM_SCMI_PROTOCOL drivers/firmware/arm_scmi/perf.o
+ARM_SCMI_TRANSPORT_MAILBOX drivers/firmware/arm_scmi/transports/mailbox.o
+COMMON_CLK_SCMI drivers/clk/clk-scmi.o
+ARM_SCMI_CPUFREQ drivers/cpufreq/scmi-cpufreq.o
+NVMEM_SPMI_SDAM drivers/nvmem/qcom-spmi-sdam.o
+QCOM_SPMI_TEMP_ALARM drivers/thermal/qcom/qcom-spmi-temp-alarm.o
+POWER_RESET_QCOM_PON drivers/power/reset/qcom-pon.o
+INPUT_PM8941_PWRKEY drivers/input/misc/pm8941-pwrkey.o
+RTC_DRV_PM8XXX drivers/rtc/rtc-pm8xxx.o

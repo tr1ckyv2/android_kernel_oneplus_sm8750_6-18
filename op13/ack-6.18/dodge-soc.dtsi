@@ -134,6 +134,35 @@
 	};
 };
 
+/*
+ * Sun CPUCP v2 register layout from the OnePlus hardware reference.
+ * The AP mailbox is independent of the shared PDP receive bank.
+ */
+&cpucp {
+	compatible = "oneplus,dodge-cpucp-v2", "qcom,cpucp-v2";
+};
+
+/*
+ * /soc uses 1 address and 1 size cell. The vendor mmio-sram reg
+ * and ranges were encoded as if its parent used two of each.
+ * Use proper relative addresses for the two SCMI shared buffers.
+ */
+&mmio_sram {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	reg = <0x17b4e000 0x400>;
+	ranges = <0x0 0x17b4e000 0x400>;
+	/delete-node/ scmi-shmem@1;
+	cpucp_rx: scmi-shmem@200 {
+		compatible = "arm,scmi-shmem";
+		reg = <0x200 0x200>;
+	};
+};
+
+&cpu_scp_lpri {
+	reg = <0x0 0x200>;
+};
+
 &apps_smmu {
 	compatible = "qcom,sm8750-smmu-500", "qcom,smmu-500", "arm,mmu-500";
 };

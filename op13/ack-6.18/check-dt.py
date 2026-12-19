@@ -48,6 +48,36 @@ def check(tree):
     if read(path("soc") + "/qcom_ramoops", "status") != "disabled":
         raise SystemExit(f"{tree.name} duplicate legacy ramoops device")
 
+    # CPUCP AP mailbox and SCMI buffers must translate to the documented
+    # physical window using /soc's actual cell widths, not vendor guesses.
+    expect("soc", "#address-cells", 1)
+    expect("soc", "#size-cells", 1)
+    strings("cpucp", "compatible", ["oneplus,dodge-cpucp-v2 qcom,cpucp-v2"])
+    expect("cpucp", "reg", 0x16430000, 0x4c08, 0x17830000, 0x300)
+    strings("cpucp", "reg-names", ["rx tx"])
+    expect("cpucp", "#mbox-cells", 1)
+    expect("cpucp", "interrupts", 0, 26, 4)
+    for node in ("pdp0", "pdp1"):
+        strings(node, "compatible", ["qcom,cpucp-v2"])
+    expect("pdp0", "qcom,rx-chans", 0x10)
+    expect("pdp1", "qcom,rx-chans", 0x20)
+    expect("mmio_sram", "#address-cells", 1)
+    expect("mmio_sram", "#size-cells", 1)
+    expect("mmio_sram", "reg", 0x17b4e000, 0x400)
+    expect("mmio_sram", "ranges", 0, 0x17b4e000, 0x400)
+    strings("cpu_scp_lpri", "compatible", ["arm,scmi-shmem"])
+    strings("cpucp_rx", "compatible", ["arm,scmi-shmem"])
+    expect("cpu_scp_lpri", "reg", 0, 0x200)
+    expect("cpucp_rx", "reg", 0x200, 0x200)
+    strings("scmi", "compatible", ["arm,scmi"])
+    strings("scmi", "mbox-names", ["tx rx"])
+    expect("scmi", "mboxes", "cpucp", 0, "cpucp", 2)
+    expect("scmi", "shmem", "cpu_scp_lpri", "cpucp_rx")
+    expect("scmi_perf", "reg", 0x13)
+    expect("scmi_clk", "reg", 0x14)
+    for i in range(8):
+        expect(f"CPU{i}", "clocks", "scmi_perf", int(i >= 6))
+
     for node in ("apps_bcm_voter", "rpmhcc", "rpmhpd"):
         if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
             raise SystemExit(f"RSC cannot populate {node}")

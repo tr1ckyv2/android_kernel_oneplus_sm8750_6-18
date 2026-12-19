@@ -7,7 +7,7 @@ on:
       target:
         description: Build target (experimental, no flashable packages)
         type: choice
-        options: [ack-probe, ack-image, baseline-6.6]
+        options: [ack-probe, ack-image, aosp-boot, baseline-6.6]
         default: ack-probe
       build_jobs:
         description: Parallel make jobs (auto uses 8 on 6 vCPUs with sufficient RAM)
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$RUNNER_NAME" = actions-618 || { echo "::error::This job requires the actions-618 runner"; exit 1; }
-          for tool in git make gcc g++ bc bison flex perl python3 openssl readelf ccache rsync tar xz gzip lz4 dtc depmod flock; do
+          for tool in git make gcc g++ bc bison flex perl python3 openssl readelf ccache rsync tar xz gzip lz4 dtc depmod modinfo flock; do
             command -v "$tool" >/dev/null || { echo "::error::Missing host prerequisite: $tool"; exit 1; }
           done
           if [[ "$TARGET" != baseline-6.6 ]]; then command -v fdtget; else command -v pahole; fi
@@ -123,7 +123,8 @@ jobs:
         if: env.TARGET != 'baseline-6.6'
         env:
           CLEAN_BUILD: ${{ inputs.clean_build }}
-          BUILD_IMAGE: ${{ env.TARGET == 'ack-image' }}
+          BUILD_IMAGE: ${{ env.TARGET == 'ack-image' || env.TARGET == 'aosp-boot' }}
+          BUILD_AOSP_BOOT: ${{ env.TARGET == 'aosp-boot' }}
           CACHE_REFERENCE_SOURCES: ${{ inputs.reference_sources }}
         run: |
           set -euo pipefail

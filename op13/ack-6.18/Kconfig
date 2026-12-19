@@ -65,3 +65,11 @@ config SM_EVACC_SUN
 	depends on ARCH_QCOM && ARM64 && COMMON_CLK_QCOM
 	help
 	  Support the downstream Sun EVA clock controller clocks and resets.
+
+config DODGE_CPUCP
+	tristate "OnePlus 13 CPUCP v2 AP mailbox"
+	depends on ARCH_QCOM && ARM64 && MAILBOX
+	help
+	  Support the Sun AP CPUCP mailbox used by the standard SCMI
+	  transport. Shared PDP mailbox instances are intentionally
+	  excluded from this initial port.

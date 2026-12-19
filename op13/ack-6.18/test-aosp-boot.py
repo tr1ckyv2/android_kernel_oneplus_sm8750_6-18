@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Run packaging unit tests without a kernel checkout or a device."""
+import importlib.util
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / (name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+collector = load("storage-modules")
+bundle = load("aosp-boot-bundle")
+coverage = load("boot-readiness")
+RELEASE = "6.18.0-dodge-test"
+
+
+class TestBundle(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.out = self.root / "out"
+        self.dist = self.root / "dist"
+        self.install = self.dist / "aosp-kernel"
+        self.stage = self.install / "lib/modules" / RELEASE
+        self.pkg = self.dist / "storage-modules"
+        (self.out / "include/config").mkdir(parents=True)
+        (self.out / "include/config/kernel.release").write_text(RELEASE + "\n")
+        (self.out / ".config").write_text("CONFIG_MODULE_SIG_FORCE=y\n")
+        (self.out / "System.map").write_text("")
+        (self.out / "modules.builtin").write_text("drivers/builtin.ko\n")
+        (self.out / "modules.builtin.modinfo").write_text("")
+        self.names = ("root", "dependency", "late")
+        (self.out / "modules.order").write_text(
+            "".join(f"drivers/{n}.o\n" for n in self.names))
+        for name in self.names:
+            path = self.stage / "kernel/drivers" / (name + ".ko")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(name.encode())
+        self.bad_release = self.bad_signer = False
+
+    def modinfo(self, args, **kwargs):
+        field, name = args[2], Path(args[-1]).stem
+        if field == "depends":
+            return "dependency\n" if name == "root" else "\n"
+        if field == "vermagic":
+            return ("6.6.0" if self.bad_release else RELEASE) + " SMP\n"
+        if field == "signer":
+            return "" if self.bad_signer else "Test signer\n"
+        self.fail(f"Unexpected modinfo call {args!r}")
+
+    def depmod(self, args, **kwargs):
+        root = Path(args[args.index("-b") + 1]) / "lib/modules" / args[-1]
+        paths = {p.stem: p.relative_to(root) for p in root.rglob("*.ko")}
+        (root / "modules.dep").write_text("".join(
+            f"{p}:{' ' + str(paths['dependency']) if n == 'root' else ''}\n"
+            for n, p in sorted(paths.items())))
+        return subprocess.CompletedProcess(args, 0, stdout="")
+
+    def collect(self):
+        with patch.multiple(collector,
+                            ROOTS=("root", "builtin", "late"),
+                            FIRST_STAGE_ROOTS=("root", "builtin")), \
+                patch.object(collector.subprocess, "check_output", self.modinfo):
+            collector.collect(self.out, self.pkg, self.stage)
+
+    def pack(self):
+        with patch.object(sys, "argv", ["bundle", str(self.out), str(self.dist),
+                                       str(self.install)]), \
+                patch.object(bundle.subprocess, "check_output", self.modinfo), \
+                patch.object(bundle.subprocess, "run", self.depmod):
+            bundle.main()
+
+    def test_selected_module_and_order(self):
+        self.collect()
+        self.assertEqual([p.name for p in bundle.first_stage(self.pkg)],
+                         ["dependency.ko", "root.ko"])
+        self.pack()
+        directory = self.dist / "aosp-first-stage/lib/modules"
+        self.assertEqual((directory / "modules.load").read_text(),
+                         "dependency.ko\nroot.ko\n")
+        self.assertEqual({p.name for p in directory.glob("*.ko")},
+                         {"dependency.ko", "root.ko"})
+        with patch.object(sys, "argv", ["coverage", str(self.out), str(self.dist)]):
+            coverage.main()
+        for name in ["first-stage", "system-dlkm", "vendor-dlkm"]:
+            self.assertTrue((self.dist / (name + "-coverage.tsv")).is_file())
+
+    def test_reject_wrong_release(self):
+        self.collect()
+        self.bad_release = True
+        with self.assertRaisesRegex(SystemExit, "Wrong module release"):
+            self.pack()
+
+    def test_reject_missing_required_signer(self):
+        self.collect()
+        self.bad_signer = True
+        with self.assertRaisesRegex(SystemExit, "signature missing"):
+            self.pack()
+
+    def test_reject_module_mismatch(self):
+        self.collect()
+        (self.pkg / "drivers/root.ko").write_bytes(b"not-same-build")
+        with self.assertRaisesRegex(SystemExit, "differs from modules_install"):
+            self.pack()
+
+    def test_reject_missing_supplier(self):
+        (self.stage / "kernel/drivers/dependency.ko").unlink()
+        with self.assertRaisesRegex(SystemExit, "Missing boot provider"):
+            self.collect()
+
+
+if __name__ == "__main__":
+    unittest.main()

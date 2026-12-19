@@ -51,7 +51,9 @@ git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-s
     "$here/camcc-sun.patch" "$here/cambistmclkcc-sun.patch" \
     "$here/videocc-sun.patch" "$here/evacc-sun.patch" \
     "$here/clk-alpha-pll-sun.patch"
-for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile"; do
+mkdir -p "$tmp/drivers/mailbox"
+cp "$here/qcom_cpucp.c" "$tmp/drivers/mailbox/"
+for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile" drivers/mailbox/Makefile; do
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
 cat "$here/Kconfig" > "$tmp/drivers/Kconfig.dodge"
@@ -66,6 +68,7 @@ printf '\nobj-$(CONFIG_SM_EVACC_SUN) += evacc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_QCOM_CLK_DEBUG) += clk-debug.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_DEBUGCC_SUN) += debugcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_PINCTRL_SUN) += pinctrl-sun.o\n' >> "$tmp/$pins/Makefile"
+printf '\nobj-$(CONFIG_DODGE_CPUCP) += qcom_cpucp.o\n' >> "$tmp/drivers/mailbox/Makefile"
 
 # ACK builds .dtbo from .dtso. Keep Lineage's vendor repo unchanged.
 vendor="$lineage/arch/arm64/boot/dts/vendor"
