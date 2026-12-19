@@ -14,6 +14,10 @@ on:
         description: Performance tuning (perf/, tools/perf_tune.py)
         type: boolean
         default: true
+      update_sources:
+        description: Resolve the latest source branches again (default keeps the pinned ones already downloaded)
+        type: boolean
+        default: false
 
 concurrency:
   group: palazik-618-aosp
@@ -34,6 +38,7 @@ jobs:
       OP13_LOGGER: ${{ inputs.logger && '1' || '0' }}
       OP13_PERF: ${{ inputs.perf && '1' || '0' }}
       OP13_MEMCOMP: '0'
+      PALAZIK_FROZEN: ${{ inputs.update_sources && '0' || '1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,7 +65,9 @@ jobs:
           pahole --version
           bash scripts/get_clang.sh
           "$PWD/toolchain/clang-r584948c/bin/clang" --version | head -1
-          rustup toolchain install 1.91.1 --profile minimal --component rust-src --component rustfmt > /dev/null
+          if ! rustup toolchain list | grep -q '^1\.91\.1'; then
+            rustup toolchain install 1.91.1 --profile minimal --component rust-src --component rustfmt > /dev/null
+          fi
           rustup default 1.91.1
           [ -x "$T/bin/bindgen" ] || cargo install -q bindgen-cli --version 0.72.1 --locked --root "$T"
           echo "LIBCLANG_PATH=$PWD/toolchain/clang-r584948c/lib" >> "$GITHUB_ENV"
@@ -69,7 +76,9 @@ jobs:
           ccache -s || true
 
       - name: Sources
-        run: bash scripts/fetch.sh
+        run: |
+          echo "reusing: toolchain=$([ -x toolchain/clang-r584948c/bin/clang ] && echo yes || echo no), src=$([ -d src/common/.git ] && echo yes || echo no), out=$([ -d out/gki ] && echo yes || echo no), ccache=$(ccache -s 2>/dev/null | awk '/^cache hits/{h=$3} /^cache misses/{m=$3} END{print h+0 " hits / " m+0 " misses"}')"
+          bash scripts/fetch.sh
 
       - name: Build GKI kernel
         run: bash scripts/build_gki.sh

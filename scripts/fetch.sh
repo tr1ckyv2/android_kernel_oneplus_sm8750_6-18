@@ -45,6 +45,10 @@ INPUTS=(
 )
 TOUCH_FALLBACK=f76c4b66c30efea9b43a604143bbbec6b75089c4
 LOCK=$ROOT/src/pins.lock
+# Frozen pins: keep the revisions of the previous fetch when their trees are still present, so a
+# rebuild downloads only what is missing (PALAZIK_FROZEN=0 resolves the latest branches again).
+OLD_LOCK=$(mktemp)
+[ -f "$LOCK" ] && cp "$LOCK" "$OLD_LOCK"
 mkdir -p src && : > "$LOCK"
 
 # resolve <url> <how> [mirror]: the commit to fetch (empty when nothing answers)
@@ -116,6 +120,16 @@ fetch() {
 # answers (touch-drivers: its last known release commit then)
 pin() {
 	local sha
+	sha=
+	if [ "${PALAZIK_FROZEN:-1}" != 0 ] && [ -s "$OLD_LOCK" ]; then
+		sha=$(awk -F '\t' -v p="$1" '$1 == p { print $3; exit }' "$OLD_LOCK")
+		if [ -n "$sha" ] && [ "$(git -C "$1" rev-parse -q --verify HEAD 2>/dev/null)" = "$sha" ]; then
+			printf '%s\t%s\t%s\n' "$1" "$2" "$sha" >> "$LOCK"
+			echo "$sha"
+			return
+		fi
+		sha=
+	fi
 	sha=$(resolve "$2" "$3" "$4")
 	if [ -z "$sha" ] && [ "$1" = src/touch-drivers ]; then
 		sha=$TOUCH_FALLBACK
