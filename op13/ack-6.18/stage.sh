@@ -109,7 +109,7 @@ cp "$here/trace-secure-buffer.h" "$tmp/$socq/trace_secure_buffer.h"
 printf 'obj-$(CONFIG_QCOM_SECURE_BUFFER) += secure_buffer.o\n' >> "$tmp/$socq/Makefile"
 # Downstream mem_buf sharing and message queue drivers adapted to ACK 6.18.
 mb=drivers/soc/qcom/mem_buf
-mkdir -p "$tmp/$mb" "$tmp/include/uapi/linux"
+mkdir -p "$tmp/$mb" "$tmp/include/linux" "$tmp/include/uapi/linux"
 cp "$here"/mem-buf/*.c "$here"/mem-buf/*.h "$here"/mem-buf/Makefile "$tmp/$mb/"
 cp "$here"/mem-buf/include/linux/*.h "$tmp/include/linux/"
 cp "$here"/mem-buf/include/uapi/linux/mem-buf.h "$tmp/include/uapi/linux/"
