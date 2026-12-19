@@ -348,28 +348,31 @@ static int system_heap_zero_buffer(struct qcom_sg_buffer *buffer)
 	return ret;
 }
 
-static void system_heap_deferred_free(struct deferred_freelist_item *item,
-				 enum df_reason reason)
+enum qcom_df_reason {
+	QCOM_DF_NORMAL,
+	QCOM_DF_UNDER_PRESSURE,
+};
+
+static void system_heap_free_pages(struct qcom_sg_buffer *buffer,
+				   enum qcom_df_reason reason)
 {
 	struct qcom_system_heap *sys_heap;
-	struct qcom_sg_buffer *buffer;
 	struct sg_table *table;
 	struct scatterlist *sg;
 	int i, j;
 
-	buffer = container_of(item, struct qcom_sg_buffer, deferred_free);
 	sys_heap = dma_heap_get_drvdata(buffer->heap);
 	/* Zero the buffer pages before adding back to the pool */
-	if (reason == DF_NORMAL)
+	if (reason == QCOM_DF_NORMAL)
 		if (system_heap_zero_buffer(buffer))
-			reason = DF_UNDER_PRESSURE; // On failure, just free
+			reason = QCOM_DF_UNDER_PRESSURE; /* On failure, just free */
 
 	table = &buffer->sg_table;
 	for_each_sg(table->sgl, sg, table->nents, i) {
 		struct page *page = sg_page(sg);
 
 		/* Do not keep page in the pool when reclaiming under pressure. */
-		if (reason == DF_UNDER_PRESSURE) {
+		if (reason == QCOM_DF_UNDER_PRESSURE) {
 			__free_pages(page, compound_order(page));
 		} else {
 			for (j = 0; j < NUM_ORDERS; j++) {
@@ -385,8 +388,7 @@ static void system_heap_deferred_free(struct deferred_freelist_item *item,
 
 void qcom_system_heap_free(struct qcom_sg_buffer *buffer)
 {
-	deferred_free(&buffer->deferred_free, system_heap_deferred_free,
-			PAGE_ALIGN(buffer->len) / PAGE_SIZE);
+	system_heap_free_pages(buffer, QCOM_DF_NORMAL);
 }
 
 struct page *qcom_sys_heap_alloc_largest_available(struct dynamic_page_pool **pools,
@@ -541,21 +543,8 @@ free_buf_struct:
 	return ERR_PTR(ret);
 }
 
-static long get_pool_size_bytes(struct dma_heap *heap)
-{
-	long total_size = 0;
-	int i;
-	struct qcom_system_heap *sys_heap = dma_heap_get_drvdata(heap);
-
-	for (i = 0; i < NUM_ORDERS; i++)
-		total_size += dynamic_page_pool_total(sys_heap->pool_list[i], true);
-
-	return total_size << PAGE_SHIFT;
-}
-
 static const struct dma_heap_ops system_heap_ops = {
 	.allocate = system_heap_allocate,
-	.get_pool_size = get_pool_size_bytes,
 };
 
 void qcom_system_heap_create(const char *name, const char *system_alias, bool uncached)
