@@ -19,6 +19,10 @@ GROUPS = {
     "iommu": r"smmu|iommu",
     "dcvs": r"(?:^|,)dcvs(?:-|$)",
     "c1dcvs": r"c1dcvs",
+    "storage": r"sdhci|ufshc|ufs-phy",
+    "entropy": r"qcom,(?:trng|prng)(?:-|$)",
+    "audio-bus": r"qcom,(?:bam-v|slim-ngd)",
+    "led-pwm": r"qcom,(?:pm8350c-pwm|pmk8550-pwm)",
     "display-gpu": r"kgsl|adreno(?![-_]smmu)|mdss|(?:^|,)sde(?:-|$)|(?:^|,)dsi(?:-|$)|(?:^|,)display(?:-|$)",
 }
 
@@ -41,6 +45,11 @@ SOURCE_PATHS = {
              "drivers/soc/qcom/dcvs/dcvs_fp.c"],
     "c1dcvs": ["drivers/soc/qcom/dcvs/c1dcvs_scmi_v2.c"],
     "display-gpu": ["drivers/gpu/drm/msm/Makefile", "drivers/gpu/msm/Makefile"],
+    "storage": ["drivers/mmc/host/sdhci-msm.c", "drivers/mmc/host/cqhci-core.c"],
+    "entropy": ["drivers/crypto/qcom-rng.c"],
+    "audio-bus": ["drivers/dma/qcom/bam_dma.c", "drivers/slimbus/qcom-ngd-ctrl.c",
+                  "drivers/soc/qcom/pdr_interface.c"],
+    "led-pwm": ["drivers/leds/rgb/leds-qcom-lpg.c"],
 }
 
 

@@ -100,3 +100,8 @@ MMC_CQHCI drivers/mmc/host/cqhci-core.o
 CRYPTO_DEV_QCOM_RNG drivers/crypto/qcom-rng.o
 CFG80211 net/wireless/core.o
 MAC80211 net/mac80211/main.o
+QCOM_BAM_DMA drivers/dma/qcom/bam_dma.o
+SLIMBUS drivers/slimbus/core.o
+SLIM_QCOM_NGD_CTRL drivers/slimbus/qcom-ngd-ctrl.o
+QCOM_PDR_HELPERS drivers/soc/qcom/pdr_interface.o
+LEDS_QCOM_LPG drivers/leds/rgb/leds-qcom-lpg.o

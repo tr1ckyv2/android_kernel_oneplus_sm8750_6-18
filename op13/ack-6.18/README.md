@@ -406,3 +406,21 @@ multiple SoCs; ranking is a porting queue, not a guarantee that a loaded
 module is required or bound. First-stage packaging now refers only to
 an actual separately generated AOSP bundle, never to the collector's
 combined early/late inputs.
+
+### Audio and PMIC supplier expansion
+
+The previous successful CI driver's source inventory records exact
+native ACK matches for the original `qcom,bam-v1.7.0`,
+`qcom,slim-ngd-v1.5.0`, `qcom,pm8350c-pwm` and `qcom,pmk8550-pwm`
+bindings. The native BAM DMA, SLIMbus NGD controller, PDR helper and LPG
+LED/PWM modules are now selected as late device-module inputs. The
+native BAM driver keeps its normal remotely-controlled handling; no
+ownership or DMA mapping overrides are introduced. The original
+SLIMbus status is preserved. External audio codecs, firmware and
+device-specific charging/thermal drivers still require their own ports.
+
+All 32 merged combinations were rechecked locally: SDHCI and SLIMbus
+NGD remain disabled, whereas TRNG, the remotely controlled BAM supplier,
+and both referenced PMIC PWM nodes are enabled. These counts are DT
+evidence only. Actual probe, DMA ownership and peripheral operation
+remain untested.
