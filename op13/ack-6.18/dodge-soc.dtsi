@@ -114,13 +114,13 @@
 &soc {
 	qcom_ramoops {
 		compatible = "ramoops", "qcom,ramoops";
-		reg = <0x0 0x880000000 0x0 0x240000>;
+		reg = <0x8 0x80000000 0x0 0x240000>;
 	};
 };
 
 &reserved_memory {
 	ramoops-region {
-		reg = <0x0 0x880000000 0x0 0x240000>;
+		reg = <0x8 0x80000000 0x0 0x240000>;
 		/delete-property/ alloc-ranges;
 		/delete-property/ size;
 	};
