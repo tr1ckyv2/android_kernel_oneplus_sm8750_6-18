@@ -123,6 +123,8 @@
 		reg = <0x8 0x80000000 0x0 0x240000>;
 		/delete-property/ alloc-ranges;
 		/delete-property/ size;
+		/* Keep the region in the linear map for early progress markers. */
+		/delete-property/ no-map;
 	};
 };
 

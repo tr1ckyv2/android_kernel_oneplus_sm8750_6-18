@@ -1,46 +1,23 @@
 --- a/fs/pstore/ram.c
 +++ b/fs/pstore/ram.c
-@@ -993,6 +993,57 @@
+@@ -22,6 +22,7 @@
+ #include <linux/of_address.h>
+ #include <linux/mm.h>
+ 
++#include <linux/dodge-progress.h>
+ #include "internal.h"
+ #include "ram_internal.h"
+ 
+@@ -993,6 +994,26 @@
  }
  module_exit(ramoops_exit);
  
-+/*
-+ * Temporary dodge boot progress markers. Each line is written to the pmsg
-+ * zone of the ramoops reserved region as a valid persistent RAM buffer so
-+ * the stock recovery kernel can read it back from /sys/fs/pstore.
-+ */
-+#define DODGE_MARK_ADDR 0x880040000ULL
-+#define DODGE_MARK_SIG  0x43474244
-+
-+static void __init dodge_mark(const char *stage)
-+{
-+	void __iomem *base;
-+	char text[48];
-+	const char *p;
-+	int len = 0;
-+
-+	base = ioremap(DODGE_MARK_ADDR, 0x1000);
-+	if (!base)
-+		return;
-+
-+	p = "DODGE-STAGE:";
-+	while (*p)
-+		text[len++] = *p++;
-+	while (*stage)
-+		text[len++] = *stage++;
-+	text[len++] = '\n';
-+
-+	writel(DODGE_MARK_SIG, base);
-+	writel(0, base + 4);
-+	writel(len, base + 8);
-+	memcpy_toio(base + 12, text, len);
-+	iounmap(base);
-+}
++#include <linux/dodge-progress.h>
 +
 +#define DODGE_MARK_INIT(level, name) \
 +	static int __init dodge_mark_##name(void) \
 +	{ \
-+		dodge_mark(#name); \
++		dodge_progress("pstore:" #name); \
 +		return 0; \
 +	} \
 +	level(dodge_mark_##name)
@@ -58,3 +35,111 @@
  MODULE_LICENSE("GPL");
  MODULE_AUTHOR("Marco Stornelli <marco.stornelli@gmail.com>");
  MODULE_DESCRIPTION("RAM Oops/Panic logger/driver");
+--- a/init/main.c
++++ b/init/main.c
+@@ -38,6 +38,7 @@
+ #include <linux/kmsan.h>
+ #include <linux/vmalloc.h>
+ #include <linux/kernel_stat.h>
++#include <linux/dodge-progress.h>
+ #include <linux/start_kernel.h>
+ #include <linux/security.h>
+ #include <linux/smp.h>
+@@ -713,6 +714,8 @@
+ 	struct task_struct *tsk;
+ 	int pid;
+ 
++	dodge_progress("main:rest");
++
+ 	rcu_scheduler_starting();
+ 	/*
+ 	 * We need to spawn init first so that it obtains pid 1, however
+@@ -1052,6 +1055,7 @@
+ 	setup_arch_task_struct_size();
+ #endif
+ 	setup_arch(&command_line);
++	dodge_progress("main:post-setup");
+ 	/* Static keys and static calls are needed by LSMs */
+ 	jump_label_init();
+ 	static_call_init();
+@@ -1091,6 +1095,7 @@
+ 	sort_main_extable();
+ 	trap_init();
+ 	mm_core_init();
++	dodge_progress("main:post-mm");
+ 	maple_tree_init();
+ 	poking_init();
+ 	ftrace_init();
+@@ -1597,6 +1602,8 @@
+ {
+ 	int ret;
+ 
++	dodge_progress("init:enter");
++
+ 	/*
+ 	 * Wait until kthreadd is all set-up.
+ 	 */
+@@ -1685,6 +1692,7 @@
+ 
+ static noinline void __init kernel_init_freeable(void)
+ {
++	dodge_progress("init:freeable");
+ 	/* Now the scheduler is fully set up and can do blocking allocations */
+ 	gfp_allowed_mask = __GFP_BITS_MASK;
+ 
+@@ -1701,11 +1709,14 @@
+ 
+ 	init_mm_internals();
+ 
++	dodge_progress("init:pre-smps");
+ 	do_pre_smp_initcalls();
++	dodge_progress("init:pre-smps-done");
+ 	lockup_detector_init();
+ 
+ 	smp_init();
+ 	sched_init_smp();
++	dodge_progress("init:smp-done");
+ 
+ 	workqueue_init_topology();
+ 	async_init();
+@@ -1713,10 +1724,12 @@
+ 	page_alloc_init_late();
+ 
+ 	do_basic_setup();
++	dodge_progress("init:basic-done");
+ 
+ 	kunit_run_all_tests();
+ 
+ 	wait_for_initramfs();
++	dodge_progress("init:initramfs");
+ 	console_on_rootfs();
+ 
+ 	/*
+--- a/arch/arm64/kernel/setup.c
++++ b/arch/arm64/kernel/setup.c
+@@ -55,6 +55,8 @@
+ #include <asm/xen/hypervisor.h>
+ #include <asm/mmu_context.h>
+ 
++#include <linux/dodge-progress.h>
++
+ static int num_standard_resources;
+ static struct resource *standard_resources;
+ 
+@@ -333,6 +335,7 @@
+ 	arm64_memblock_init();
+ 
+ 	paging_init();
++	dodge_progress("setup:paging");
+ 
+ 	acpi_table_upgrade();
+ 
+@@ -376,6 +379,8 @@
+ 			"This indicates a broken bootloader or old kernel\n",
+ 			boot_args[1], boot_args[2], boot_args[3]);
+ 	}
++
++	dodge_progress("setup:done");
+ }
+ 
+ static inline bool cpu_can_disable(unsigned int cpu)

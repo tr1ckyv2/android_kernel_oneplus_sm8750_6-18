@@ -83,10 +83,12 @@ for path in drivers/phy/qualcomm/phy-qcom-qmp-ufs.c drivers/ufs/host/ufs-qcom.c;
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
 git -C "$tmp" apply --whitespace=error "$here/dodge-ufs.patch"
-for path in fs/pstore/ram.c; do
+for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
+mkdir -p "$tmp/include/linux"
+cp "$here/dodge-progress.h" "$tmp/include/linux/dodge-progress.h"
 git -C "$tmp" apply --whitespace=error "$here/dodge-progress.patch"
 for base in sun sun-v2 sun-tp sun-tp-v2 sunp sunp-v2 sunp-tp sunp-tp-v2; do
     printf '#include "dodge-bindings.h"\n#include "qcom/%s.dts"\n#include "dodge-soc.dtsi"\n' "$base" > "$tmp/$dt/$base.dts"
