@@ -51,9 +51,11 @@ first-stage list. `boot-chain-audit.py` checks the DTB/DTBO set, first-stage
 load order and hard-dependency closure, key config options and the gaps against
 `stock-vendor-boot.json`, which `vendor-boot-evidence.py` extracts from a local
 stock vendor_boot and dtbo image. Committed report copies live in `reports/`.
-`secure_buffer` is ported on top of the native ACK SCM memory assign call; the
-stock first-stage Gunyah modules and `secure_buffer` are included in the flat
-first-stage bundle. None of these reports prove probe or device boot.
+`secure_buffer` is ported on top of the native ACK SCM memory assign call;
+`mem_buf`, `mem_buf_dev` and `mem_buf_msgq` build on it and `gh_rm_drv`.
+The stock first-stage Gunyah modules, `secure_buffer` and the mem_buf modules
+are included in the flat first-stage bundle. None of these reports prove
+probe or device boot.
 
 ## Scope
 
@@ -272,8 +274,10 @@ The Qualcomm DMA-BUF heap driver is ported to the ACK 6.18 dma-buf ops,
 standard dma_map_sgtable paths and the new shrinker API. It registers the
 qcom,system heap and the verified non-secure display CMA pool from
 `qcom,dma-heaps` only. All other vendor/secure/carveout/TVM heaps are
-logged and skipped before reserved-memory attachment; their original
-mem_buf, Gunyah and secure-buffer permission implementation is not ported.
+logged and skipped before reserved-memory attachment. The shared
+`mem_buf`, `mem_buf_dev` and `mem_buf_msgq` drivers are ported separately on
+ACK 6.18 dma-buf, ZONE_DEVICE memremap_pages and Gunyah RM APIs; the TVM heap
+caller is not ported and runtime VM permission flows are unverified.
 Allocation, DMA mapping and page-pool failure paths are explicitly handled. The `qti-iommu` logger
 (`QTI_IOMMU_SUPPORT`) is also ported as `iommu-logger.ko` for downstream
 IOMMU debug consumers; the ACK arm-smmu driver does not call it yet.

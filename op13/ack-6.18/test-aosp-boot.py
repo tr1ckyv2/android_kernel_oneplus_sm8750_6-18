@@ -181,12 +181,22 @@ class TestBundle(unittest.TestCase):
 
     def test_secure_buffer_first_stage_root_and_partial(self):
         roots = set(map(collector.canonical, collector.FIRST_STAGE_ROOTS))
-        self.assertIn("secure_buffer", roots)
-        self.assertNotIn("secure_buffer", collector.LATE_ROOTS)
+        for name in ("secure_buffer", "mem_buf", "mem_buf_dev", "mem_buf_msgq"):
+            self.assertIn(name, roots)
+            self.assertNotIn(name, collector.LATE_ROOTS)
         self.assertTrue((HERE / "secure-buffer.c").is_file())
+        for name in ("mem-buf-gh.c", "mem-buf-dev-gh.c", "mem-buf-msgq.c",
+                     "mem_buf_dma_buf.c"):
+            self.assertTrue((HERE / "mem-buf" / name).is_file())
+        config = (HERE / "dodge.config").read_text()
+        self.assertIn("CONFIG_ZONE_DEVICE=y", config)
+        self.assertIn("CONFIG_QCOM_MEM_BUF=m", config)
+        self.assertIn("CONFIG_QCOM_MEM_BUF_MSGQ=m", config)
         report = json.loads((HERE / "boot-port-blockers.json").read_text())
         group = next(g for g in report["groups"] if g["name"] == "mem-buf")
-        self.assertIn("secure_buffer.ko", group["partial_modules"])
+        for module in ("secure_buffer.ko", "mem_buf.ko", "mem_buf_dev.ko",
+                       "mem_buf_msgq.ko"):
+            self.assertIn(module, group["partial_modules"])
 
     def test_observed_audit_evidence(self):
         audit = load("observed-audit")

@@ -107,6 +107,13 @@ printf 'obj-$(CONFIG_DODGE_SMP2P_SLEEPSTATE) += smp2p_sleepstate.o\n' >> "$tmp/$
 cp "$here/secure-buffer.c" "$tmp/$socq/secure_buffer.c"
 cp "$here/trace-secure-buffer.h" "$tmp/$socq/trace_secure_buffer.h"
 printf 'obj-$(CONFIG_QCOM_SECURE_BUFFER) += secure_buffer.o\n' >> "$tmp/$socq/Makefile"
+# Downstream mem_buf sharing and message queue drivers adapted to ACK 6.18.
+mb=drivers/soc/qcom/mem_buf
+mkdir -p "$tmp/$mb" "$tmp/include/uapi/linux"
+cp "$here"/mem-buf/*.c "$here"/mem-buf/*.h "$here"/mem-buf/Makefile "$tmp/$mb/"
+cp "$here"/mem-buf/include/linux/*.h "$tmp/include/linux/"
+cp "$here"/mem-buf/include/uapi/linux/mem-buf.h "$tmp/include/uapi/linux/"
+printf 'obj-$(CONFIG_QCOM_MEM_BUF) += mem_buf/\n' >> "$tmp/$socq/Makefile"
 heaps=drivers/dma-buf/heaps
 mkdir -p "$tmp/$heaps" "$tmp/include/linux" "$tmp/include/dt-bindings/arm/msm"
 for file in qcom_dma_heap.c qcom_dt_parser.c qcom_dt_parser.h qcom_sg_ops.c qcom_sg_ops.h qcom_dma_heap_priv.h qcom_system_heap.c qcom_system_heap.h qcom_dynamic_page_pool.c qcom_dynamic_page_pool.h qcom_cma_heap.c qcom_cma_heap.h; do

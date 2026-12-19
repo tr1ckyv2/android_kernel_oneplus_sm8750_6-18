@@ -119,3 +119,10 @@ GH_RM_DRV drivers/virt/gunyah/gh_rm_irq.o
 GH_RM_DRV drivers/virt/gunyah/gh_guest_pops.o
 QRTR_GUNYAH net/qrtr/gunyah.o
 QCOM_SECURE_BUFFER drivers/soc/qcom/secure_buffer.o
+QCOM_MEM_BUF drivers/soc/qcom/mem_buf/mem-buf.o
+QCOM_MEM_BUF_GH drivers/soc/qcom/mem_buf/mem-buf-gh.o
+QCOM_MEM_BUF_DEV drivers/soc/qcom/mem_buf/mem-buf-dev.o
+QCOM_MEM_BUF_DEV drivers/soc/qcom/mem_buf/mem_buf_dma_buf.o
+QCOM_MEM_BUF_DEV drivers/soc/qcom/mem_buf/mem-buf-ids.o
+QCOM_MEM_BUF_DEV_GH drivers/soc/qcom/mem_buf/mem-buf-dev-gh.o
+QCOM_MEM_BUF_MSGQ drivers/soc/qcom/mem_buf/mem-buf-msgq.o

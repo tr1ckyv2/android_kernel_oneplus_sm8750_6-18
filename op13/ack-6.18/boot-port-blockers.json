@@ -33,9 +33,12 @@
         "mem_buf_msgq.ko",
         "secure_buffer.ko"
       ],
-      "prerequisite": "Gunyah messaging and resource management; mem_buf still needs the original permission and ownership implementation.",
+      "prerequisite": "Gunyah messaging and resource management; mem_buf, mem_buf_dev and mem_buf_msgq ported over secure_buffer and gh_rm_drv; probe and VM permission flows are still unverified on device.",
       "partial_modules": {
-        "secure_buffer.ko": "ACK SCM assign based VM permission helper with batched rollback; memory ownership and secure VMID behavior unverified"
+        "secure_buffer.ko": "ACK SCM assign based VM permission helper with batched rollback; memory ownership and secure VMID behavior unverified",
+        "mem_buf.ko": "ACK 6.18 dma-buf and ZONE_DEVICE port with real memremap_pages and vmperm pin/mmap/vmap/CMO enforcement; remote supplier request path and runtime probe unverified",
+        "mem_buf_dev.ko": "compiled mem-buf helpers on secure_buffer hyp_assign_table and gh_rm_drv accept/lend/share/donate; VM permission and altmap paths unverified",
+        "mem_buf_msgq.ko": "compiled Gunyah msgq client with nonblocking receive loop for safe teardown; RM label capability binding and message flows unverified"
       }
     },
     {

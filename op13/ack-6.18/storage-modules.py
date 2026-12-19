@@ -20,7 +20,7 @@ FIRST_STAGE_ROOTS = (
     "clk-scmi", "scmi-cpufreq", "nvmem_qfprom", "nvmem_qcom-spmi-sdam",
     "qcom_tsens", "qcom-spmi-temp-alarm", "qcom-pon",
     "qcom-reboot-reason", "qcom_scmi_vendor", "qcom_scmi_client",
-    "iommu-logger", "qcom_iommu_util", "pmic-pon-log", "qcom_dma_heaps", "secure_buffer", "pm8941-pwrkey", "rtc-pm8xxx",
+    "iommu-logger", "qcom_iommu_util", "pmic-pon-log", "qcom_dma_heaps", "secure_buffer", "mem_buf", "mem_buf_dev", "mem_buf_msgq", "pm8941-pwrkey", "rtc-pm8xxx",
     # The pinned Lineage Sun list explicitly loads these AP clock suppliers
     # in the vendor ramdisk. Keep their same-build dependencies there too.
     "gpucc-sun", "dispcc-sun", "camcc-sun", "cambistmclkcc-sun",
