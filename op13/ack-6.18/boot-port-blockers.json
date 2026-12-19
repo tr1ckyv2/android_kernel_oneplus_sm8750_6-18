@@ -16,7 +16,10 @@
         "gh_panic_notifier.ko",
         "gunyah_loader.ko"
       ],
-      "prerequisite": "Validate matching hypervisor interface and resource-manager ABI; preserve memory ownership and isolation."
+      "prerequisite": "Native Gunyah core is present in the previous successful ACK build. Validate matching vendor resource-manager and transport ABI; preserve memory ownership and isolation.",
+      "partial_modules": {
+        "gh_ctrl.ko": "native guest/identity sysfs subset; no vendor debug/control interface; ABI and device guest detection unverified"
+      }
     },
     {
       "name": "mem-buf",

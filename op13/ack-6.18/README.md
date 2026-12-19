@@ -518,3 +518,23 @@ The exact observed module name is used for build/package accounting;
 `boot-port-blockers.tsv` records that it is a partial implementation.
 No fastmap, page-table changes, SID switching, secure VMID changes,
 translation bypass or TLB-management overrides are implemented.
+
+### Native Gunyah identity and provider evidence
+
+The previous successful ACK build already contains built-in Gunyah
+hypercall, core, resource manager, vCPU, platform hooks, trusted VM,
+IRQFD and IOEVENTFD components. These are not interchangeable with
+the legacy downstream GH message queue and resource-manager modules.
+Every Image build now emits `gunyah-native-provider.tsv` from its
+actual config and Kbuild catalogs. The pristine source inventory also
+includes the architecture hypercall implementation and native header.
+
+The observed late `gh_ctrl.ko` has a read-only identity subset using
+the native Gunyah guest-detection and identify interface, rather than
+the downstream vendor SMC and raw hypercall wrappers. It checks the
+original hypervisor binding and a real supported API reply before
+registering the original type/version sysfs files. It leaves existing
+sysfs owners untouched and unwinds partial registration. Vendor trace
+control, UART control, resource management and QRTR transport are not
+implemented. Exact ACK compilation and device guest detection remain
+unverified; no DT node or virtualization/security policy was changed.

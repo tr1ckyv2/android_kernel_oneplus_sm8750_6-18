@@ -128,6 +128,11 @@ cp "$here/qcom-iommu-util.c" "$here/qcom-iommu-ranges.h" "$tmp/$iommu/"
 cp "$here/qcom-iommu-util.h" "$tmp/include/linux/"
 printf 'obj-$(CONFIG_DODGE_IOMMU_UTIL) += qcom_iommu_util.o\n' >> "$tmp/$iommu/Makefile"
 printf 'qcom_iommu_util-y := qcom-iommu-util.o\n' >> "$tmp/$iommu/Makefile"
+gh=drivers/virt/gunyah
+mkdir -p "$tmp/$gh"
+git -C "$ack" show "HEAD:$gh/Makefile" > "$tmp/$gh/Makefile"
+cp "$here/gh_ctrl.c" "$tmp/$gh/"
+printf '\nobj-$(CONFIG_DODGE_GUNYAH_CTRL) += gh_ctrl.o\n' >> "$tmp/$gh/Makefile"
 for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"

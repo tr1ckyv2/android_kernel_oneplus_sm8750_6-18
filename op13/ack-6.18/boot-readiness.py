@@ -108,6 +108,37 @@ def resolve(name, lookup):
     return status, path
 
 
+NATIVE_GUNYAH = (
+    ("GUNYAH_HYPERCALLS", "gunyah_hypercall"),
+    ("GUNYAH", "gunyah"),
+    ("GUNYAH", "gunyah_rsc_mgr"),
+    ("GUNYAH", "gunyah_vcpu"),
+    ("GUNYAH_PLATFORM_HOOKS", "gunyah_platform_hooks"),
+    ("GUNYAH_QCOM_PLATFORM", "gunyah_qcom"),
+    ("GUNYAH_QCOM_TRUSTED_VM", "gunyah_qtvm"),
+    ("GUNYAH_IRQFD", "gunyah_irqfd"),
+    ("GUNYAH_IOEVENTFD", "gunyah_ioeventfd"),
+)
+
+
+def gunyah_native_report(out, dist, builtin, linked):
+    """Inventory actual native providers, without substituting legacy GH modules."""
+    config = dict(line.split("=", 1) for line in (out / ".config").read_text().splitlines()
+                  if line.startswith("CONFIG_") and "=" in line)
+    with (dist / "gunyah-native-provider.tsv").open("w") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(["config", "value", "native_module", "build_status", "ack_path"])
+        for symbol, name in NATIVE_GUNYAH:
+            if name in builtin:
+                status, path = "built-in", builtin[name]
+            elif name in linked:
+                status, path = "module", linked[name]
+            else:
+                status, path = "not-found", ""
+            writer.writerow(["CONFIG_" + symbol, config.get("CONFIG_" + symbol, "not-set"),
+                             name + ".ko", status, path])
+
+
 def priority_report(dist, observed, profiles, first_lookup, dlkm_lookup):
     """Rank the user's observed names by reference partition and build state.
 
@@ -160,6 +191,7 @@ def main():
     args = parser.parse_args()
     builtin = catalog(args.out / "modules.builtin")
     linked = catalog(args.out / "modules.order")
+    gunyah_native_report(args.out, args.dist, builtin, linked)
     package = args.dist / "storage-modules"
     ordered = ordered_package(package)
     packaged = {key(p): p for p in ordered}

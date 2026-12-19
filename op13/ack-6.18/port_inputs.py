@@ -34,6 +34,9 @@ SOURCE_PATHS = {
     "gunyah": [
         "drivers/virt/gunyah/Kconfig", "drivers/virt/gunyah/Makefile",
         "drivers/virt/gunyah/rsc_mgr.c", "drivers/virt/gunyah/gh_rm_core.c",
+        "drivers/virt/gunyah/gunyah.c", "drivers/virt/gunyah/rsc_mgr_rpc.c",
+        "drivers/virt/gunyah/gunyah_qtvm.c", "drivers/virt/gunyah/gh_ctrl.c",
+        "arch/arm64/gunyah/gunyah_hypercall.c", "include/linux/gunyah.h",
         "drivers/virt/gunyah/gh_msgq.c", "drivers/virt/gunyah/gh_dbl.c",
     ],
     "mem-buf": [
@@ -150,7 +153,8 @@ def write_bindings(path, rows):
 
 def audit_sources(ack, dist):
     paths = subprocess.check_output(["git", "-C", str(ack), "ls-tree", "-r",
-                                     "--name-only", "HEAD", "drivers", "net"],
+                                     "--name-only", "HEAD", "drivers", "net",
+                                     "arch/arm64/gunyah", "include/linux/gunyah.h"],
                                     text=True).splitlines()
     tracked = set(paths)
     with (dist / "boot-port-native-sources.tsv").open("w") as stream:

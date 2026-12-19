@@ -154,6 +154,22 @@ class TestBundle(unittest.TestCase):
         iommu = next(g for g in report["groups"] if g["name"] == "iommu")
         self.assertIn("qcom_iommu_util.ko", iommu["partial_modules"])
 
+    def test_gunyah_native_provider_not_legacy_replacement(self):
+        (self.out / ".config").write_text("CONFIG_GUNYAH=y\nCONFIG_GUNYAH_QCOM_TRUSTED_VM=m\n")
+        self.dist.mkdir(exist_ok=True)
+        coverage.gunyah_native_report(self.out, self.dist,
+            {"gunyah_rsc_mgr": "drivers/virt/gunyah/gunyah_rsc_mgr.ko"},
+            {"gunyah_qtvm": "drivers/virt/gunyah/gunyah_qtvm.ko"})
+        with (self.dist / "gunyah-native-provider.tsv").open() as stream:
+            rows = {r["native_module"]: r for r in csv.DictReader(stream, delimiter="\t")}
+        self.assertEqual(rows["gunyah_rsc_mgr.ko"]["value"], "y")
+        self.assertEqual(rows["gunyah_rsc_mgr.ko"]["build_status"], "built-in")
+        self.assertEqual(rows["gunyah_qtvm.ko"]["build_status"], "module")
+        self.assertEqual(rows["gunyah_qcom.ko"]["build_status"], "not-found")
+        self.assertNotIn("gh_rm_drv", coverage.CANDIDATES)
+        self.assertIn("gh_ctrl", collector.LATE_ROOTS)
+        self.assertNotIn("gh_ctrl", collector.FIRST_STAGE_ROOTS)
+
     def test_observed_priority_distinguishes_packaging_and_kunit(self):
         profiles = {"first-stage": {"early", "missing"}, "system-dlkm": {"system"},
                     "vendor-dlkm": {"vendor"}, "recovery": set(), "kunit": {"test"}}

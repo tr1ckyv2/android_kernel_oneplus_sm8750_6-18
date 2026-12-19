@@ -125,6 +125,14 @@ config QTI_PMIC_PON_LOG
 	  Decode the PMIC PON log FIFO stored in SDAM nvmem so reset and
 	  power-off causes are visible in the kernel log.
 
+config DODGE_GUNYAH_CTRL
+	tristate "Qualcomm Gunyah read-only identity"
+	depends on ARM64 && OF && GUNYAH && GUNYAH_HYPERCALLS && SYSFS && SYS_HYPERVISOR
+	help
+	  Report verified native Gunyah API version and variant at the
+	  original /sys/hypervisor paths. No hypervisor trace, UART,
+	  resource assignment, or VM control is provided.
+
 config DODGE_IOMMU_UTIL
 	tristate "Qualcomm IOMMU checked DT range helpers"
 	depends on ARM64 && OF && IOMMU_API
