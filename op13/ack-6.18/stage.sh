@@ -90,6 +90,11 @@ mkdir -p "$tmp/drivers/power/reset"
 cp "$here/qcom-reboot-reason.c" "$tmp/drivers/power/reset/"
 git -C "$ack" show "HEAD:drivers/power/reset/Makefile" > "$tmp/drivers/power/reset/Makefile"
 printf '\nobj-$(CONFIG_POWER_RESET_QCOM_REBOOT_REASON) += qcom-reboot-reason.o\n' >> "$tmp/drivers/power/reset/Makefile"
+socq=drivers/soc/qcom
+mkdir -p "$tmp/$socq"
+cp "$here/pmic-pon-log.c" "$tmp/$socq/"
+git -C "$ack" show "HEAD:$socq/Makefile" > "$tmp/$socq/Makefile"
+printf '\nobj-$(CONFIG_QTI_PMIC_PON_LOG) += pmic-pon-log.o\n' >> "$tmp/$socq/Makefile"
 for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"

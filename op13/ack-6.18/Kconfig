@@ -79,6 +79,13 @@ config QCOM_SCMI_CLIENT
 	help
 	  Export get_qcom_scmi_device() for Qualcomm DCVS client modules.
 
+config QTI_PMIC_PON_LOG
+	tristate "Qualcomm PMIC power-on log decoder (OnePlus 13)"
+	depends on NVMEM
+	help
+	  Decode the PMIC PON log FIFO stored in SDAM nvmem so reset and
+	  power-off causes are visible in the kernel log.
+
 config POWER_RESET_QCOM_REBOOT_REASON
 	tristate "Qualcomm PMIC restart reason writer (OnePlus 13)"
 	depends on ARCH_QCOM && NVMEM
