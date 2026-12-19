@@ -12,16 +12,16 @@
 | `built-and-packaged` | 78 |
 | `built-in` | 1 |
 | `built-not-packaged` | 89 |
-| `missing` | 388 |
-| `partial` | 9 |
+| `missing` | 385 |
+| `partial` | 12 |
 | `renamed-candidate` | 7 |
 
 ## Package placement
 
 | Placement | Count |
 |---|---|
-| `aosp-first-stage+storage-modules` | 63 |
-| `not-packaged` | 478 |
+| `aosp-first-stage+storage-modules` | 66 |
+| `not-packaged` | 475 |
 | `storage-modules` | 31 |
 
 ## Boot-essential modules: 29 met of 36
