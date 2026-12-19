@@ -1,0 +1,149 @@
+--- a/drivers/spmi/spmi-pmic-arb.c
++++ b/drivers/spmi/spmi-pmic-arb.c
+@@ -373,7 +373,8 @@
+ /* Non-data command */
+ static int pmic_arb_cmd(struct spmi_controller *ctrl, u8 opc, u8 sid)
+ {
+-	struct spmi_pmic_arb *pmic_arb = spmi_controller_get_drvdata(ctrl);
++	struct spmi_pmic_arb_bus *bus = spmi_controller_get_drvdata(ctrl);
++	struct spmi_pmic_arb *pmic_arb = bus->pmic_arb;
+ 
+ 	dev_dbg(&ctrl->dev, "cmd op:0x%x sid:%d\n", opc, sid);
+ 
+@@ -1123,14 +1124,31 @@
+ static int pmic_arb_get_obsrvr_chnls_v2(struct platform_device *pdev)
+ {
+ 	struct spmi_pmic_arb *pmic_arb = platform_get_drvdata(pdev);
++	struct resource *res;
++
++	/*
++	 * Both v7 SPMI instances share the "obsrvr" and "chnls" regions.
++	 * Use devm_ioremap() so both instances can map them; the exclusive
++	 * devm_request_mem_region() in devm_platform_ioremap_resource_byname()
++	 * makes the second instance fail with -EBUSY.
++	 */
++	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "obsrvr");
++	if (!res)
++		return -EINVAL;
++
++	pmic_arb->rd_base = devm_ioremap(&pdev->dev, res->start,
++					 resource_size(res));
++	if (!pmic_arb->rd_base)
++		return -ENOMEM;
++
++	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "chnls");
++	if (!res)
++		return -EINVAL;
+ 
+-	pmic_arb->rd_base = devm_platform_ioremap_resource_byname(pdev, "obsrvr");
+-	if (IS_ERR(pmic_arb->rd_base))
+-		return PTR_ERR(pmic_arb->rd_base);
+-
+-	pmic_arb->wr_base = devm_platform_ioremap_resource_byname(pdev, "chnls");
+-	if (IS_ERR(pmic_arb->wr_base))
+-		return PTR_ERR(pmic_arb->wr_base);
++	pmic_arb->wr_base = devm_ioremap(&pdev->dev, res->start,
++					 resource_size(res));
++	if (!pmic_arb->wr_base)
++		return -ENOMEM;
+ 
+ 	return 0;
+ }
+@@ -1666,6 +1684,7 @@
+ 				  struct spmi_pmic_arb *pmic_arb)
+ {
+ 	int bus_index = pmic_arb->buses_available;
++	int bus_instance = bus_index;
+ 	struct spmi_pmic_arb_bus *bus;
+ 	struct device *dev = &pdev->dev;
+ 	struct spmi_controller *ctrl;
+@@ -1673,6 +1692,12 @@
+ 	void __iomem *cnfg;
+ 	int index, ret;
+ 	int irq;
++	u32 bus_id;
++
++	if (bus_index >= PMIC_ARB_MAX_BUSES) {
++		dev_err(dev, "too many SPMI buses (%d)\n", bus_index);
++		return -EINVAL;
++	}
+ 
+ 	ctrl = devm_spmi_controller_alloc(dev, sizeof(*bus));
+ 	if (IS_ERR(ctrl))
+@@ -1684,6 +1709,16 @@
+ 
+ 	bus = spmi_controller_get_drvdata(ctrl);
+ 
++	/* Legacy v7 DT describes each bus as a separate node with qcom,bus-id. */
++	if (!of_property_read_u32(node, "qcom,bus-id", &bus_id)) {
++		if (bus_id >= PMIC_ARB_MAX_BUSES) {
++			dev_err(dev, "invalid bus instance (%u) specified\n",
++				bus_id);
++			return -EINVAL;
++		}
++		bus_instance = bus_id;
++	}
++
+ 	pmic_arb->buses[bus_index] = bus;
+ 
+ 	raw_spin_lock_init(&bus->lock);
+@@ -1729,13 +1764,13 @@
+ 	bus->cnfg = cnfg;
+ 	bus->irq = irq;
+ 	bus->spmic = ctrl;
+-	bus->id = bus_index;
++	bus->id = bus_instance;
+ 
+-	ret = pmic_arb->ver_ops->init_apid(bus, bus_index);
++	ret = pmic_arb->ver_ops->init_apid(bus, bus_instance);
+ 	if (ret)
+ 		return ret;
+ 
+-	dev_dbg(&pdev->dev, "adding irq domain for bus %d\n", bus_index);
++	dev_dbg(&pdev->dev, "adding irq domain for bus %d\n", bus_instance);
+ 
+ 	bus->domain = irq_domain_create_tree(of_fwnode_handle(node), &pmic_arb_irq_domain_ops, bus);
+ 	if (!bus->domain) {
+@@ -1747,7 +1782,7 @@
+ 					 pmic_arb_chained_irq, bus);
+ 
+ 	ctrl->dev.of_node = node;
+-	dev_set_name(&ctrl->dev, "spmi-%d", bus_index);
++	dev_set_name(&ctrl->dev, "spmi-%d", bus_instance);
+ 
+ 	ret = devm_spmi_controller_add(dev, ctrl);
+ 	if (ret)
+--- a/arch/arm64/boot/dts/dodge/oplus/dodge_overlay_common.dtsi
++++ b/arch/arm64/boot/dts/dodge/oplus/dodge_overlay_common.dtsi
+@@ -58,6 +58,31 @@
+ 	qcom,ires-ua = <5000>;
+ };
+ 
++/*
++ * dodge has no PMIC at SPMI SID 0x04 (PMD802x) or SID 0x0d (PM8010N).
++ * Keep them disabled so qcom-spmi-pmic does not issue SPMI transactions
++ * that complete with FAILURE (status 0x3) and no consumer uses their rails.
++ */
++&spmi_bus {
++	qcom,pmd802x@4 {
++		status = "disabled";
++	};
++
++	qcom,pm8010@d {
++		status = "disabled";
++	};
++};
++
++&pmd802x_temp_alarm {
++	status = "disabled";
++};
++
++&thermal_zones {
++	pm8010n_tz {
++		status = "disabled";
++	};
++};
++
+ &soc {
+ 	//#ifdef OPLUS_FEATURE_THERMAL_HORAE
+ 	shell_front {

@@ -76,6 +76,10 @@ vendor="$lineage/arch/arm64/boot/dts/vendor"
 cp -a "$vendor/qcom" "$vendor/oplus" "$tmp/$dt/"
 python3 "$here/qup.py" "$tmp/$dt"
 git -C "$tmp" apply --whitespace=error "$here/sun-mtp.patch"
+spmi=drivers/spmi/spmi-pmic-arb.c
+mkdir -p "$tmp/$(dirname "$spmi")"
+git -C "$ack" show "HEAD:$spmi" > "$tmp/$spmi"
+git -C "$tmp" apply --whitespace=error "$here/spmi-dodge.patch"
 python3 "$here/map-dt.py" "$ack" "$tmp/$dt"
 cp "$here"/dodge-*.dtsi "$tmp/$dt/"
 repeater=drivers/phy/qualcomm/phy-qcom-eusb2-repeater.c
