@@ -16,7 +16,7 @@
     {
       "name": "qrtr-gunyah",
       "reference": "net/qrtr/Makefile",
-      "modules": ["qrtr.ko", "qrtr_gunyah.ko"],
+      "modules": ["qrtr.ko", "qrtr_mhi.ko", "qrtr_tun.ko", "qrtr_gunyah.ko"],
       "prerequisite": "Compatible Gunyah message transport, real resource-manager integration and device binding."
     },
     {

@@ -343,3 +343,12 @@ DCVS and display/GPU modules against the pinned reference sources.
 A built module does not establish ABI or hardware compatibility. The DT
 validation requires the original UFS HWKM property and the explicitly
 non-secure display CMA binding; it does not test runtime encryption.
+
+### QRTR transport bring-up
+
+The standard ACK MHI bus, QRTR MHI and QRTR TUN transports are requested
+and included among the late build inputs. They are also listed in the
+observed 6.6 LineageOS module set. These are native drivers, not aliases
+for QRTR-Gunyah; there is no new device-tree binding, access-policy
+change or claim of device connectivity. Gunyah shared-memory transport
+requires its real resource manager and remains unported.

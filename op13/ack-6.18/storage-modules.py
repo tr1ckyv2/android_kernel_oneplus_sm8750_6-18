@@ -31,7 +31,7 @@ LATE_ROOTS = (
     "gpucc-sun", "dispcc-sun", "camcc-sun", "cambistmclkcc-sun",
     "videocc-sun", "evacc-sun", "clk-debug", "debugcc-sun",
     "qcom_glink", "qcom_glink_smem", "qcom_smd",
-    "qrtr-smd", "qcom_q6v5_pas", "qcom_q6v5", "qcom_common", "qcom_sysmon", "qmi_helpers",
+    "qrtr-smd", "qrtr-mhi", "qrtr-tun", "mhi", "qcom_q6v5_pas", "qcom_q6v5", "qcom_common", "qcom_sysmon", "qmi_helpers",
 )
 ROOTS = FIRST_STAGE_ROOTS + LATE_ROOTS
 

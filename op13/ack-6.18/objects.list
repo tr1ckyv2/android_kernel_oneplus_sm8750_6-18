@@ -85,6 +85,9 @@ RPMSG_QCOM_GLINK drivers/rpmsg/qcom_glink_native.o
 RPMSG_QCOM_GLINK_SMEM drivers/rpmsg/qcom_glink_smem.o
 RPMSG_QCOM_SMD drivers/rpmsg/qcom_smd.o
 QRTR_SMD net/qrtr/smd.o
+QRTR_MHI net/qrtr/mhi.o
+QRTR_TUN net/qrtr/tun.o
+MHI_BUS drivers/bus/mhi/host/init.o
 QCOM_Q6V5_PAS drivers/remoteproc/qcom_q6v5_pas.o
 QCOM_Q6V5_COMMON drivers/remoteproc/qcom_q6v5.o
 QCOM_SYSMON drivers/remoteproc/qcom_sysmon.o
