@@ -184,6 +184,10 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
     python3 "$here/boot-readiness.py" "${readiness_args[@]}"
     cp "$out/modules.builtin" "$out/modules.builtin.modinfo" "$out/System.map" "$DIST_DIR/"
     cp "$out/include/config/kernel.release" "$DIST_DIR/kernel.release"
+    if [[ -d "$DIST_DIR/aosp-first-stage" ]]; then
+        python3 "$here/observed-audit.py" "$DIST_DIR" --ack "$ack"
+        python3 "$here/boot-chain-audit.py" "$DIST_DIR"
+    fi
     if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
         cat "$DIST_DIR/first-stage-coverage.txt" >> "$GITHUB_STEP_SUMMARY"
     fi
