@@ -1,0 +1,18 @@
+name: palazik-probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 5
+    steps:
+      - name: Env
+        run: |
+          set +e
+          uname -a; head -3 /etc/os-release; echo "nproc=$(nproc)"; free -h; df -h / /mnt "$HOME" 2>&1; swapon --show
+          id
+          for t in clang clang-22 ld.lld ld.lld-22 llvm-ar llvm-nm llvm-objcopy rustc cargo rustup bindgen pahole cmake make gcc bc bison flex dtc zip unzip cpio lz4 zstd qemu-aarch64-static qemu-aarch64 ccache; do printf "%-20s %s\n" "$t" "$(command -v $t 2>/dev/null)"; done
+          ls -l /usr/lib/llvm-22/bin/clang /usr/bin/clang-22 2>&1 | head -3
+          ls -ld "$HOME/host-tools" "$HOME/.rustup" "$HOME/.cargo" "$HOME/.cache" 2>&1
+          ls /proc/sys/fs/binfmt_misc/ 2>&1 | head
+          echo "workspace: $GITHUB_WORKSPACE"; ls -la "$GITHUB_WORKSPACE" | head -5; df -h "$GITHUB_WORKSPACE"
