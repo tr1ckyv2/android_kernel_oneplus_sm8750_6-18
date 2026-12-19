@@ -109,6 +109,12 @@ qcom_dma_heaps-y := qcom_dma_heap.o qcom_dt_parser.o qcom_sg_ops.o
 qcom_dma_heaps-$(CONFIG_QCOM_DMABUF_HEAPS_SYSTEM) += qcom_system_heap.o qcom_dynamic_page_pool.o
 qcom_dma_heaps-$(CONFIG_QCOM_DMABUF_HEAPS_CMA) += qcom_cma_heap.o
 EOF
+iommu=drivers/iommu
+mkdir -p "$tmp/$iommu"
+cp "$here/iommu-logger.c" "$here/iommu-logger.h" "$tmp/$iommu/"
+cp "$here/iommu-logger.h" "$tmp/include/linux/iommu-logger.h"
+git -C "$ack" show "HEAD:$iommu/Makefile" > "$tmp/$iommu/Makefile"
+printf '\nobj-$(CONFIG_QTI_IOMMU_SUPPORT) += iommu-logger.o\n' >> "$tmp/$iommu/Makefile"
 for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"

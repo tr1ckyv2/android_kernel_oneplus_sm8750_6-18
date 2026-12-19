@@ -252,6 +252,14 @@ log without the downstream ipc logging framework. These modules build and
 are included in the AOSP first-stage input set, but none has been tested on
 the phone yet.
 
+The Qualcomm DMA-BUF heap driver is ported to the ACK 6.18 dma-buf ops,
+standard dma_map_sgtable paths and the new shrinker API. It registers the
+qcom,system heap and CMA heaps from `qcom,dma-heaps`. Secure, carveout and
+TVM heaps are logged and skipped because they need mem_buf, Gunyah and
+secure-buffer support that is not ported yet. The `qti-iommu` logger
+(`QTI_IOMMU_SUPPORT`) is also ported as `iommu-logger.ko` for downstream
+IOMMU debug consumers; the ACK arm-smmu driver does not call it yet.
+
 Use the `aosp-boot` workflow target or set both BUILD_IMAGE=true and
 BUILD_AOSP_BOOT=true for a local build. The output includes:
 

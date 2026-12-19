@@ -86,6 +86,13 @@ config QTI_PMIC_PON_LOG
 	  Decode the PMIC PON log FIFO stored in SDAM nvmem so reset and
 	  power-off causes are visible in the kernel log.
 
+config QTI_IOMMU_SUPPORT
+	tristate "Qualcomm IOMMU debug logger (OnePlus 13)"
+	depends on IOMMU_SUPPORT
+	help
+	  Register IOMMU domains with the Qualcomm iommu-logger interface
+	  used by downstream debug and DMA mapping modules.
+
 config QCOM_DMABUF_HEAPS
 	tristate "Qualcomm DMA-BUF heaps (OnePlus 13)"
 	depends on DMABUF_HEAPS

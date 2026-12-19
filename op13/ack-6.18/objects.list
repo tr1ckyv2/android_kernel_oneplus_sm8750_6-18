@@ -72,6 +72,7 @@ RTC_DRV_PM8XXX drivers/rtc/rtc-pm8xxx.o
 QCOM_SOCINFO drivers/soc/qcom/socinfo.o
 QRTR net/qrtr/af_qrtr.o
 DMABUF_HEAPS_SYSTEM drivers/dma-buf/heaps/system_heap.o
+QTI_IOMMU_SUPPORT drivers/iommu/iommu-logger.o
 QCOM_DMABUF_HEAPS drivers/dma-buf/heaps/qcom_dma_heap.o
 QCOM_DMABUF_HEAPS drivers/dma-buf/heaps/qcom_dt_parser.o
 QCOM_DMABUF_HEAPS drivers/dma-buf/heaps/qcom_sg_ops.o

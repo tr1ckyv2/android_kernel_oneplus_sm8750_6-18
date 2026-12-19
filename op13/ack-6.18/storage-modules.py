@@ -20,7 +20,7 @@ FIRST_STAGE_ROOTS = (
     "clk-scmi", "scmi-cpufreq", "nvmem_qfprom", "nvmem_qcom-spmi-sdam",
     "qcom_tsens", "qcom-spmi-temp-alarm", "qcom-pon",
     "qcom-reboot-reason", "qcom_scmi_vendor", "qcom_scmi_client",
-    "pmic-pon-log", "qcom_dma_heaps", "pm8941-pwrkey", "rtc-pm8xxx",
+    "iommu-logger", "pmic-pon-log", "qcom_dma_heaps", "pm8941-pwrkey", "rtc-pm8xxx",
     # Buses and USB gadget diagnostics.
     "gpi", "i2c-qcom-geni", "spi-geni-qcom",
     "dwc3-qcom-legacy", "dwc3-qcom", "phy-qcom-m31-eusb2",
