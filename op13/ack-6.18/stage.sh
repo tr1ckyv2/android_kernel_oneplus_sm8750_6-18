@@ -95,6 +95,20 @@ mkdir -p "$tmp/$socq"
 cp "$here/pmic-pon-log.c" "$tmp/$socq/"
 git -C "$ack" show "HEAD:$socq/Makefile" > "$tmp/$socq/Makefile"
 printf '\nobj-$(CONFIG_QTI_PMIC_PON_LOG) += pmic-pon-log.o\n' >> "$tmp/$socq/Makefile"
+heaps=drivers/dma-buf/heaps
+mkdir -p "$tmp/$heaps" "$tmp/include/linux" "$tmp/include/dt-bindings/arm/msm"
+for file in qcom_dma_heap.c qcom_dt_parser.c qcom_dt_parser.h qcom_sg_ops.c qcom_sg_ops.h qcom_dma_heap_priv.h qcom_system_heap.c qcom_system_heap.h qcom_dynamic_page_pool.c qcom_dynamic_page_pool.h qcom_cma_heap.c qcom_cma_heap.h; do
+    cp "$here/dmaheaps/$file" "$tmp/$heaps/"
+done
+cp "$here/dmaheaps/qcom_dma_heap.h" "$here/dmaheaps/qcom_dma_heap_dt_constants.h" "$tmp/include/linux/"
+cp "$here/dmaheaps/qcom_dma_heap_dt_constants.h" "$tmp/include/dt-bindings/arm/msm/"
+git -C "$ack" show "HEAD:$heaps/Makefile" > "$tmp/$heaps/Makefile"
+cat >> "$tmp/$heaps/Makefile" <<'EOF'
+obj-$(CONFIG_QCOM_DMABUF_HEAPS) += qcom_dma_heaps.o
+qcom_dma_heaps-y := qcom_dma_heap.o qcom_dt_parser.o qcom_sg_ops.o
+qcom_dma_heaps-$(CONFIG_QCOM_DMABUF_HEAPS_SYSTEM) += qcom_system_heap.o qcom_dynamic_page_pool.o
+qcom_dma_heaps-$(CONFIG_QCOM_DMABUF_HEAPS_CMA) += qcom_cma_heap.o
+EOF
 for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"

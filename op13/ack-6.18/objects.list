@@ -72,6 +72,12 @@ RTC_DRV_PM8XXX drivers/rtc/rtc-pm8xxx.o
 QCOM_SOCINFO drivers/soc/qcom/socinfo.o
 QRTR net/qrtr/af_qrtr.o
 DMABUF_HEAPS_SYSTEM drivers/dma-buf/heaps/system_heap.o
+QCOM_DMABUF_HEAPS drivers/dma-buf/heaps/qcom_dma_heap.o
+QCOM_DMABUF_HEAPS drivers/dma-buf/heaps/qcom_dt_parser.o
+QCOM_DMABUF_HEAPS drivers/dma-buf/heaps/qcom_sg_ops.o
+QCOM_DMABUF_HEAPS_SYSTEM drivers/dma-buf/heaps/qcom_system_heap.o
+QCOM_DMABUF_HEAPS_SYSTEM drivers/dma-buf/heaps/qcom_dynamic_page_pool.o
+QCOM_DMABUF_HEAPS_CMA drivers/dma-buf/heaps/qcom_cma_heap.o
 CHR_DEV_SG drivers/scsi/sg.o
 REMOTEPROC drivers/remoteproc/remoteproc_core.o
 RPMSG_QCOM_GLINK drivers/rpmsg/qcom_glink_native.o
