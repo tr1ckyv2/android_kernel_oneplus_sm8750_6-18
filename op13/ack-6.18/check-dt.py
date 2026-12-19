@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from port_inputs import bindings, write_bindings
+
 
 def check(tree):
     @functools.lru_cache(None)
@@ -332,17 +334,20 @@ def main():
         subprocess.run([args.overlay_tool, "-i", args.dist / (board + ".dtb"),
                         "-o", merged, args.dist / overlay], check=True)
         check(merged)
-        return f"PASS {board} + {overlay}"
+        return f"PASS {board} + {overlay}", bindings(merged, f"{board}+{overlay}")
 
     cases = [(board, project, ids, suffix)
              for board in ("sun", "sun-v2", "sun-tp", "sun-tp-v2",
                            "sunp", "sunp-v2", "sunp-tp", "sunp-tp-v2")
              for project, ids in (("23821", "23821"), ("23893", "23893 23894 23895"))
              for suffix in ("", "-T0")]
+    rows = []
     with tempfile.TemporaryDirectory() as temp:
         with ThreadPoolExecutor(max_workers=min(args.jobs, 6)) as pool:
-            for line in pool.map(verify, cases):
+            for line, result in pool.map(verify, cases):
                 print(line, flush=True)
+                rows.extend(result)
+    write_bindings(args.dist / "boot-port-dt-bindings.tsv", rows)
 
 
 if __name__ == "__main__":

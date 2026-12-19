@@ -143,6 +143,7 @@ if [[ "${CACHE_REFERENCE_SOURCES:-false}" == true ]]; then
     inventory_args+=(--reference-cache "$cache/reference-sources")
 fi
 python3 "$here/inventory.py" "${inventory_args[@]}" > "$DIST_DIR/driver-sources.tsv"
+python3 "$here/port_inputs.py" "$ack" "$DIST_DIR"
 for base in "$DIST_DIR"/*.dtb; do
     rpmh="$(fdtget "$base" /__symbols__ rpmhcc)"
     fdtget "$base" "$rpmh" compatible | grep -wF "qcom,sun-rpmh-clk"

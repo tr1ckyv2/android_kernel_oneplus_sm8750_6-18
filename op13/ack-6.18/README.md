@@ -363,3 +363,21 @@ threshold controls or the kernel enable/disable API. The existing tested
 DT combinations do not establish that this client binds on dodge. The
 remaining DCVS framework, fast-path votes and firmware statistics
 interfaces are not implemented by this status client.
+
+### Port input evidence
+
+Each overlay validation now writes `boot-port-dt-bindings.tsv` with the
+number of enabled and disabled nodes for selected driver families on
+each fully merged dodge variant. Parent status is included; absent
+bindings are explicit. A separate `boot-port-native-sources.tsv` records
+candidate source paths in the exact pristine ACK revision (not staged
+vendor patches). Neither a present DT node nor a present source path
+proves a matching ABI, successful probe or device support. These reports
+do not expose physical addresses, edit device trees or change policy.
+
+On the 32 currently validated merged combinations, both QRTR-Gunyah
+nodes, the mem-buf and mem-buf-msgq nodes, and the DCVS/fast-path nodes
+are enabled. The C1DCVS v2 binding does not occur in those combinations;
+the new status client is a compiled candidate, not a confirmed device
+attachment. This reinforces the priority of the real Gunyah and DCVS
+provider ports over adding synthetic consumer nodes.

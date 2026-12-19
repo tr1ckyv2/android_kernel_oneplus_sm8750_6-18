@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import tempfile
 import unittest
@@ -24,6 +25,7 @@ collector = load("storage-modules")
 bundle = load("aosp-boot-bundle")
 coverage = load("boot-readiness")
 partition = load("boot-partition-plan")
+port_inputs = load("port_inputs")
 RELEASE = "6.18.0-dodge-test"
 
 
@@ -141,6 +143,60 @@ class TestBundle(unittest.TestCase):
         self.modinfo = late_modinfo
         with self.assertRaisesRegex(SystemExit, "Wrong module release"):
             self.pack()
+
+    def test_effective_merged_binding_status(self):
+        def padded(data):
+            return data + b"\0" * (-len(data) % 4)
+
+        def token(value):
+            return struct.pack(">I", value)
+
+        def node(name):
+            return token(1) + padded(name + b"\0")
+
+        def prop(name, value):
+            idx = {b"compatible": 0, b"status": 11}[name]
+            return token(3) + struct.pack(">II", len(value), idx) + padded(value)
+
+        strings = b"compatible\0status\0"
+        block = (node(b"") + node(b"disabled-parent")
+                 + prop(b"status", b"disabled\0")
+                 + node(b"cc") + prop(b"compatible", b"qcom,c1dcvs-v2\0")
+                 + token(2) + token(2)
+                 + node(b"router") + prop(b"compatible", b"qcom,qrtr-gunyah\0")
+                 + token(2) + token(2) + token(9))
+        offset = 56  # Header and empty reservation block.
+        string_offset = offset + len(block)
+        header = struct.pack(">10I", 0xd00dfeed, string_offset + len(strings),
+                             offset, string_offset, 40, 17, 16, 0,
+                             len(strings), len(block))
+        tree = self.root / "merged.dtb"
+        tree.write_bytes(header + bytes(16) + block + strings)
+        rows = port_inputs.bindings(tree, "test")
+        self.assertIn(("test", "c1dcvs", "qcom,c1dcvs-v2", 0, 1), rows)
+        self.assertIn(("test", "qrtr-gunyah", "qcom,qrtr-gunyah", 1, 0), rows)
+        self.assertIn(("test", "display-gpu", "(not present)", 0, 0), rows)
+        tree.write_bytes(tree.read_bytes()[:-1])
+        with self.assertRaisesRegex(ValueError, "Invalid FDT bounds"):
+            list(port_inputs.fdt_nodes(tree))
+
+    def test_native_source_report_ignores_uncommitted_ports(self):
+        repo = self.root / "ack"
+        repo.mkdir()
+        subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+        real = repo / "net/qrtr/mhi.c"
+        real.parent.mkdir(parents=True)
+        real.write_text("/* native */\n")
+        subprocess.run(["git", "-C", str(repo), "add", "net"], check=True)
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test",
+                        "-c", "user.email=test@example.invalid", "commit", "-qm",
+                        "test"], check=True)
+        (real.parent / "gunyah.c").write_text("/* staged port input */\n")
+        self.dist.mkdir(exist_ok=True)
+        port_inputs.audit_sources(repo, self.dist)
+        report = (self.dist / "boot-port-native-sources.tsv").read_text()
+        self.assertIn("qrtr-gunyah\tnet/qrtr/mhi.c\tpresent", report)
+        self.assertIn("qrtr-gunyah\tnet/qrtr/gunyah.c\tnot-present", report)
 
     def test_observed_profile_only_public_reference_names(self):
         def names(path):
