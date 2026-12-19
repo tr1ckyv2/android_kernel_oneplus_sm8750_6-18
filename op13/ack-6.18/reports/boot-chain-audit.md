@@ -1,7 +1,7 @@
 # First boot chain audit
 
 - Kernel release: `6.18.39-4k-dodge-dev-g17b650a4e41b-dirty`
-- Revisions: ack 17b650a4e41bcd55cf8ae2502bf4cb410fd0452c; lineage f846b21149ce1310d667742afed53fdd75e4e514; device-tree d77b6851f0db0d2dcf8cae500489316353ee51d6
+- Revisions: ack 17b650a4e41bcd55cf8ae2502bf4cb410fd0452c; lineage 756ad6a6276ca6f1861d6e5f1d15ababdad5424f; device-tree d77b6851f0db0d2dcf8cae500489316353ee51d6
 - Device boot verified: **no**
 
 | Check | Status | Actual |
