@@ -129,10 +129,31 @@ cp "$here/qcom-iommu-util.h" "$tmp/include/linux/"
 printf 'obj-$(CONFIG_DODGE_IOMMU_UTIL) += qcom_iommu_util.o\n' >> "$tmp/$iommu/Makefile"
 printf 'qcom_iommu_util-y := qcom-iommu-util.o\n' >> "$tmp/$iommu/Makefile"
 gh=drivers/virt/gunyah
-mkdir -p "$tmp/$gh"
+mkdir -p "$tmp/$gh" "$tmp/include/linux/gunyah" "$tmp/include/trace/events" "$tmp/include/soc/qcom" "$tmp/arch/arm64/gunyah"
 git -C "$ack" show "HEAD:$gh/Makefile" > "$tmp/$gh/Makefile"
 cp "$here/gh_ctrl.c" "$tmp/$gh/"
+# Downstream Gunyah RM/doorbell/msgq compatibility modules built on the ACK
+# native hypercall layer. The ACK hypercall file gains bell recv/reset.
+cp "$here"/gunyah/include/linux/gunyah/*.h "$tmp/include/linux/gunyah/"
+cp "$here/gunyah/gh_dbl.c" "$here/gunyah/gh_msgq.c" "$here/gunyah/gh_guest_pops.c" "$here/gunyah/gh_guest_pops.h" "$here/gunyah/gh_rm_core.c" "$here/gunyah/gh_rm_iface.c" "$here/gunyah/gh_rm_irq.c" "$here/gunyah/gh_rm_drv_private.h" "$tmp/$gh/"
+cp "$here/gunyah/include/trace/events/gunyah.h" "$tmp/include/trace/events/"
+cp "$here/gunyah/include/soc/qcom/secure_buffer.h" "$tmp/include/soc/qcom/"
+git -C "$ack" show "HEAD:arch/arm64/gunyah/gunyah_hypercall.c" > "$tmp/arch/arm64/gunyah/gunyah_hypercall.c"
+git -C "$ack" show "HEAD:include/linux/gunyah.h" > "$tmp/include/linux/gunyah.h"
+git -C "$tmp" apply --whitespace=error "$here/dodge-gunyah.patch"
 printf '\nobj-$(CONFIG_DODGE_GUNYAH_CTRL) += gh_ctrl.o\n' >> "$tmp/$gh/Makefile"
+printf 'obj-$(CONFIG_GH_DBL) += gh_dbl.o\n' >> "$tmp/$gh/Makefile"
+printf 'obj-$(CONFIG_GH_MSGQ) += gh_msgq.o\n' >> "$tmp/$gh/Makefile"
+printf 'obj-$(CONFIG_GH_RM_DRV) += gh_rm_drv.o\n' >> "$tmp/$gh/Makefile"
+printf 'gh_rm_drv-y := gh_rm_core.o gh_rm_iface.o gh_rm_irq.o gh_guest_pops.o\n' >> "$tmp/$gh/Makefile"
+# QRTR Gunyah transport adapted to the ACK net/qrtr endpoint API.
+qr=net/qrtr
+mkdir -p "$tmp/$qr"
+cp "$here/qrtr-gunyah.c" "$tmp/$qr/gunyah.c"
+git -C "$ack" show "HEAD:$qr/Makefile" > "$tmp/$qr/Makefile"
+git -C "$ack" show "HEAD:$qr/Kconfig" > "$tmp/$qr/Kconfig"
+printf '\nobj-$(CONFIG_QRTR_GUNYAH) += qrtr-gunyah.o\nqrtr-gunyah-y := gunyah.o\n' >> "$tmp/$qr/Makefile"
+printf '\nconfig QRTR_GUNYAH\n\ttristate "Gunyah IPC Router transport"\n\tdepends on QRTR && GH_RM_DRV && GH_DBL\n\thelp\n\t  QRTR transport over Gunyah doorbells and shared memory.\n' >> "$tmp/$qr/Kconfig"
 for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"

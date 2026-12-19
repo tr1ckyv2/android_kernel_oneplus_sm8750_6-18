@@ -1,0 +1,65 @@
+--- a/include/linux/gunyah.h
++++ b/include/linux/gunyah.h
+@@ -460,6 +460,10 @@
+ enum gunyah_error gunyah_hypercall_bell_set_mask(u64 capid, u64 enable_mask,
+ 						 u64 ack_mask);
+ 
++enum gunyah_error gunyah_hypercall_bell_recv(u64 capid, u64 clear_flags,
++					     u64 *old_flags);
++enum gunyah_error gunyah_hypercall_bell_reset(u64 capid);
++
+ /* Immediately raise RX vIRQ on receiver VM */
+ #define GUNYAH_HYPERCALL_MSGQ_TX_FLAGS_PUSH BIT(0)
+ 
+--- a/arch/arm64/gunyah/gunyah_hypercall.c
++++ b/arch/arm64/gunyah/gunyah_hypercall.c
+@@ -39,6 +39,8 @@
+ /* clang-format off */
+ #define GUNYAH_HYPERCALL_HYP_IDENTIFY		GUNYAH_HYPERCALL(0x8000)
+ #define GUNYAH_HYPERCALL_BELL_SEND		GUNYAH_HYPERCALL(0x8012)
++#define GUNYAH_HYPERCALL_BELL_RECV		GUNYAH_HYPERCALL(0x8013)
++#define GUNYAH_HYPERCALL_BELL_RESET		GUNYAH_HYPERCALL(0x8014)
+ #define GUNYAH_HYPERCALL_BELL_SET_MASK		GUNYAH_HYPERCALL(0x8015)
+ #define GUNYAH_HYPERCALL_MSGQ_SEND		GUNYAH_HYPERCALL(0x801B)
+ #define GUNYAH_HYPERCALL_MSGQ_RECV		GUNYAH_HYPERCALL(0x801C)
+@@ -147,6 +149,40 @@
+ EXPORT_SYMBOL_GPL(gunyah_hypercall_bell_set_mask);
+ 
+ /**
++ * gunyah_hypercall_bell_recv() - Receive and clear Gunyah doorbell flags
++ * @capid: capability ID of the doorbell
++ * @clear_flags: bits to clear on the doorbell
++ * @old_flags: filled with the flags set before the call on success
++ */
++enum gunyah_error gunyah_hypercall_bell_recv(u64 capid, u64 clear_flags,
++					     u64 *old_flags)
++{
++	struct arm_smccc_res res;
++
++	arm_smccc_1_1_hvc(GUNYAH_HYPERCALL_BELL_RECV, capid, clear_flags, 0, &res);
++
++	if (res.a0 == GUNYAH_ERROR_OK && old_flags)
++		*old_flags = res.a1;
++
++	return res.a0;
++}
++EXPORT_SYMBOL_GPL(gunyah_hypercall_bell_recv);
++
++/**
++ * gunyah_hypercall_bell_reset() - Reset a Gunyah doorbell
++ * @capid: capability ID of the doorbell
++ */
++enum gunyah_error gunyah_hypercall_bell_reset(u64 capid)
++{
++	struct arm_smccc_res res;
++
++	arm_smccc_1_1_hvc(GUNYAH_HYPERCALL_BELL_RESET, capid, 0, 0, &res);
++
++	return res.a0;
++}
++EXPORT_SYMBOL_GPL(gunyah_hypercall_bell_reset);
++
++/**
+  * gunyah_hypercall_msgq_send() - Send a buffer on a message queue
+  * @capid: capability ID of the message queue to add message
+  * @size: Size of @buff

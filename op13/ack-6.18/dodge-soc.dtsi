@@ -170,6 +170,16 @@
 /* Sun DT declares /hypervisor without the Gunyah binding compatible. */
 &hypervisor {
 	compatible = "qcom,gunyah-hypervisor";
+
+	/*
+	 * Primary VM identity for the Gunyah RM client. HLOS/primary VM uses
+	 * VMID 3 on this platform; there is no owner-vmid for the primary VM.
+	 */
+	qcom,gunyah-vm-id-1.0 {
+		compatible = "qcom,gunyah-vm-id-1.0", "qcom,gunyah-vm-id";
+		qcom,vendor = "Qualcomm Technologies, Inc.";
+		qcom,vmid = <3>;
+	};
 };
 
 &soc {

@@ -167,8 +167,15 @@ class TestBundle(unittest.TestCase):
         self.assertEqual(rows["gunyah_qtvm.ko"]["build_status"], "module")
         self.assertEqual(rows["gunyah_qcom.ko"]["build_status"], "not-found")
         self.assertNotIn("gh_rm_drv", coverage.CANDIDATES)
-        self.assertIn("gh_ctrl", collector.LATE_ROOTS)
-        self.assertNotIn("gh_ctrl", collector.FIRST_STAGE_ROOTS)
+        for name in ("gh_ctrl", "gh_dbl", "gh_msgq", "gh_rm_drv", "qrtr-gunyah"):
+            self.assertIn(name, collector.LATE_ROOTS)
+            self.assertNotIn(name, collector.FIRST_STAGE_ROOTS)
+        report = json.loads((HERE / "boot-port-blockers.json").read_text())
+        gunyah = next(g for g in report["groups"] if g["name"] == "gunyah")
+        for name in ("gh_dbl.ko", "gh_msgq.ko", "gh_rm_drv.ko"):
+            self.assertIn(name, gunyah["partial_modules"])
+        qrtr = next(g for g in report["groups"] if g["name"] == "qrtr-gunyah")
+        self.assertIn("qrtr_gunyah.ko", qrtr["partial_modules"])
 
     def test_observed_priority_distinguishes_packaging_and_kunit(self):
         profiles = {"first-stage": {"early", "missing"}, "system-dlkm": {"system"},

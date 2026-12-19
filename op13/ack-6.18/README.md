@@ -350,8 +350,12 @@ The standard ACK MHI bus, QRTR MHI and QRTR TUN transports are requested
 and included among the late build inputs. They are also listed in the
 observed 6.6 LineageOS module set. These are native drivers, not aliases
 for QRTR-Gunyah; there is no new device-tree binding, access-policy
-change or claim of device connectivity. Gunyah shared-memory transport
-requires its real resource manager and remains unported.
+change or claim of device connectivity. A partial `qrtr-gunyah.ko` is
+now built from the pinned downstream source on the ACK
+`qrtr_endpoint_register(ep, QRTR_EP_NID_AUTO)` API with a local packet
+size helper. Its master path registers a VM power notifier that needs
+the unported gunyah_loader VM lifecycle events, so device connectivity
+is not claimed.
 
 ### C1DCVS SCMI client
 
@@ -512,12 +516,16 @@ explicit DT aperture without expanding it or changing a live domain.
 
 The complement-of-pool helper has a checked return value and is not
 wired to the native SMMU reservation callback yet. The original void
-callback cannot propagate malformed data or allocation errors. A
-host test covers the kernel helper's arithmetic and cell validation.
-The exact observed module name is used for build/package accounting;
-`boot-port-blockers.tsv` records that it is a partial implementation.
-No fastmap, page-table changes, SID switching, secure VMID changes,
-translation bypass or TLB-management overrides are implemented.
+callback cannot propagate malformed data or allocation errors. The port
+now also provides the group phandle helper, the void reserved-region
+callback (backed by the checked path), and the below-4G fastmap IOVA
+range query using the original DMA pool, geometry and memory-region
+properties. A host test covers the kernel helper's arithmetic and cell
+validation. The exact observed module name is used for build/package
+accounting; `boot-port-blockers.tsv` records that it is a partial
+implementation. No fastmap implementation, page-table changes, SID
+switching, secure VMID changes, translation bypass or vendor domain
+operations are implemented.
 
 ### Native Gunyah identity and provider evidence
 
@@ -535,6 +543,24 @@ the downstream vendor SMC and raw hypercall wrappers. It checks the
 original hypervisor binding and a real supported API reply before
 registering the original type/version sysfs files. It leaves existing
 sysfs owners untouched and unwinds partial registration. Vendor trace
-control, UART control, resource management and QRTR transport are not
-implemented. Exact ACK compilation and device guest detection remain
-unverified; no DT node or virtualization/security policy was changed.
+control, UART control and resource management are not implemented by
+`gh_ctrl`. Exact ACK compilation and device guest detection remain
+unverified.
+
+### Downstream Gunyah RM, doorbell, message queue and QRTR transport
+
+The pinned `gh_dbl.ko`, `gh_msgq.ko`, `gh_rm_drv.ko` and `qrtr-gunyah.ko`
+are now built as modules against the native ACK Gunyah provider, without
+replacing `gunyah_rsc_mgr` or weakening any security control. The
+`gh_rm_drv` composite uses the ACK auxiliary device and gets the RM
+pointer from `platform_data`. Its probe reads RM properties from
+`/hypervisor`, falls back to the GICv3 node, and assumes VIRQ base 32
+when `qcom,free-irq-start` is absent. A primary VM identity node with
+VMID 3 was added under `&hypervisor` so the downstream RM client can
+mark itself initialised. `dodge-gunyah.patch` adds only the missing
+Gunyah bell receive/reset hypercalls with the matching export.
+
+This remains a partial port: the RM RPC exchange, capability delivery
+from firmware, doorbell/message queue binding and the master QRTR VM
+power-event path depend on the unported gunyah_loader VM lifecycle and
+must be verified on hardware. No runtime result is claimed.

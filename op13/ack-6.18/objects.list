@@ -111,3 +111,10 @@ DODGE_RPMH_STATS_V4 drivers/soc/qcom/qcom_rpmh_stats_v4.o
 DODGE_SMP2P_SLEEPSTATE drivers/soc/qcom/smp2p_sleepstate.o
 DODGE_IOMMU_UTIL drivers/iommu/qcom-iommu-util.o
 DODGE_GUNYAH_CTRL drivers/virt/gunyah/gh_ctrl.o
+GH_DBL drivers/virt/gunyah/gh_dbl.o
+GH_MSGQ drivers/virt/gunyah/gh_msgq.o
+GH_RM_DRV drivers/virt/gunyah/gh_rm_core.o
+GH_RM_DRV drivers/virt/gunyah/gh_rm_iface.o
+GH_RM_DRV drivers/virt/gunyah/gh_rm_irq.o
+GH_RM_DRV drivers/virt/gunyah/gh_guest_pops.o
+QRTR_GUNYAH net/qrtr/gunyah.o

@@ -18,7 +18,10 @@
       ],
       "prerequisite": "Native Gunyah core is present in the previous successful ACK build. Validate matching vendor resource-manager and transport ABI; preserve memory ownership and isolation.",
       "partial_modules": {
-        "gh_ctrl.ko": "native guest/identity sysfs subset; no vendor debug/control interface; ABI and device guest detection unverified"
+        "gh_ctrl.ko": "native guest/identity sysfs subset; no vendor debug/control interface; ABI and device guest detection unverified",
+        "gh_dbl.ko": "downstream doorbell client over ACK hypercalls; bell recv/reset added to native hypercall layer; runtime capability binding unverified",
+        "gh_msgq.ko": "downstream message queue client over ACK hypercalls; RM IPC binding and runtime unverified",
+        "gh_rm_drv.ko": "downstream RM client on the ACK rsc_mgr auxiliary device; primary VMID 3 DT node and vIRQ/Domain fallbacks added; runtime probe and RM RPC unverified"
       }
     },
     {
@@ -40,7 +43,10 @@
         "qrtr_tun.ko",
         "qrtr_gunyah.ko"
       ],
-      "prerequisite": "Compatible Gunyah message transport, real resource-manager integration and device binding."
+      "prerequisite": "Compatible Gunyah message transport, real resource-manager integration and device binding.",
+      "partial_modules": {
+        "qrtr_gunyah.ko": "compiled and adapted to the ACK QRTR endpoint API with a local packet-size helper; master-path VM power events require the unported gunyah_loader VM notifier; device probing unverified"
+      }
     },
     {
       "name": "iommu",
@@ -54,7 +60,7 @@
       "prerequisite": "Integrate native ACK arm-smmu lifecycle and checked reservations without weakening domain isolation; fastmap and extended vendor operations are not yet implemented.",
       "partial_modules": {
         "iommu_logger.ko": "compiled diagnostic API; native domain lifecycle integration not verified",
-        "qcom_iommu_util.ko": "checked DT range and reservation helpers only; no extended domain operations, fastmap, secure VMID or native attachment"
+        "qcom_iommu_util.ko": "checked DT range, reservation, group phandle and below-4G fastmap IOVA range helpers; no vendor domain ops, fastmap implementation, secure VMID or native attachment"
       }
     },
     {

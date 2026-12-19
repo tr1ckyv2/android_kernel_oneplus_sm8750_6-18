@@ -176,6 +176,28 @@ config POWER_RESET_QCOM_REBOOT_REASON
 	  Store the reboot reason in the PMIC SDAM restart_reason nvmem cell
 	  so the bootloader and userspace can read the reset cause.
 
+config GH_DBL
+	tristate "Qualcomm Gunyah doorbell driver (dodge port)"
+	depends on ARM64 && GUNYAH_HYPERCALLS
+	help
+	  Downstream-compatible Gunyah doorbell client used by the resource
+	  manager and QRTR Gunyah transport.
+
+config GH_MSGQ
+	tristate "Qualcomm Gunyah message queue driver (dodge port)"
+	depends on ARM64 && GUNYAH_HYPERCALLS
+	help
+	  Downstream-compatible Gunyah message queue client used by the
+	  resource manager RPC transport.
+
+config GH_RM_DRV
+	tristate "Qualcomm Gunyah resource manager driver (dodge port)"
+	depends on ARM64 && GUNYAH && GUNYAH_HYPERCALLS && GH_DBL && GH_MSGQ
+	help
+	  Downstream-compatible Gunyah resource manager client built on the
+	  ACK rsc_mgr auxiliary device. It does not replace the native ACK
+	  Gunyah provider.
+
 config DODGE_CPUCP
 	tristate "OnePlus 13 CPUCP v2 AP mailbox"
 	depends on ARCH_QCOM && ARM64 && MAILBOX
