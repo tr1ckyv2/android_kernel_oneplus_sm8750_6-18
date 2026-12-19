@@ -12,7 +12,7 @@ FIRST_STAGE_ROOTS = (
     "clk-rpmh", "gcc-sm8750", "tcsrcc-sun", "icc-bcm-voter", "icc-rpmh",
     "qnoc-sm8750", "pinctrl-msm", "pinctrl-sun", "qcom-pdc", "arm_smmu",
     "qcom-scm", "qcom_tzmem", "qcom_ice", "phy-qcom-qmp-ufs", "ufs-qcom",
-    "smem", "qcom_aoss", "llcc-qcom", "qcom-ipcc", "qcom_hwspinlock",
+    "smem", "socinfo", "qrtr", "qcom_aoss", "llcc-qcom", "qcom-ipcc", "qcom_hwspinlock",
     "smp2p", "spmi-pmic-arb", "qcom-spmi-pmic", "pinctrl-spmi-gpio",
     "pinctrl-spmi-mpp",
     # CPU frequency/clock firmware and PMIC consumers.

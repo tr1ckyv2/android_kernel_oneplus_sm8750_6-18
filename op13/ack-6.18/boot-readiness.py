@@ -3,6 +3,8 @@
 """Report 6.18 module coverage against pinned LineageOS module lists."""
 import argparse
 import csv
+import json
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -72,10 +74,28 @@ def ordered_package(package):
     return ordered
 
 
+def proc_modules(path):
+    """Names actually loaded on a running ROM, not the source load list."""
+    names = []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        fields = line.split()
+        if (len(fields) < 6 or not re.fullmatch(r"[A-Za-z0-9_-]+", fields[0])
+                or not fields[1].isdigit() or not fields[2].isdigit()):
+            raise SystemExit(f"Invalid /proc/modules row: {line!r}")
+        names.append(fields[0] + ".ko")
+    if not names:
+        raise SystemExit("Empty /proc/modules capture")
+    return list(dict.fromkeys(names))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("dist", type=Path)
+    parser.add_argument("--active-modules", type=Path,
+                        help="Optional /proc/modules captured from the running target ROM")
     args = parser.parse_args()
     builtin = catalog(args.out / "modules.builtin")
     linked = catalog(args.out / "modules.order")
@@ -95,12 +115,12 @@ def main():
             return "built-not-packaged", linked[name]
         return "missing", ""
 
-    def compare(reference, report, lookup):
+    def compare(lines, report, lookup):
         totals = {}
         with (args.dist / report).open("w") as table:
             writer = csv.writer(table, delimiter="\t", lineterminator="\n")
             writer.writerow(["lineage_module", "status", "ack_path_or_candidate"])
-            for raw in (HERE / reference).read_text().splitlines():
+            for raw in lines:
                 raw = raw.split("#", 1)[0].strip()
                 if not raw:
                     continue
@@ -119,7 +139,8 @@ def main():
     stage_dir = args.dist / "aosp-first-stage" / "lib/modules"
     if stage_dir.is_dir():
         packaged = {key(p): p.name for p in stage_dir.glob("*.ko")}
-    totals = compare("lineage-first-stage.list", "first-stage-coverage.tsv", lookup)
+    refs = lambda name: (HERE / name).read_text().splitlines()
+    totals = compare(refs("lineage-first-stage.list"), "first-stage-coverage.tsv", lookup)
     def dlkm_lookup(name):
         if name in builtin:
             return "built-in", builtin[name]
@@ -127,9 +148,33 @@ def main():
             return "built", linked[name]
         return "missing", ""
 
-    for profile in ("system-dlkm", "vendor-dlkm"):
-        counts = compare(f"lineage-{profile}.list", f"{profile}-coverage.tsv", dlkm_lookup)
+    report_totals = {"first-stage": totals}
+    # Recovery modules are intentionally not assumed to be part of the
+    # normal first-stage package. The list spans several supported SoCs.
+    for profile in ("recovery", "system-dlkm", "vendor-dlkm"):
+        counts = compare(refs(f"lineage-{profile}.list"), f"{profile}-coverage.tsv", dlkm_lookup)
+        report_totals[profile] = counts
         print(profile + " coverage:", ", ".join(f"{k}={v}" for k,v in sorted(counts.items())))
+    if args.active_modules:
+        counts = compare(proc_modules(args.active_modules), "active-rom-modules-coverage.tsv",
+                         dlkm_lookup)
+        report_totals["active-rom-modules"] = counts
+        print("Active ROM modules:", ", ".join(f"{k}={v}" for k,v in sorted(counts.items())))
+
+    target = json.loads((HERE / "lineage-24-dodge.json").read_text())
+    (args.dist / "rom-boot-readiness.json").write_text(json.dumps({
+        "target": target["rom"],
+        "kernel_release": (args.out / "include/config/kernel.release").read_text().strip(),
+        "rom_binary_verified": False,
+        "actual_boot_verified": False,
+        "active_modules_provided": args.active_modules is not None,
+        "coverage": report_totals,
+        "limitations": [
+            "Name and build availability do not establish 6.18 ABI or DT binding compatibility.",
+            "Source lists include multiple SoCs and optional modules.",
+            "The exact target ROM partitions and device boot are not tested."
+        ],
+    }, indent=2) + "\n")
 
     # A diagnostic list, not a vendor_boot modules.load: only ELF hard
     # dependencies are sorted here.  DT provider/probe order and missing

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "device": "dodge",
+  "rom": "lineage-24.0-20261215-nightly-dodge-signed.zip",
+  "url": "https://mirrorbits.lineageos.org/full/dodge/20261215/lineage-24.0-20261215-nightly-dodge-signed.zip",
+  "source_branch": "lineage-24.0",
+  "evidence": "Matching public source revisions, not extracted from the ROM ZIP. The exact packaged source manifest and module ABI remain unverified.",
+  "source_revisions": {
+    "android_device_oneplus_dodge": {
+      "sha": "345fc3480fa10f7952735ffc3c608545c9710aaa",
+      "date": "2026-12-09T17:06:09Z"
+    },
+    "android_device_oneplus_sm8750-common": {
+      "sha": "847d661973456e7d592959bbc0fc81397c57fe6c",
+      "date": "2026-12-15T12:40:14Z"
+    },
+    "android_kernel_oneplus_sm8750": {
+      "sha": "2d6daf0b052473a3967e57b2ac3de170656fefe9",
+      "date": "2026-12-13T17:50:54Z"
+    },
+    "android_kernel_oneplus_sm8750-devicetrees": {
+      "sha": "d77b6851f0db0d2dcf8cae500489316353ee51d6",
+      "date": "2026-11-22T11:24:24Z"
+    },
+    "android_kernel_oneplus_sm8750-modules": {
+      "sha": "95464088e045bdbe2c81d2f8e27dcfc8698a0df1",
+      "date": "2026-11-22T11:15:30Z"
+    }
+  },
+  "board": {
+    "boot_header_version": 4,
+    "init_boot_header_version": 4,
+    "ramdisk_compression": "lz4",
+    "kernel_image": "Image",
+    "kernel_page_size": 4096,
+    "boot_partition_bytes": 100663296,
+    "vendor_boot_partition_bytes": 100663296,
+    "dtbo_partition_bytes": 25165824,
+    "system_dlkm_filesystem": "erofs",
+    "vendor_dlkm_filesystem": "erofs"
+  },
+  "module_references": {
+    "first_stage": "lineage-first-stage.list",
+    "recovery": "lineage-recovery.list",
+    "system_dlkm": "lineage-system-dlkm.list",
+    "vendor_dlkm": "lineage-vendor-dlkm.list"
+  }
+}

@@ -263,3 +263,27 @@ modules, including display, GPU, touch, modem, audio and power/charging,
 require their own ports and runtime verification. Do not combine 6.6
 modules with these outputs. The reference stock ROM's init scripts and
 security changes are not part of this port.
+
+## LineageOS 24.0 dodge / 2026-12-15 target
+
+The selected reference ROM is
+`lineage-24.0-20261215-nightly-dodge-signed.zip`.
+`lineage-24-dodge.json` records the public LineageOS source revisions
+and BoardConfig-derived image format/partition settings. These are source
+references, not verified metadata extracted from the signed ZIP. The exact
+build manifest and packaged modules must be confirmed with the ROM itself.
+
+The common device BoardConfig uses `modules.list.msm.sun` **plus**
+`qrtr-gunyah.ko` for the normal vendor ramdisk, and a separate
+`modules.load.recovery` for recovery. The coverage reports now include
+both lists. The upstream SoC identity driver and QRTR core are requested
+and included among the boot-provider roots; the downstream Gunyah QRTR
+transport and other missing device drivers still require ports.
+
+Normal builds now also emit `rom-boot-readiness.json`. Its coverage
+counts are not a boot verdict. To prioritize modules actually used by
+the running reference ROM, save its read-only `/proc/modules` output
+to a local file, then set `LINEAGE_ACTIVE_MODULES=/path/to/capture.txt`
+when building. This generates `active-rom-modules-coverage.tsv` in
+addition to all source-list reports. A module loaded on the old kernel
+is evidence of use, not proof that its 6.18 equivalent is compatible.

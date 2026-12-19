@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Run packaging unit tests without a kernel checkout or a device."""
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -94,8 +95,27 @@ class TestBundle(unittest.TestCase):
                          {"dependency.ko", "root.ko"})
         with patch.object(sys, "argv", ["coverage", str(self.out), str(self.dist)]):
             coverage.main()
-        for name in ["first-stage", "system-dlkm", "vendor-dlkm"]:
+        for name in ["first-stage", "recovery", "system-dlkm", "vendor-dlkm"]:
             self.assertTrue((self.dist / (name + "-coverage.tsv")).is_file())
+
+    def test_active_rom_capture(self):
+        self.collect()
+        self.pack()
+        active = self.root / "loaded.txt"
+        active.write_text("root 4096 0 - Live 0x0\nmissing_driver 8192 0 - Live 0x0\n")
+        with patch.object(sys, "argv", ["coverage", str(self.out), str(self.dist),
+                                       "--active-modules", str(active)]):
+            coverage.main()
+        report = json.loads((self.dist / "rom-boot-readiness.json").read_text())
+        self.assertEqual(report["coverage"]["active-rom-modules"], {"built": 1, "missing": 1})
+        self.assertFalse(report["actual_boot_verified"])
+        self.assertFalse(report["rom_binary_verified"])
+
+    def test_reject_invalid_active_capture(self):
+        active = self.root / "loaded.txt"
+        active.write_text("cat: Permission denied\n")
+        with self.assertRaisesRegex(SystemExit, "Invalid /proc/modules"):
+            coverage.proc_modules(active)
 
     def test_reject_wrong_release(self):
         self.collect()

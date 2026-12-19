@@ -34,7 +34,7 @@ fi
 test "$(git -C "$ack" rev-parse HEAD)" = "$pin"
 # Optional persistent, pinned OnePlus hardware references. No external
 # scripts are executed and the ACK builds below remain fully independent.
-cp "$here/reference-sources.json" "$DIST_DIR/"
+cp "$here/reference-sources.json" "$here/lineage-24-dodge.json" "$DIST_DIR/"
 if [[ "${CACHE_REFERENCE_SOURCES:-false}" == true ]]; then
     python3 "$here/reference-sources.py" "$cache/reference-sources" "$DIST_DIR/reference-sources.tsv"
 fi
@@ -175,7 +175,11 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
     else
         python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules"
     fi
-    python3 "$here/boot-readiness.py" "$out" "$DIST_DIR"
+    readiness_args=("$out" "$DIST_DIR")
+    if [[ -n "${LINEAGE_ACTIVE_MODULES:-}" ]]; then
+        readiness_args+=(--active-modules "$LINEAGE_ACTIVE_MODULES")
+    fi
+    python3 "$here/boot-readiness.py" "${readiness_args[@]}"
     cp "$out/modules.builtin" "$out/modules.builtin.modinfo" "$out/System.map" "$DIST_DIR/"
     cp "$out/include/config/kernel.release" "$DIST_DIR/kernel.release"
     if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then

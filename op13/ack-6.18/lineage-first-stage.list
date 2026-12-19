@@ -122,3 +122,5 @@ oplus_mdmrst.ko
 olc.ko
 kernel_fb.ko
 qcom-cpufreq-hw.ko
+# BoardConfigCommon.mk appends this transport to the first-stage list.
+qrtr-gunyah.ko
