@@ -1,0 +1,79 @@
+{
+  "reference": {
+    "repository": "palazik/op13_kernel_6.18",
+    "commit": "ddd6fdf70554be3c9fc86321293232638ddba22b"
+  },
+  "sources": [
+    {
+      "component": "sm8850-soc",
+      "repository": "OnePlusOSS/android_kernel_oneplus_sm8850",
+      "commit": "fc30e54174d254ff7f33622a9278e4435f6718d2",
+      "paths": [
+        "drivers/clk/qcom",
+        "drivers/interconnect/qcom",
+        "drivers/pinctrl/qcom",
+        "drivers/soc/qcom",
+        "drivers/regulator",
+        "drivers/ufs",
+        "drivers/phy/qualcomm",
+        "drivers/iommu/arm",
+        "drivers/cpufreq",
+        "drivers/firmware",
+        "drivers/irqchip",
+        "include/dt-bindings",
+        "include/linux",
+        "configs",
+        "drivers/power/reset",
+        "drivers/usb",
+        "drivers/dma",
+        "drivers/mailbox",
+        "drivers/remoteproc",
+        "drivers/rpmsg",
+        "drivers/nvmem",
+        "drivers/thermal",
+        "drivers/hwspinlock",
+        "drivers/i2c",
+        "drivers/spi",
+        "drivers/tty/serial",
+        "drivers/mfd",
+        "drivers/mmc",
+        "drivers/pci/controller"
+      ],
+      "required": [
+        "drivers/clk/qcom/gcc-sun.c",
+        "drivers/clk/qcom/gpucc-sun.c",
+        "drivers/interconnect/qcom/sun.c",
+        "drivers/ufs/host/ufs-qcom.c",
+        "drivers/iommu/arm/arm-smmu/arm-smmu.c",
+        "drivers/power/reset/qcom-reboot-reason.c",
+        "drivers/thermal/qcom/tsens.c"
+      ]
+    },
+    {
+      "component": "sm8750-vendor",
+      "repository": "OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750",
+      "commit": "d50b305f7da9e14715a25120a4ac7b1a4b8b97c3",
+      "paths": [
+        "vendor/qcom/opensource",
+        "vendor/oplus/kernel"
+      ],
+      "required": [
+        "vendor/qcom/opensource/display-drivers/msm/Makefile",
+        "vendor/qcom/opensource/graphics-kernel/Makefile"
+      ]
+    },
+    {
+      "component": "sm8850-vendor",
+      "repository": "OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8850",
+      "commit": "5ab2a689ff87d7d28c511f1762cf41c1b90d965a",
+      "paths": [
+        "vendor/qcom/opensource",
+        "vendor/oplus/kernel"
+      ],
+      "required": [
+        "vendor/qcom/opensource/display-drivers/msm/Makefile",
+        "vendor/qcom/opensource/graphics-kernel/Makefile"
+      ]
+    }
+  ]
+}

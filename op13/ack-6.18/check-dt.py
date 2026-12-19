@@ -32,6 +32,22 @@ def check(tree):
         if result not in values:
             raise SystemExit(f"{tree.name} unexpected {label}.{key} {result}")
 
+    # Match the recovery's console/pmsg partition of the persistent RAM.
+    expect("reserved_memory", "#address-cells", 2)
+    expect("reserved_memory", "#size-cells", 2)
+    strings("ramoops_mem", "compatible", ["ramoops"])
+    expect("ramoops_mem", "reg", 8, 0x80000000, 0, 0x240000)
+    for key, value in (("console-size", 0x40000), ("pmsg-size", 0x200000),
+                       ("record-size", 0), ("ftrace-size", 0),
+                       ("mem-type", 0), ("ecc-size", 0)):
+        expect("ramoops_mem", key, value)
+    props = subprocess.check_output(
+        ["fdtget", "-p", tree, path("ramoops_mem")], text=True).split()
+    if "no-map" not in props or "size" in props or "alloc-ranges" in props:
+        raise SystemExit(f"{tree.name} unsafe ramoops reservation")
+    if read(path("soc") + "/qcom_ramoops", "status") != "disabled":
+        raise SystemExit(f"{tree.name} duplicate legacy ramoops device")
+
     for node in ("apps_bcm_voter", "rpmhcc", "rpmhpd"):
         if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
             raise SystemExit(f"RSC cannot populate {node}")

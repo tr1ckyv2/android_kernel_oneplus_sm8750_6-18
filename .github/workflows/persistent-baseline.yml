@@ -14,6 +14,10 @@ on:
         type: choice
         options: [auto, '4', '6', '7', '8', '9', '10', '12']
         default: auto
+      reference_sources:
+        description: Cache pinned OnePlus hardware reference trees (first run downloads sources)
+        type: boolean
+        default: true
       clean_build:
         description: Use a fresh output directory for this run
         type: boolean
@@ -120,6 +124,7 @@ jobs:
         env:
           CLEAN_BUILD: ${{ inputs.clean_build }}
           BUILD_IMAGE: ${{ env.TARGET == 'ack-image' }}
+          CACHE_REFERENCE_SOURCES: ${{ inputs.reference_sources }}
         run: |
           set -euo pipefail
           export DIST_DIR="$RUNNER_TEMP/op13-ack-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

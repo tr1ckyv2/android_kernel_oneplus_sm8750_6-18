@@ -32,6 +32,12 @@ else
     echo "Reusing $tag"
 fi
 test "$(git -C "$ack" rev-parse HEAD)" = "$pin"
+# Optional persistent, pinned OnePlus hardware references. No external
+# scripts are executed and the ACK builds below remain fully independent.
+cp "$here/reference-sources.json" "$DIST_DIR/"
+if [[ "${CACHE_REFERENCE_SOURCES:-false}" == true ]]; then
+    python3 "$here/reference-sources.py" "$cache/reference-sources" "$DIST_DIR/reference-sources.tsv"
+fi
 grep -qx 'CLANG_VERSION="r596125"' "$ack/bazel/constants.scl"
 "$LLVM_DIR/clang" --version
 # ACK 6.18 needs a newer BTF encoder than the runner's distro pahole.
@@ -95,6 +101,9 @@ make "${args[@]}" gki_defconfig
 (cd "$out" && bash "$ack/scripts/kconfig/merge_config.sh" -m .config "$here/dodge.config")
 make "${args[@]}" olddefconfig
 grep -qx CONFIG_DEBUG_INFO_BTF=y "$out/.config" || { echo "BTF unexpectedly disabled" >&2; exit 1; }
+for key in PSTORE PSTORE_RAM PSTORE_CONSOLE PSTORE_PMSG; do
+    grep -qx "CONFIG_$key=y" "$out/.config" || { echo "Missing built-in CONFIG_$key" >&2; exit 1; }
+done
 cp "$out/.config" "$DIST_DIR/kernel.config"
 printf 'ack %s\nlineage %s\ndevice-tree %s\n' "$pin" "$(git -C "$src" rev-parse HEAD)" \
     "$(git -C "$vendor" rev-parse HEAD)" > "$DIST_DIR/revisions.txt"
@@ -127,7 +136,11 @@ for file in {sun,sun-v2,sun-tp,sun-tp-v2,sunp,sunp-v2,sunp-tp,sunp-tp-v2}.dtb do
 done
 python3 "$here/parallel.py" Overlays python3 "$here/check-dt.py" "$DIST_DIR" --jobs "$jobs" --overlay-tool "$out/scripts/dtc/fdtoverlay" | tee "$DIST_DIR/overlay-tests.txt"
 cp "$here/objects.list" "$DIST_DIR/"
-python3 "$here/inventory.py" "$ack" "$DIST_DIR" > "$DIST_DIR/driver-sources.tsv"
+inventory_args=("$ack" "$DIST_DIR")
+if [[ "${CACHE_REFERENCE_SOURCES:-false}" == true ]]; then
+    inventory_args+=(--reference-cache "$cache/reference-sources")
+fi
+python3 "$here/inventory.py" "${inventory_args[@]}" > "$DIST_DIR/driver-sources.tsv"
 for base in "$DIST_DIR"/*.dtb; do
     rpmh="$(fdtget "$base" /__symbols__ rpmhcc)"
     fdtget "$base" "$rpmh" compatible | grep -wF "qcom,sun-rpmh-clk"
@@ -148,6 +161,12 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
     fi
     python3 "$here/parallel.py" Kernel make "${args[@]}" -j"$jobs" Image modules
     python3 "$here/storage-modules.py" "$out" "$DIST_DIR/storage-modules"
+    python3 "$here/boot-readiness.py" "$out" "$DIST_DIR"
+    cp "$out/modules.builtin" "$out/modules.builtin.modinfo" "$out/System.map" "$DIST_DIR/"
+    cp "$out/include/config/kernel.release" "$DIST_DIR/kernel.release"
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        cat "$DIST_DIR/first-stage-coverage.txt" >> "$GITHUB_STEP_SUMMARY"
+    fi
     cp "$out/arch/arm64/boot/Image" "$out/Module.symvers" "$out/modules.order" "$DIST_DIR/"
 fi
 ccache -s

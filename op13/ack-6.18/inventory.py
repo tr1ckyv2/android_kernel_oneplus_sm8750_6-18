@@ -5,6 +5,10 @@ from collections import defaultdict
 from pathlib import Path
 import argparse
 import csv
+import hashlib
+import json
+import os
+import tempfile
 import re
 import struct
 import sys
@@ -34,7 +38,7 @@ def collect(tree, variants):
     raise ValueError(f"Unterminated FDT {tree}")
 
 
-def drivers(root, wanted):
+def drivers(root, wanted=None):
     pattern = re.compile(rb'\.compatible\s*=\s*"([^"]+)"')
     hits = defaultdict(set)
     for suffix in ("*.c", "*.h"):
@@ -43,9 +47,29 @@ def drivers(root, wanted):
                 continue
             for token in pattern.findall(path.read_bytes()):
                 name = token.decode(errors="replace")
-                if name in wanted:
+                if wanted is None or name in wanted:
                     hits[name].add(str(path.relative_to(root)))
     return hits
+
+
+def reference_index(cache, entry, variants):
+    name, commit = entry["component"], entry["commit"]
+    root = cache / f"{name}-{commit}"
+    search = root / ("drivers" if name.endswith("-soc") else "vendor")
+    if not search.is_dir():
+        raise SystemExit(f"Missing reference source directory {search}")
+    # Immutable source commits make the literal-compatible index reusable.
+    scope = hashlib.sha256("\n".join(sorted(entry["paths"])).encode()).hexdigest()[:16]
+    index = cache / f"{name}-{commit}-{scope}-compat-v1.json"
+    if index.is_file():
+        raw = json.loads(index.read_text())
+    else:
+        raw = {compat: sorted(paths) for compat, paths in drivers(search).items()}
+        with tempfile.NamedTemporaryFile(mode="w", dir=cache, delete=False) as tmp:
+            json.dump(raw, tmp, sort_keys=True)
+            temporary = tmp.name
+        os.replace(temporary, index)
+    return {compat: raw.get(compat, []) for compat in variants}
 
 
 def main():
@@ -53,6 +77,7 @@ def main():
     parser.add_argument("ack", type=Path)
     parser.add_argument("trees", type=Path)
     parser.add_argument("--lineage", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--reference-cache", type=Path)
     args = parser.parse_args()
     variants = defaultdict(set)
     for tree in sorted(args.trees.glob("*.dtb*")):
@@ -63,6 +88,10 @@ def main():
     roots = {"ack": args.ack / "drivers", "lineage": args.lineage / "drivers",
              "vendor": args.lineage.with_name(args.lineage.name + "-modules")}
     candidates = {key: drivers(root, variants) for key, root in roots.items() if root.is_dir()}
+    if args.reference_cache:
+        manifest = json.loads(Path(__file__).with_name("reference-sources.json").read_text())
+        for entry in manifest["sources"]:
+            candidates[entry["component"]] = reference_index(args.reference_cache, entry, variants)
     writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
     writer.writerow(["compatible", "trees", *candidates])
     for name in sorted(variants):

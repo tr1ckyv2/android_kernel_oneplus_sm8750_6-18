@@ -108,23 +108,29 @@
 	compatible = "qcom,sm8750-aoss-qmp", "qcom,aoss-qmp";
 };
 
-/* Let the upstream pstore ramoops driver write the console log to the
- * reserved region at the address the firmware uses on this board.
+/*
+ * Recovery reports 0x240000@0x880000000, console 0x40000 and pmsg
+ * 0x200000, with no ECC. Keep that layout and the reserved no-map region.
+ * Use the upstream ramoops binding and write-combined mapping.
  */
 &soc {
 	qcom_ramoops {
-		compatible = "ramoops", "qcom,ramoops";
-		reg = <0x8 0x80000000 0x0 0x240000>;
+		status = "disabled";
 	};
 };
 
 &reserved_memory {
-	ramoops-region {
+	/delete-node/ ramoops-region;
+	ramoops_mem: ramoops@880000000 {
+		compatible = "ramoops";
 		reg = <0x8 0x80000000 0x0 0x240000>;
-		/delete-property/ alloc-ranges;
-		/delete-property/ size;
-		/* Keep the region in the linear map for early progress markers. */
-		/delete-property/ no-map;
+		no-map;
+		console-size = <0x40000>;
+		pmsg-size = <0x200000>;
+		record-size = <0>;
+		ftrace-size = <0>;
+		mem-type = <0>;
+		ecc-size = <0>;
 	};
 };
 

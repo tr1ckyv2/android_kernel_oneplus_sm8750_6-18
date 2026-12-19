@@ -49,6 +49,59 @@ before compilation. The 25 RPMh slots include the two display-conditional
 slots in the downstream source. Availability of optional clocks depends on
 the command database.
 
+## Hardware reference sources and AOSP bring-up
+
+The target remains LineageOS/AOSP on the existing pinned ACK and LineageOS
+device trees. The stock-ROM port at
+[palazik/op13_kernel_6.18, test-95](https://github.com/palazik/op13_kernel_6.18/tree/ddd6fdf70554be3c9fc86321293232638ddba22b)
+is a hardware reference. Its README reports booting ColorOS; that does not
+establish that its binaries or init scripts work on AOSP. The Qualcomm
+SM8850 Sun sources referenced by that project and the original OnePlus
+SM8750 and SM8850 vendor module trees are now pinned in
+`reference-sources.json`. The SM8850 revisions follow the provenance files
+in [JiaqiLi404's port](https://github.com/JiaqiLi404/android_kernel_618_for_sm8550);
+the SM8750 revision is independently pinned to the OnePlus 13 source release.
+The sources retain their own licenses and are used as references only.
+
+The workflow's `reference_sources` input (enabled by default) caches
+these hardware trees in the dedicated persistent
+`$OP13_CACHE/reference-sources` directory. Git sparse checkouts avoid
+unrelated trees. The first use downloads them, subsequent builds verify
+and reuse their exact commit IDs without a network update.
+No script from these repositories is run. The existing
+`driver-sources.tsv` also gains columns for literal-compatible matches
+in all three source trees; the index is cached by immutable source revision.
+A literal match is only a driver candidate, including matches to disabled
+nodes. Existing staged ACK drivers
+continue to build against our own kernel configuration. This is a source
+integration step, not a wholesale import of the vendor runtime stack.
+For local builds use `CACHE_REFERENCE_SOURCES=true`.
+
+The updated DT declares the standard upstream ramoops device in reserved
+memory, preserving the recovery-observed 0x240000 region at 0x880000000
+and the vendor console (0x40000) and pmsg (0x200000) layout. The original
+Qualcomm ramoops device is disabled in the staged DT to avoid duplication.
+The console uses write-combined memory as in the reference diagnostic
+approach. `DODGE-STAGE` checkpoints use printk, avoiding direct writes
+through a guessed linear mapping. The four PSTORE options must be built in.
+The merged-DT checker verifies the reservation, no-map and layout.
+The address was observed on one device; validate memory on other boards.
+This requires the adapted DT to be used at boot. A working recovery with
+the same address does not prove that the failed kernel reached ramoops
+or that the firmware retained its log.
+
+A full image build now emits the exact kernel release, System.map,
+built-in module lists, and a `first-stage-coverage.tsv` report against the
+[pinned LineageOS vendor ramdisk list](https://github.com/LineageOS/android_device_oneplus_sm8750-common/blob/847d661973456e7d592959bbc0fc81397c57fe6c/modules.list.msm.sun).
+The report distinguishes linked, packaged, built-in and missing modules
+from renamed driver candidates needing binding/probe validation. The
+reference list includes several SoCs, so a missing filename is not by
+itself a missing dodge driver. `storage-modules/modules.load.candidate`
+is a diagnostic hard-dependency ordering, not a vendor ramdisk load list.
+Full module/DT compatibility, vendor_boot and DLKM integration, and AOSP
+userspace and on-device tests remain required. No stock-ROM-specific root,
+performance policy, or security changes are imported.
+
 ## Storage and USB
 
 The port uses SM8750 GCC and the AP interconnect providers from ACK.
