@@ -93,6 +93,8 @@ struct dynamic_page_pool {
 	prerelease_callback prerelease_callback;
 };
 
+struct dynamic_page_pool *dynamic_page_pool_create(gfp_t gfp_mask, unsigned int order);
+void dynamic_page_pool_destroy(struct dynamic_page_pool *pool);
 struct dynamic_page_pool **dynamic_page_pool_create_pools(int vmid,
 							  prerelease_callback callback);
 void dynamic_page_pool_release_pools(struct dynamic_page_pool **pool_list);
