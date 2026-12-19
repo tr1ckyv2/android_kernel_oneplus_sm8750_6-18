@@ -26,6 +26,7 @@ GROUPS = {
     "boot-stats": r"qcom,(?:msm-imem-boot_stats|mpm2-sleep-counter)",
     "cpuss-stats": r"qcom,cpuss-sleep-stats-v4",
     "rpmh-stats": r"qcom,rpmh-stats-v4",
+    "smp2p-sleepstate": r"qcom,smp2p-sleepstate",
     "display-gpu": r"kgsl|adreno(?![-_]smmu)|mdss|(?:^|,)sde(?:-|$)|(?:^|,)dsi(?:-|$)|(?:^|,)display(?:-|$)",
 }
 
@@ -56,6 +57,7 @@ SOURCE_PATHS = {
     "boot-stats": ["drivers/soc/qcom/boot_stats.c"],
     "cpuss-stats": ["drivers/soc/qcom/qcom_cpuss_sleep_stats_v4.c"],
     "rpmh-stats": ["drivers/soc/qcom/qcom_stats.c", "drivers/soc/qcom/qcom_rpmh_stats_v4.c"],
+    "smp2p-sleepstate": ["drivers/soc/qcom/smp2p_sleepstate.c"],
 }
 
 

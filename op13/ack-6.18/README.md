@@ -487,3 +487,15 @@ actual HAL access under the ROM's ueventd/SELinux rules, firmware reply
 semantics and runtime probe have not been validated. No copied 6.6
 binary modules are used. The host test exercises the exact ioctl
 encoding and DDR record/payload bounds used by the kernel driver.
+
+### SMP2P sleep-state client
+
+The observed `smp2p_sleepstate.ko` is adapted from the pinned Sun
+LineageOS source. It uses the native ACK SMEM state API, preserving
+the original phandle argument 0, protocol AP-awake bit 12, suspend and
+resume notification, both-edge wake IRQ and 200 ms wakeup event.
+The adaptation checks the original binding, propagates provider probe
+errors, and uses per-instance state and ordered devres cleanup for
+PM notifier, IRQ, wakeup source and state reference. No new DT
+nodes or ownership changes are introduced. The module is a late
+vendor/recovery input; real suspend/resume remains untested.

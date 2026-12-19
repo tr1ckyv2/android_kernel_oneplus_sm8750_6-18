@@ -111,6 +111,13 @@ config DODGE_RPMH_STATS_V4
 	  frequency-setting, vote-setting or arbitrary QMP command interface
 	  is provided.
 
+config DODGE_SMP2P_SLEEPSTATE
+	tristate "Qualcomm Sun SMP2P sleep-state notification"
+	depends on ARCH_QCOM && OF && PM_SLEEP && QCOM_SMP2P && QCOM_SMEM_STATE
+	help
+	  Notify the original remote processor of AP suspend and resume
+	  on the verified Sun sleepstate SMEM entry and handle its wake IRQ.
+
 config QTI_PMIC_PON_LOG
 	tristate "Qualcomm PMIC power-on log decoder (OnePlus 13)"
 	depends on NVMEM

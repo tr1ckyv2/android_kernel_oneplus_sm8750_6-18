@@ -136,6 +136,13 @@ class TestBundle(unittest.TestCase):
         self.assertNotIn("qcom_rpmh_stats_v4", coverage.module_names(
             (HERE / "lineage-dodge-observed.list").read_text().splitlines()))
 
+    def test_smp2p_sleepstate_reference_partition(self):
+        self.assertIn("smp2p_sleepstate", collector.LATE_ROOTS)
+        self.assertNotIn("smp2p_sleepstate", collector.FIRST_STAGE_ROOTS)
+        self.assertIn("smp2p_sleepstate", coverage.module_names(
+            (HERE / "lineage-vendor-dlkm.list").read_text().splitlines()))
+        self.assertIn("smp2p-sleepstate", port_inputs.GROUPS)
+
     def test_observed_priority_distinguishes_packaging_and_kunit(self):
         profiles = {"first-stage": {"early", "missing"}, "system-dlkm": {"system"},
                     "vendor-dlkm": {"vendor"}, "recovery": set(), "kunit": {"test"}}
