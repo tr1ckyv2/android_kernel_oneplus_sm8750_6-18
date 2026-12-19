@@ -12,8 +12,12 @@ ROOTS = (
     "clk-rpmh", "gcc-sm8750", "tcsrcc-sun", "gpucc-sun", "dispcc-sun",
     "camcc-sun", "cambistmclkcc-sun", "videocc-sun", "evacc-sun",
     "clk-debug", "debugcc-sun", "icc-bcm-voter", "icc-rpmh",
-    "qnoc-sm8750", "pinctrl-msm", "pinctrl-sun", "qcom-pdc", "arm_smmu",
+    "qnoc-sm8750", "pinctrl-msm", "pinctrl-sun",     "qcom-pdc", "arm_smmu",
     "qcom-scm", "qcom_tzmem", "qcom_ice", "phy-qcom-qmp-ufs", "ufs-qcom",
+    # First-stage boot providers present in the SM8750 vendor ramdisk
+    "smem", "qcom_aoss", "llcc-qcom", "qcom-ipcc", "qcom_hwspinlock",
+    "smp2p", "spmi-pmic-arb", "qcom-spmi-pmic", "pinctrl-spmi-gpio",
+    "pinctrl-spmi-mpp",
 )
 
 

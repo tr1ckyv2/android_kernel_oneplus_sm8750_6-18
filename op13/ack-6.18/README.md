@@ -69,9 +69,10 @@ both OnePlus board revisions before considering any deployment.
 
 An ack-image build collects the linked storage and ported clock modules and
 their modinfo dependencies in storage-modules/ alongside dependencies.tsv. It needs kmod
-(modinfo). The set includes DT providers explicitly, but is not a complete
-vendor ramdisk or a modules.load file. A successful build does not establish
-that any driver can probe on the phone.
+(modinfo). The set includes DT providers explicitly and the SMEM, SPMI, LLCC, IPCC,
+SMP2P and hwspinlock modules that the SM8750 vendor ramdisk loads in the
+first stage, but it is not a complete vendor ramdisk or a modules.load file.
+A successful build does not establish that any driver can probe on the phone.
 
 The PMIH010x repeater
 uses the existing no-trim configuration as an experimental assumption.
