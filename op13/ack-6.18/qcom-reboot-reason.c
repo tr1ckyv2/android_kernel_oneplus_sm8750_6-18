@@ -65,9 +65,10 @@ static int qcom_reboot_reason_reboot(struct notifier_block *this,
 	for (reason = reasons; reason->cmd; reason++) {
 		if (!strcmp(cmd, reason->cmd) ||
 		    !strcmp("other", reason->cmd)) {
-			ret = nvmem_cell_write(reboot->nvmem_cell,
-					       &reason->pon_reason,
-					       sizeof(reason->pon_reason));
+			unsigned char value = reason->pon_reason;
+
+			ret = nvmem_cell_write(reboot->nvmem_cell, &value,
+					       sizeof(value));
 			if (ret < 0)
 				dev_warn(reboot->dev,
 					 "failed to store restart reason %s: %d\n",
