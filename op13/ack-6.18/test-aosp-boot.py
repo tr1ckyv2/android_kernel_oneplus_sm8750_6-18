@@ -113,6 +113,21 @@ class TestBundle(unittest.TestCase):
             (HERE / "lineage-first-stage.list").read_text().splitlines()))
         self.assertFalse(names & set(map(collector.canonical, collector.LATE_ROOTS)))
 
+    def test_v4_stats_are_late_and_partial_rpmh_is_a_candidate(self):
+        early = set(map(collector.canonical, collector.FIRST_STAGE_ROOTS))
+        late = set(map(collector.canonical, collector.LATE_ROOTS))
+        v4 = {"qcom_cpuss_sleep_stats_v4", "qcom_rpmh_stats_v4"}
+        self.assertTrue(v4 <= late)
+        self.assertFalse(v4 & early)
+        self.assertIn("qcom_cpuss_sleep_stats_v4", coverage.module_names(
+            (HERE / "lineage-vendor-dlkm.list").read_text().splitlines()))
+        self.assertEqual(coverage.CANDIDATES["qcom_stats"], ("qcom_rpmh_stats_v4",))
+        self.assertEqual(coverage.resolve("qcom_stats", lambda name:
+                         ("built", name + ".ko") if name in v4 else ("missing", "")),
+                         ("candidate-built", "qcom_rpmh_stats_v4.ko"))
+        self.assertNotIn("qcom_rpmh_stats_v4", coverage.module_names(
+            (HERE / "lineage-dodge-observed.list").read_text().splitlines()))
+
     def test_observed_priority_distinguishes_packaging_and_kunit(self):
         profiles = {"first-stage": {"early", "missing"}, "system-dlkm": {"system"},
                     "vendor-dlkm": {"vendor"}, "recovery": set(), "kunit": {"test"}}

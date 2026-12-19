@@ -106,3 +106,5 @@ SLIMBUS drivers/slimbus/core.o
 SLIM_QCOM_NGD_CTRL drivers/slimbus/qcom-ngd-ctrl.o
 QCOM_PDR_HELPERS drivers/soc/qcom/pdr_interface.o
 LEDS_QCOM_LPG drivers/leds/rgb/leds-qcom-lpg.o
+QCOM_CPUSS_SLEEP_STATS_V4 drivers/soc/qcom/qcom_cpuss_sleep_stats_v4.o
+DODGE_RPMH_STATS_V4 drivers/soc/qcom/qcom_rpmh_stats_v4.o

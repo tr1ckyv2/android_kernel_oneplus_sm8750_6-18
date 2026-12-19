@@ -434,3 +434,29 @@ reading. It maps only the defined diagnostic fields, releases mappings
 and DT references on every path, and logs elapsed firmware counters
 without physical addresses or writes. No early boot dependency is
 added: this is a late candidate matching the reference vendor list.
+
+### CPUSS and RPMh v4 diagnostic counters
+
+The pinned SM8750 source defines three CPUSS count and three residency
+registers on `qcom,cpuss-sleep-stats-v4`. The adapted
+`qcom_cpuss_sleep_stats_v4.ko` preserves the original six root-only
+debugfs files, validates the DT MMIO window, uses per-device state,
+retries a changing high word of a split residency counter, and removes
+debugfs entries before devres releases the mapping.
+
+The native 6.18 qcom_stats driver does not match the original
+`qcom,rpmh-stats-v4` binding. A distinct `qcom_rpmh_stats_v4.ko` exposes
+the three verified SoC sleep records (raw firmware counter ticks) at
+`/sys/kernel/debug/qcom_rpmh_stats_v4/soc_sleep_stats`. The port checks
+the mapped resource size and retries changing snapshots. It does not
+send QMP commands or modify firmware state. This is deliberately a
+partial candidate for qcom_stats, not a drop-in replacement for its
+downstream ioctl, DDR votes, frequency synchronization, SMEM subsystem
+or island-statistics ABI. Both drivers are late modules, and their
+runtime bindings still need device confirmation.
+
+All 32 local merged DT combinations contain exactly one enabled node
+for each v4 binding. The local packaging suite checks that the new
+modules remain late inputs and that the RPMh port is reported as a
+candidate instead of an exact qcom_stats module. Full ACK compilation
+and device probe remain outstanding.

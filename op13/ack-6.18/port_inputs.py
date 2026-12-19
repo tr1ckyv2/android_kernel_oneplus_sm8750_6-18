@@ -24,6 +24,8 @@ GROUPS = {
     "audio-bus": r"qcom,(?:bam-v|slim-ngd)",
     "led-pwm": r"qcom,(?:pm8350c-pwm|pmk8550-pwm)",
     "boot-stats": r"qcom,(?:msm-imem-boot_stats|mpm2-sleep-counter)",
+    "cpuss-stats": r"qcom,cpuss-sleep-stats-v4",
+    "rpmh-stats": r"qcom,rpmh-stats-v4",
     "display-gpu": r"kgsl|adreno(?![-_]smmu)|mdss|(?:^|,)sde(?:-|$)|(?:^|,)dsi(?:-|$)|(?:^|,)display(?:-|$)",
 }
 
@@ -52,6 +54,8 @@ SOURCE_PATHS = {
                   "drivers/soc/qcom/pdr_interface.c"],
     "led-pwm": ["drivers/leds/rgb/leds-qcom-lpg.c"],
     "boot-stats": ["drivers/soc/qcom/boot_stats.c"],
+    "cpuss-stats": ["drivers/soc/qcom/qcom_cpuss_sleep_stats_v4.c"],
+    "rpmh-stats": ["drivers/soc/qcom/qcom_stats.c", "drivers/soc/qcom/qcom_rpmh_stats_v4.c"],
 }
 
 
