@@ -12,7 +12,7 @@ FIRST_STAGE_ROOTS = (
     "clk-rpmh", "gcc-sm8750", "tcsrcc-sun", "icc-bcm-voter", "icc-rpmh",
     "qnoc-sm8750", "pinctrl-msm", "pinctrl-sun", "qcom-pdc", "arm_smmu",
     "qcom-scm", "qcom_tzmem", "qcom_ice", "phy-qcom-qmp-ufs", "ufs-qcom",
-    "smem", "socinfo", "qrtr", "qcom_aoss", "llcc-qcom", "qcom-ipcc", "qcom_hwspinlock",
+    "smem", "socinfo", "qrtr", "sg", "mdt_loader", "qcom_aoss", "llcc-qcom", "qcom-ipcc", "qcom_hwspinlock",
     "smp2p", "spmi-pmic-arb", "qcom-spmi-pmic", "pinctrl-spmi-gpio",
     "pinctrl-spmi-mpp",
     # CPU frequency/clock firmware and PMIC consumers.
@@ -29,6 +29,8 @@ FIRST_STAGE_ROOTS = (
 LATE_ROOTS = (
     "gpucc-sun", "dispcc-sun", "camcc-sun", "cambistmclkcc-sun",
     "videocc-sun", "evacc-sun", "clk-debug", "debugcc-sun",
+    "qcom_glink", "qcom_glink_smem", "qcom_smd",
+    "qrtr-smd", "qcom_q6v5_pas", "qcom_q6v5", "qcom_common", "qcom_sysmon", "qmi_helpers",
 )
 ROOTS = FIRST_STAGE_ROOTS + LATE_ROOTS
 

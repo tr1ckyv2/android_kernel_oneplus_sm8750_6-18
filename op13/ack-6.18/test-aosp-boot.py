@@ -95,8 +95,21 @@ class TestBundle(unittest.TestCase):
                          {"dependency.ko", "root.ko"})
         with patch.object(sys, "argv", ["coverage", str(self.out), str(self.dist)]):
             coverage.main()
-        for name in ["first-stage", "recovery", "system-dlkm", "vendor-dlkm"]:
+        for name in ["first-stage", "recovery", "system-dlkm", "vendor-dlkm", "observed-rom-modules"]:
             self.assertTrue((self.dist / (name + "-coverage.tsv")).is_file())
+
+    def test_observed_profile_only_public_reference_names(self):
+        def names(path):
+            return {coverage.key(line.split("#", 1)[0].strip())
+                    for line in path.read_text().splitlines()
+                    if line.split("#", 1)[0].strip()}
+        public = set()
+        for profile in ("first-stage", "recovery", "system-dlkm", "vendor-dlkm", "kunit"):
+            public |= names(HERE / f"lineage-{profile}.list")
+        observed = names(HERE / "lineage-dodge-observed.list")
+        self.assertEqual(len(observed), 572)
+        self.assertTrue(observed <= public)
+        self.assertEqual(len(observed & names(HERE / "lineage-first-stage.list")), 123)
 
     def test_active_rom_capture(self):
         self.collect()
@@ -110,6 +123,8 @@ class TestBundle(unittest.TestCase):
         self.assertEqual(report["coverage"]["active-rom-modules"], {"built": 1, "missing": 1})
         self.assertFalse(report["actual_boot_verified"])
         self.assertFalse(report["rom_binary_verified"])
+        self.assertEqual(report["reference_running_kernel"], "6.6.164-4k-g2d6daf0b0524")
+        self.assertEqual(report["observed_profile_module_count"], 572)
 
     def test_reject_invalid_active_capture(self):
         active = self.root / "loaded.txt"

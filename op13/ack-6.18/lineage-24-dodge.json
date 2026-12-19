@@ -43,6 +43,16 @@
     "first_stage": "lineage-first-stage.list",
     "recovery": "lineage-recovery.list",
     "system_dlkm": "lineage-system-dlkm.list",
-    "vendor_dlkm": "lineage-vendor-dlkm.list"
+    "vendor_dlkm": "lineage-vendor-dlkm.list",
+    "observed_public_names": "lineage-dodge-observed.list",
+    "kunit": "lineage-kunit.list"
+  },
+  "reference_running_kernel": "6.6.164-4k-g2d6daf0b0524",
+  "reference_running_kernel_commit_prefix_matches": true,
+  "observed_modules": {
+    "total": 572,
+    "first_stage_list_loaded": 123,
+    "kunit_test_modules": 18,
+    "evidence": "Read-only /proc/modules provided by device owner, retaining public source-list module names only. Loaded modules are not necessarily bound or boot-critical."
   }
 }

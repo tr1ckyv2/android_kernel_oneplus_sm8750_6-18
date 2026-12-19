@@ -16,6 +16,7 @@ CANDIDATES = {
     "phy_qcom_ufs": ("phy_qcom_qmp_ufs",),
     "phy_qcom_ufs_qmp_v4_sun": ("phy_qcom_qmp_ufs",),
     "rpmh_regulator": ("qcom_rpmh_regulator",),
+    "rproc_qcom_common": ("qcom_common",),
 }
 
 
@@ -149,6 +150,10 @@ def main():
         return "missing", ""
 
     report_totals = {"first-stage": totals}
+    observed = refs("lineage-dodge-observed.list")
+    counts = compare(observed, "observed-rom-modules-coverage.tsv", dlkm_lookup)
+    report_totals["observed-rom-modules"] = counts
+    print("Observed ROM modules:", ", ".join(f"{k}={v}" for k,v in sorted(counts.items())))
     # Recovery modules are intentionally not assumed to be part of the
     # normal first-stage package. The list spans several supported SoCs.
     for profile in ("recovery", "system-dlkm", "vendor-dlkm"):
@@ -168,6 +173,8 @@ def main():
         "rom_binary_verified": False,
         "actual_boot_verified": False,
         "active_modules_provided": args.active_modules is not None,
+        "reference_running_kernel": target["reference_running_kernel"],
+        "observed_profile_module_count": sum(report_totals["observed-rom-modules"].values()),
         "coverage": report_totals,
         "limitations": [
             "Name and build availability do not establish 6.18 ABI or DT binding compatibility.",

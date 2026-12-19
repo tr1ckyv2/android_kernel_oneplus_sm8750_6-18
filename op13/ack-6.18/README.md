@@ -287,3 +287,27 @@ to a local file, then set `LINEAGE_ACTIVE_MODULES=/path/to/capture.txt`
 when building. This generates `active-rom-modules-coverage.tsv` in
 addition to all source-list reports. A module loaded on the old kernel
 is evidence of use, not proof that its 6.18 equivalent is compatible.
+
+### Observed running-kernel baseline
+
+The device owner confirmed `6.6.164-4k-g2d6daf0b0524`, matching the
+pinned LineageOS kernel revision. Its /proc/modules capture contains
+572 distinct names, including all 123 first-stage reference names and
+18 KUnit test modules. All 572 names appear in the public pinned module
+lists (including modules.kunit). Only those public names are retained
+in `lineage-dodge-observed.list`; the original device capture, address
+values, use counts and other device data are not stored in the repo.
+
+Every Image build now produces `observed-rom-modules-coverage.tsv` and
+an observed-profile section in `rom-boot-readiness.json`. A loaded
+module need not be bound to dodge hardware, so another SoC's loaded
+clock or pin driver is not automatically a requirement.
+
+Added the standard system DMA-BUF heap and SCSI generic interface, plus
+native remoteproc, Qualcomm GLINK/SMEM, SMD, QRTR SMD, QMI, sysmon and
+MDT loader build dependencies. The existing PAS authentication path is
+unchanged. No Sun PAS device-tree compatible strings are replaced:
+the downstream and upstream remoteproc register windows, memory
+regions and power-domain layouts differ. The Qualcomm secure/DMA heap
+ABI, Gunyah transports and the actual Sun remoteproc attachments still
+need hardware-specific integration before full AOSP boot can be claimed.
