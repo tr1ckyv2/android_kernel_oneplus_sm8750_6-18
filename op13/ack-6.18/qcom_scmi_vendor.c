@@ -21,7 +21,8 @@
 
 static int qcom_scmi_send_cmd(const struct scmi_protocol_handle *ph,
 			      u8 msg_id, void *buf, size_t tx_size,
-			      u64 algo_str, u32 param_id, size_t rx_size)
+			      u64 algo_str, u32 param_id, size_t rx_size,
+			      bool exact_rx)
 {
 	struct scmi_xfer *t;
 	u32 *msg;
@@ -29,7 +30,7 @@ static int qcom_scmi_send_cmd(const struct scmi_protocol_handle *ph,
 
 	if (!ph || !ph->xops)
 		return -EINVAL;
-	if (tx_size + PROTOCOL_PAYLOAD_SIZE > SCMI_MAX_TX_RX_SIZE)
+	if (tx_size > SCMI_MAX_TX_RX_SIZE - PROTOCOL_PAYLOAD_SIZE)
 		return -EINVAL;
 	if (rx_size > SCMI_MAX_TX_RX_SIZE)
 		return -EINVAL;
@@ -50,9 +51,9 @@ static int qcom_scmi_send_cmd(const struct scmi_protocol_handle *ph,
 
 	ret = ph->xops->do_xfer(ph, t);
 	if (!ret && rx_size) {
-		if (t->rx.len > rx_size) {
-			pr_err("SCMI received buffer size %zu is more than expected size %zu\n",
-			       t->rx.len, rx_size);
+		if (t->rx.len > rx_size || (exact_rx && t->rx.len != rx_size)) {
+			pr_err_ratelimited("SCMI response size %zu does not match expected size %zu\n",
+					   t->rx.len, rx_size);
 			ret = -EMSGSIZE;
 		} else {
 			memcpy(buf, t->rx.buf, t->rx.len);
@@ -71,7 +72,7 @@ static int qcom_scmi_set_param(const struct scmi_protocol_handle *ph,
 		return -EINVAL;
 
 	return qcom_scmi_send_cmd(ph, SET_PARAM, buf, size, algo_str,
-				  param_id, 0);
+				  param_id, 0, false);
 }
 
 static int qcom_scmi_get_param(const struct scmi_protocol_handle *ph,
@@ -82,7 +83,18 @@ static int qcom_scmi_get_param(const struct scmi_protocol_handle *ph,
 		return -EINVAL;
 
 	return qcom_scmi_send_cmd(ph, GET_PARAM, buf, tx_size, algo_str,
-				  param_id, rx_size);
+				  param_id, rx_size, false);
+}
+
+static int qcom_scmi_get_param_exact(const struct scmi_protocol_handle *ph,
+				     void *buf, u64 algo_str, u32 param_id,
+				     size_t size)
+{
+	if (!buf || !size)
+		return -EINVAL;
+
+	return qcom_scmi_send_cmd(ph, GET_PARAM, buf, 0, algo_str,
+				  param_id, size, true);
 }
 
 static int qcom_scmi_start_activity(const struct scmi_protocol_handle *ph,
@@ -93,7 +105,7 @@ static int qcom_scmi_start_activity(const struct scmi_protocol_handle *ph,
 		return -EINVAL;
 
 	return qcom_scmi_send_cmd(ph, START_ACTIVITY, buf, size, algo_str,
-				  param_id, 0);
+				  param_id, 0, false);
 }
 
 static int qcom_scmi_stop_activity(const struct scmi_protocol_handle *ph,
@@ -104,12 +116,13 @@ static int qcom_scmi_stop_activity(const struct scmi_protocol_handle *ph,
 		return -EINVAL;
 
 	return qcom_scmi_send_cmd(ph, STOP_ACTIVITY, buf, size, algo_str,
-				  param_id, 0);
+				  param_id, 0, false);
 }
 
 static struct qcom_scmi_vendor_ops qcom_proto_ops = {
 	.set_param = qcom_scmi_set_param,
 	.get_param = qcom_scmi_get_param,
+	.get_param_exact = qcom_scmi_get_param_exact,
 	.start_activity = qcom_scmi_start_activity,
 	.stop_activity = qcom_scmi_stop_activity,
 };

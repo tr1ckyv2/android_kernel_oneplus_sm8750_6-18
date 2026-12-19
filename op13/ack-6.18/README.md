@@ -352,3 +352,14 @@ observed 6.6 LineageOS module set. These are native drivers, not aliases
 for QRTR-Gunyah; there is no new device-tree binding, access-policy
 change or claim of device connectivity. Gunyah shared-memory transport
 requires its real resource manager and remains unported.
+
+### C1DCVS SCMI client
+
+The initial C1DCVS v2 port exposes only scalar firmware-reported settings
+on the original `qcom,c1dcvs-v2` binding. Queries serialize with provider
+removal and require an exact-size reply. It creates no new DT node, does
+not write firmware defaults, and does not expose downstream tuning,
+threshold controls or the kernel enable/disable API. The existing tested
+DT combinations do not establish that this client binds on dodge. The
+remaining DCVS framework, fast-path votes and firmware statistics
+interfaces are not implemented by this status client.

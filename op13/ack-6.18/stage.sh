@@ -129,6 +129,8 @@ cp "$here/qcom_scmi_vendor.h" "$tmp/include/linux/"
 git -C "$ack" show "HEAD:$scmi/Makefile" > "$tmp/$scmi/Makefile"
 printf '\nobj-$(CONFIG_QCOM_SCMI_VENDOR) += qcom_scmi_vendor.o\n' >> "$tmp/$scmi/Makefile"
 printf 'obj-$(CONFIG_QCOM_SCMI_CLIENT) += qcom_scmi_client.o\n' >> "$tmp/$scmi/Makefile"
+cp "$here/c1dcvs_scmi_v2.c" "$tmp/$socq/"
+printf 'obj-$(CONFIG_QTI_C1DCVS_SCMI_V2) += c1dcvs_scmi_v2.o\n' >> "$tmp/$socq/Makefile"
 for base in sun sun-v2 sun-tp sun-tp-v2 sunp sunp-v2 sunp-tp sunp-tp-v2; do
     printf '#include "dodge-bindings.h"\n#include "qcom/%s.dts"\n#include "dodge-soc.dtsi"\n' "$base" > "$tmp/$dt/$base.dts"
     printf 'dtb-y += %s.dtb\n' "$base" >> "$tmp/$dt/Makefile"

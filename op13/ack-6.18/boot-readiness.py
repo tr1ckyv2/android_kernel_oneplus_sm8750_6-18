@@ -170,12 +170,13 @@ def main():
     with (args.dist / "boot-port-blockers.tsv").open("w") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["group", "reference_module", "status", "ack_path",
-                         "reference_source", "remaining_prerequisite"])
+                         "reference_source", "remaining_prerequisite", "implementation_limit"])
         for group in blockers["groups"]:
             for module in group["modules"]:
                 status, path = dlkm_lookup(key(module))
                 writer.writerow([group["name"], module, status, path,
-                                 group["reference"], group["prerequisite"]])
+                                 group["reference"], group["prerequisite"],
+                                 group.get("partial_modules", {}).get(module, "")])
 
     target = json.loads((HERE / "lineage-24-dodge.json").read_text())
     (args.dist / "rom-boot-readiness.json").write_text(json.dumps({

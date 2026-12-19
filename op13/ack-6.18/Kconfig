@@ -79,6 +79,14 @@ config QCOM_SCMI_CLIENT
 	help
 	  Export get_qcom_scmi_device() for Qualcomm DCVS client modules.
 
+config QTI_C1DCVS_SCMI_V2
+	tristate "Qualcomm C1DCVS SCMI status client (OnePlus 13)"
+	depends on QCOM_SCMI_CLIENT && SYSFS && SMP
+	help
+	  Query firmware-reported C1DCVS scalar settings through the
+	  Qualcomm SCMI provider on matching devicetree devices.
+	  This initial port is read-only and does not vote for frequencies.
+
 config QTI_PMIC_PON_LOG
 	tristate "Qualcomm PMIC power-on log decoder (OnePlus 13)"
 	depends on NVMEM

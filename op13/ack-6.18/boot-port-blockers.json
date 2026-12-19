@@ -29,7 +29,8 @@
       "name": "dcvs",
       "reference": "drivers/soc/qcom/Makefile (dcvs/)",
       "modules": ["qcom_dcvs.ko", "dcvs_fp.ko", "c1dcvs_scmi_v2.ko"],
-      "prerequisite": "Existing Qualcomm SCMI protocol and client; firmware ABI, clock, regulator and interconnect integration."
+      "partial_modules": {"c1dcvs_scmi_v2.ko": "read-only scalar status; control ABI and DT binding unverified"},
+      "prerequisite": "C1DCVS status-only port; control ABI, firmware binding, clock, regulator and interconnect integration still require validation."
     },
     {
       "name": "display-gpu",
