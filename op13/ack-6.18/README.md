@@ -460,3 +460,30 @@ for each v4 binding. The local packaging suite checks that the new
 modules remain late inputs and that the RPMh port is reported as a
 candidate instead of an exact qcom_stats module. Full ACK compilation
 and device probe remain outstanding.
+
+### RPMh v4 vendor userspace and DDR query ABI
+
+Expanded the v4 candidate with the original `/dev/stats` read-only
+ioctl command family (0..13), including pointer-sized 32-bit/64-bit
+command encodings and fixed-size 32-byte output records. The device
+uses a restrictive default mode and the existing Android device
+permission policy. SMEM requests use the explicit original subsystem
+IDs and the DT `ss-name` allowlist; unavailable items are errors.
+The three SoC sleep records and DDR table are validated before copyout.
+
+The driver now implements the DDR frequency synchronization and
+residency queries, subsystem AB/IB vote reads, CX level queries, DDR
+change-history query and LLC active-SCID statistics reads, using the
+original fixed QMP statistics requests and sized memory records.
+No arbitrary QMP, DDR frequency setting or vote setting is exposed.
+The CX API writes 28 entries for a 28-entry request (legacy code wrote
+29); a caller requesting 29 explicitly receives the final level as
+well. Old debugfs names for supported stats are restored, and the
+previous v4 diagnostic file is retained.
+
+This is still a distinct module/ABI candidate: the downstream
+suspend-before/after sleep-debug API and island debugfs presentation,
+actual HAL access under the ROM's ueventd/SELinux rules, firmware reply
+semantics and runtime probe have not been validated. No copied 6.6
+binary modules are used. The host test exercises the exact ioctl
+encoding and DDR record/payload bounds used by the kernel driver.

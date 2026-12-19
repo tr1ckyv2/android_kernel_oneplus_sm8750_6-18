@@ -6,6 +6,7 @@ import csv
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import struct
 import sys
 import tempfile
@@ -112,6 +113,13 @@ class TestBundle(unittest.TestCase):
         self.assertTrue(required <= coverage.module_names(
             (HERE / "lineage-first-stage.list").read_text().splitlines()))
         self.assertFalse(names & set(map(collector.canonical, collector.LATE_ROOTS)))
+
+    @unittest.skipUnless(shutil.which("cc"), "host C compiler unavailable")
+    def test_rpmh_ioctl_and_ddr_bounds(self):
+        binary = self.root / "test-rpmh-layout"
+        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                        str(HERE / "test-rpmh-layout.c"), "-o", str(binary)], check=True)
+        subprocess.run([str(binary)], check=True)
 
     def test_v4_stats_are_late_and_partial_rpmh_is_a_candidate(self):
         early = set(map(collector.canonical, collector.FIRST_STAGE_ROOTS))

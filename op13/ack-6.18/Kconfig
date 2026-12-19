@@ -102,12 +102,14 @@ config QCOM_CPUSS_SLEEP_STATS_V4
 	  on the matching v4 compatible. No power-state control is provided.
 
 config DODGE_RPMH_STATS_V4
-	tristate "Qualcomm RPMh v4 SoC sleep counters"
-	depends on ARCH_QCOM && ARM64 && OF && DEBUG_FS
+	tristate "Qualcomm RPMh v4 statistics and DDR queries"
+	depends on ARCH_QCOM && ARM64 && OF
+	depends on QCOM_SMEM && QCOM_AOSS_QMP && QCOM_STATS = n
 	help
-	  Read the three SoC sleep counter records from the original v4
-	  binding. This does not implement the downstream qcom_stats ioctl,
-	  firmware synchronization, DDR votes or island statistics.
+	  Support the SM8750 /dev/stats read ioctl and original AOSS DDR
+	  statistics queries, with bounded firmware table decoding. No
+	  frequency-setting, vote-setting or arbitrary QMP command interface
+	  is provided.
 
 config QTI_PMIC_PON_LOG
 	tristate "Qualcomm PMIC power-on log decoder (OnePlus 13)"
