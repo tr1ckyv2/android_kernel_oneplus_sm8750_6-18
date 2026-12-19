@@ -137,7 +137,8 @@ def installed_manifest(out, dist, installed, release):
         writer.writerow(["module", "installed_path", "sha256", "vermagic", "signer",
                          "hard_dependencies"])
         for path, info in metadata.items():
-            writer.writerow([path.name, str(path), *info, ",".join(map(str, graph[path]))])
+            writer.writerow([path.name, path.as_posix(), *info,
+                             ",".join(dep.as_posix() for dep in graph[path])])
     return metadata
 
 
@@ -180,7 +181,7 @@ def main():
             if sha != digest(selected):
                 raise SystemExit(f"Module package differs from modules_install: {path}")
             shutil.copyfile(source, flat / path.name)
-            rows.append((path.name, str(path), sha, vermagic, signer))
+            rows.append((path.name, path.as_posix(), sha, vermagic, signer))
 
         for name in ("modules.builtin", "modules.builtin.modinfo"):
             shutil.copyfile(out / name, flat / name)

@@ -167,6 +167,11 @@
 	compatible = "qcom,sm8750-smmu-500", "qcom,smmu-500", "arm,mmu-500";
 };
 
+/* Sun DT declares /hypervisor without the Gunyah binding compatible. */
+&hypervisor {
+	compatible = "qcom,gunyah-hypervisor";
+};
+
 &soc {
 	cache-controller@24800000 {
 		compatible = "qcom,sm8750-llcc";
