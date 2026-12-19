@@ -135,6 +135,7 @@ cp "$here/gh_ctrl.c" "$tmp/$gh/"
 # Downstream Gunyah RM/doorbell/msgq compatibility modules built on the ACK
 # native hypercall layer. The ACK hypercall file gains bell recv/reset.
 cp "$here"/gunyah/include/linux/gunyah/*.h "$tmp/include/linux/gunyah/"
+cp "$here"/gunyah/include/linux/gunyah/hcall_dbl.h "$here"/gunyah/include/linux/gunyah/hcall_msgq.h "$tmp/$gh/"
 cp "$here/gunyah/gh_dbl.c" "$here/gunyah/gh_msgq.c" "$here/gunyah/gh_guest_pops.c" "$here/gunyah/gh_guest_pops.h" "$here/gunyah/gh_rm_core.c" "$here/gunyah/gh_rm_iface.c" "$here/gunyah/gh_rm_irq.c" "$here/gunyah/gh_rm_drv_private.h" "$tmp/$gh/"
 cp "$here/gunyah/include/trace/events/gunyah.h" "$tmp/include/trace/events/"
 cp "$here/gunyah/include/soc/qcom/secure_buffer.h" "$tmp/include/soc/qcom/"

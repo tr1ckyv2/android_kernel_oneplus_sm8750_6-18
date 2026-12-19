@@ -15,6 +15,7 @@
 #include <linux/reboot.h>
 
 #include <linux/gunyah/gh_rm_drv.h>
+#include "gh_guest_pops.h"
 
 #define GH_GUEST_POPS_POFF_BUTTON_HOLD_SHUTDOWN_DELAY_MS	1000
 #define GH_GUEST_POPS_POFF_BUTTON_HOLD_RESTART_DELAY_MS		500

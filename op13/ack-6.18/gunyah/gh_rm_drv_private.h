@@ -18,6 +18,14 @@
 extern bool gh_rm_core_initialized;
 extern struct gunyah_rm *rm;
 
+#ifndef QCOM_SCM_VMID_HLOS
+#define QCOM_SCM_VMID_HLOS 0x3
+#define QCOM_SCM_VMID_TVM 0x2D
+#define QCOM_SCM_VMID_OEMVM 0x31
+#define QCOM_SCM_VMID_SOCCP 0x3C
+#endif
+int gh_rm_mem_append(gh_memparcel_handle_t handle, u8 flags,
+		     struct gh_sgl_entry *sgl_entries, u32 n_sgl_entries);
 #define gh_rm_call gunyah_rm_call
 
 /* ACK 6.18 vIRQ mapping helpers (gh_rm_irq.c). */

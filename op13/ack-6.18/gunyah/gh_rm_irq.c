@@ -15,6 +15,7 @@
 
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 #include <linux/gunyah/gh_common.h>
+#include "gh_rm_drv_private.h"
 
 #define GIC_V3_SPI_MAX		1019
 #define IRQ_OFFSET		32
