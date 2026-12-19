@@ -39,6 +39,14 @@ a different cache root, set OP13_CACHE. Normal runs preserve unchanged file
 timestamps and reuse the output directory. CLEAN_BUILD=true uses temporary
 output and still reuses the compiler cache.
 
+The workflow caches every pinned input after its first download: Clang,
+pahole, the ACK source, hardware reference sources and the pinned device
+tree (plus the external module checkout for `baseline-6.6`) live under
+`~/.cache/op13-618`. Later runs verify the pinned revision and reuse the
+checkout without network access. ACK targets do not fetch the external
+module repository. The persistent output directory and ccache make later
+builds incremental.
+
 ## Module audit and first boot chain
 
 `observed-audit.py` writes `observed-module-audit.tsv`, `.json` and `.md` into
@@ -235,9 +243,10 @@ touch and charging still require integration and testing. Do not flash.
 
 ## Runner parallelism
 
-The port workflow accepts a build_jobs choice. Local builds use BUILD_JOBS.
-Auto schedules one extra make job per three visible CPUs, so six vCPUs
-normally run make -j8. This does not change the VM's CPU allocation.
+The port workflow accepts a build_jobs choice. The default is 8. Local
+builds use BUILD_JOBS and also default to 8 when it is unset. Auto schedules
+one extra make job per three visible CPUs, so six vCPUs normally run
+make -j8. This does not change the VM's CPU allocation.
 The job count is capped at twice nproc and one job per 2 GiB of available
 memory, with a minimum of one. Overlay checks run with at most six workers.
 

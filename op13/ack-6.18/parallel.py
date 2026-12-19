@@ -32,7 +32,7 @@ def main():
     if len(sys.argv) == 1:
         available = next(int(line.split()[1]) for line in Path("/proc/meminfo").read_text()
                          .splitlines() if line.startswith("MemAvailable:"))
-        requested = os.environ.get("BUILD_JOBS") or "auto"
+        requested = os.environ.get("BUILD_JOBS") or "8"
         jobs = plan(cpus, available, requested)
         report(f"{cpus} visible CPUs, {available/1048576:.1f} GiB available, "
                f"requested {requested}, using make -j{jobs}")

@@ -10,10 +10,10 @@ on:
         options: [ack-probe, ack-image, aosp-boot, baseline-6.6]
         default: ack-probe
       build_jobs:
-        description: Parallel make jobs (auto uses 8 on 6 vCPUs with sufficient RAM)
+        description: Parallel make jobs (default 8; auto uses 8 on 6 vCPUs with sufficient RAM)
         type: choice
-        options: [auto, '4', '6', '7', '8', '9', '10', '12']
-        default: auto
+        options: ['8', auto, '4', '6', '7', '9', '10', '12']
+        default: '8'
       reference_sources:
         description: Cache pinned OnePlus hardware reference trees (first run downloads sources)
         type: boolean
@@ -42,7 +42,7 @@ jobs:
       TARGET: ${{ inputs.target || 'ack-probe' }}
       CLANG_PIN: ${{ inputs.target == 'baseline-6.6' && 'd604c47753dee3241981cc106cd139a2da5eb7aa' || '67062928e797b284f73241cc3b26be382a965c20' }}
       CLANG_RELEASE: ${{ inputs.target == 'baseline-6.6' && 'clang-r510928' || 'clang-r596125' }}
-      BUILD_JOBS: ${{ inputs.build_jobs || 'auto' }}
+      BUILD_JOBS: ${{ inputs.build_jobs || '8' }}
       CCACHE_MAXSIZE: 15G
       KBUILD_BUILD_USER: op13-ci
       KBUILD_BUILD_HOST: actions-618
@@ -67,24 +67,67 @@ jobs:
           clean: true
 
       - name: Update pinned device tree checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: LineageOS/android_kernel_oneplus_sm8750-devicetrees
-          ref: d77b6851f0db0d2dcf8cae500489316353ee51d6
-          path: kernel/oneplus/sm8750-devicetrees
-          fetch-depth: 1
-          persist-credentials: false
-          clean: true
+        run: |
+          set -euo pipefail
+          cache="$HOME/.cache/op13-618/repos"
+          mkdir -p "$cache"
+          rev=d77b6851f0db0d2dcf8cae500489316353ee51d6
+          repo=LineageOS/android_kernel_oneplus_sm8750-devicetrees
+          dest="$cache/sm8750-devicetrees-$rev"
+          if [[ -d "$dest/.git" ]] && [[ "$(git -C "$dest" rev-parse HEAD)" == "$rev" ]] && [[ -z "$(git -C "$dest" status --porcelain)" ]]; then
+            echo "Reusing pinned device tree checkout at $rev"
+          else
+            rm -rf -- "$dest"
+            temp="$(mktemp -d "$cache/.devicetree.XXXXXXXX")"
+            trap 'rm -rf -- "$temp"' EXIT
+            git -C "$temp" init -q
+            git -C "$temp" remote add origin "https://github.com/$repo.git"
+            git -C "$temp" -c http.version=HTTP/1.1 fetch --depth=1 --no-tags origin "$rev"
+            git -C "$temp" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$temp" rev-parse HEAD)" = "$rev"
+            mv -T "$temp" "$dest"
+            trap - EXIT
+          fi
+          link="$GITHUB_WORKSPACE/kernel/oneplus/sm8750-devicetrees"
+          mkdir -p "$(dirname "$link")"
+          if [[ -e "$link" && ! -L "$link" ]]; then
+            rm -rf -- "$link"
+          else
+            rm -f -- "$link"
+          fi
+          ln -s "$dest" "$link"
 
-      - name: Cache pinned external module sources for later integration
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: LineageOS/android_kernel_oneplus_sm8750-modules
-          ref: 95464088e045bdbe2c81d2f8e27dcfc8698a0df1
-          path: kernel/oneplus/sm8750-modules
-          fetch-depth: 1
-          persist-credentials: false
-          clean: true
+      - name: Update pinned external module checkout
+        if: env.TARGET == 'baseline-6.6'
+        run: |
+          set -euo pipefail
+          cache="$HOME/.cache/op13-618/repos"
+          mkdir -p "$cache"
+          rev=95464088e045bdbe2c81d2f8e27dcfc8698a0df1
+          repo=LineageOS/android_kernel_oneplus_sm8750-modules
+          dest="$cache/sm8750-modules-$rev"
+          if [[ -d "$dest/.git" ]] && [[ "$(git -C "$dest" rev-parse HEAD)" == "$rev" ]] && [[ -z "$(git -C "$dest" status --porcelain)" ]]; then
+            echo "Reusing pinned external module checkout at $rev"
+          else
+            rm -rf -- "$dest"
+            temp="$(mktemp -d "$cache/.modules.XXXXXXXX")"
+            trap 'rm -rf -- "$temp"' EXIT
+            git -C "$temp" init -q
+            git -C "$temp" remote add origin "https://github.com/$repo.git"
+            git -C "$temp" -c http.version=HTTP/1.1 fetch --depth=1 --no-tags origin "$rev"
+            git -C "$temp" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$temp" rev-parse HEAD)" = "$rev"
+            mv -T "$temp" "$dest"
+            trap - EXIT
+          fi
+          link="$GITHUB_WORKSPACE/kernel/oneplus/sm8750-modules"
+          mkdir -p "$(dirname "$link")"
+          if [[ -e "$link" && ! -L "$link" ]]; then
+            rm -rf -- "$link"
+          else
+            rm -f -- "$link"
+          fi
+          ln -s "$dest" "$link"
 
       - name: Prepare persistent toolchain and build cache
         run: |
