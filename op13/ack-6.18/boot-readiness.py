@@ -91,6 +91,64 @@ def proc_modules(path):
     return list(dict.fromkeys(names))
 
 
+def module_names(lines):
+    return {key(raw.split("#", 1)[0].strip()) for raw in lines
+            if raw.split("#", 1)[0].strip()}
+
+
+def resolve(name, lookup):
+    status, path = lookup(name)
+    if status == "missing":
+        for candidate in CANDIDATES.get(name, ()):
+            candidate_status, candidate_path = lookup(candidate)
+            if candidate_status != "missing":
+                return "candidate-" + candidate_status, candidate_path
+    return status, path
+
+
+def priority_report(dist, observed, profiles, first_lookup, dlkm_lookup):
+    """Rank the user's observed names by reference partition and build state.
+
+    Membership is only source-list evidence: a module may cover another SoC,
+    be optional or be unused on the actual hardware even when loaded.
+    """
+    order = ("first-stage", "system-dlkm", "vendor-dlkm", "recovery", "kunit")
+    rows = []
+    for name in sorted(module_names(observed)):
+        memberships = [profile for profile in order if name in profiles[profile]]
+        primary = memberships[0] if memberships else "unclassified"
+        status, path = resolve(name, first_lookup if primary == "first-stage" else dlkm_lookup)
+        if primary == "kunit":
+            action = "test-only-reference"
+        elif status.startswith("candidate-"):
+            action = "validate-candidate-abi-and-binding"
+        elif status == "missing":
+            action = "missing-exact-name"
+        elif status == "built-not-packaged":
+            action = "include-in-first-stage-or-validate-placement"
+        elif status == "built-in":
+            action = "validate-runtime-built-in"
+        else:
+            action = "validate-runtime"
+        if primary == "first-stage" and status == "built-not-packaged":
+            rank = 0
+        elif primary == "first-stage" and (status == "missing" or status.startswith("candidate-")):
+            rank = 1
+        elif status == "missing" or status.startswith("candidate-"):
+            rank = 2 + order.index(primary) if primary in order else 7
+        else:
+            rank = 8
+        if primary == "kunit":
+            rank = 9
+        rows.append((rank, name + ".ko", primary, ",".join(memberships), status, path, action))
+    with (dist / "observed-port-priority.tsv").open("w") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(["priority", "observed_module", "reference_profile",
+                         "all_reference_profiles", "status", "ack_path_or_candidate",
+                         "next_action"])
+        writer.writerows(sorted(rows))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
@@ -126,20 +184,16 @@ def main():
                 if not raw:
                     continue
                 name = key(raw)
-                status, path = lookup(name)
-                if status == "missing":
-                    for candidate in CANDIDATES.get(name, ()):
-                        candidate_status, candidate_path = lookup(candidate)
-                        if candidate_status != "missing":
-                            status, path = "candidate-" + candidate_status, candidate_path
-                            break
+                status, path = resolve(name, lookup)
                 writer.writerow([raw, status, path])
                 totals[status] = totals.get(status, 0) + 1
         return totals
 
     stage_dir = args.dist / "aosp-first-stage" / "lib/modules"
-    if stage_dir.is_dir():
-        packaged = {key(p): p.name for p in stage_dir.glob("*.ko")}
+    # The storage-modules collector also holds late providers; only a
+    # separately generated first-stage directory is an actual bundle.
+    bundle_generated = stage_dir.is_dir()
+    packaged = {key(p): p.name for p in stage_dir.glob("*.ko")} if bundle_generated else {}
     refs = lambda name: (HERE / name).read_text().splitlines()
     totals = compare(refs("lineage-first-stage.list"), "first-stage-coverage.tsv", lookup)
     def dlkm_lookup(name):
@@ -166,6 +220,10 @@ def main():
         report_totals["active-rom-modules"] = counts
         print("Active ROM modules:", ", ".join(f"{k}={v}" for k,v in sorted(counts.items())))
 
+    profiles = {profile: module_names(refs(f"lineage-{profile}.list"))
+                for profile in ("first-stage", "system-dlkm", "vendor-dlkm", "recovery", "kunit")}
+    priority_report(args.dist, observed, profiles, lookup, dlkm_lookup)
+
     blockers = json.loads((HERE / "boot-port-blockers.json").read_text())
     with (args.dist / "boot-port-blockers.tsv").open("w") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
@@ -185,6 +243,7 @@ def main():
         "rom_binary_verified": False,
         "actual_boot_verified": False,
         "active_modules_provided": args.active_modules is not None,
+        "first_stage_bundle_generated": bundle_generated,
         "reference_running_kernel": target["reference_running_kernel"],
         "observed_profile_module_count": sum(report_totals["observed-rom-modules"].values()),
         "coverage": report_totals,

@@ -21,6 +21,13 @@ FIRST_STAGE_ROOTS = (
     "qcom_tsens", "qcom-spmi-temp-alarm", "qcom-pon",
     "qcom-reboot-reason", "qcom_scmi_vendor", "qcom_scmi_client",
     "iommu-logger", "pmic-pon-log", "qcom_dma_heaps", "pm8941-pwrkey", "rtc-pm8xxx",
+    # The pinned Lineage Sun list explicitly loads these AP clock suppliers
+    # in the vendor ramdisk. Keep their same-build dependencies there too.
+    "gpucc-sun", "dispcc-sun", "camcc-sun", "cambistmclkcc-sun",
+    "videocc-sun", "evacc-sun",
+    # Native SDHCI/CQHCI are listed by the reference ramdisk. Do not enable
+    # the disabled SD slot in DT; the actual device boots from UFS.
+    "sdhci-msm", "cqhci",
     # Buses and USB gadget diagnostics.
     "gpi", "i2c-qcom-geni", "spi-geni-qcom",
     "dwc3-qcom-legacy", "dwc3-qcom", "phy-qcom-m31-eusb2",
@@ -28,8 +35,8 @@ FIRST_STAGE_ROOTS = (
 )
 
 LATE_ROOTS = (
-    "gpucc-sun", "dispcc-sun", "camcc-sun", "cambistmclkcc-sun",
-    "videocc-sun", "evacc-sun", "clk-debug", "debugcc-sun",
+    "clk-debug", "debugcc-sun",
+    "qcom-rng", "cfg80211", "mac80211",
     "qcom_glink", "qcom_glink_smem", "qcom_smd",
     "qrtr-smd", "qrtr-mhi", "qrtr-tun", "mhi", "qcom_q6v5_pas", "qcom_q6v5", "qcom_common", "qcom_sysmon", "qmi_helpers", "c1dcvs_scmi_v2",
 )

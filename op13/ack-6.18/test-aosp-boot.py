@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Run packaging unit tests without a kernel checkout or a device."""
 import importlib.util
+import csv
 import json
 from pathlib import Path
 import subprocess
@@ -100,6 +101,37 @@ class TestBundle(unittest.TestCase):
             coverage.main()
         for name in ["first-stage", "recovery", "system-dlkm", "vendor-dlkm", "observed-rom-modules"]:
             self.assertTrue((self.dist / (name + "-coverage.tsv")).is_file())
+        with (self.dist / "observed-port-priority.tsv").open() as stream:
+            self.assertEqual(len(list(csv.DictReader(stream, delimiter="\t"))), 572)
+
+    def test_sun_reference_clock_roots_and_native_storage(self):
+        names = set(map(collector.canonical, collector.FIRST_STAGE_ROOTS))
+        required = {"gpucc_sun", "dispcc_sun", "camcc_sun", "cambistmclkcc_sun",
+                    "videocc_sun", "evacc_sun", "sdhci_msm", "cqhci"}
+        self.assertTrue(required <= names)
+        self.assertTrue(required <= coverage.module_names(
+            (HERE / "lineage-first-stage.list").read_text().splitlines()))
+        self.assertFalse(names & set(map(collector.canonical, collector.LATE_ROOTS)))
+
+    def test_observed_priority_distinguishes_packaging_and_kunit(self):
+        profiles = {"first-stage": {"early", "missing"}, "system-dlkm": {"system"},
+                    "vendor-dlkm": {"vendor"}, "recovery": set(), "kunit": {"test"}}
+
+        def first(name):
+            return ("built-not-packaged", "drivers/early.ko") if name == "early" else ("missing", "")
+
+        def later(name):
+            return ("built", "drivers/system.ko") if name == "system" else ("missing", "")
+
+        self.dist.mkdir(exist_ok=True)
+        coverage.priority_report(self.dist, ["early.ko", "missing.ko", "system.ko",
+                                 "vendor.ko", "test.ko"], profiles, first, later)
+        with (self.dist / "observed-port-priority.tsv").open() as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        self.assertEqual([row["observed_module"] for row in rows],
+                         ["early.ko", "missing.ko", "vendor.ko", "system.ko", "test.ko"])
+        self.assertEqual(rows[-1]["next_action"], "test-only-reference")
+        self.assertEqual(rows[0]["status"], "built-not-packaged")
 
     def test_all_modules_and_partition_dependencies(self):
         self.collect()

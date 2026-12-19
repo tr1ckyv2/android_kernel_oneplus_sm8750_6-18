@@ -95,3 +95,8 @@ QCOM_SYSMON drivers/remoteproc/qcom_sysmon.o
 QCOM_MDT_LOADER drivers/soc/qcom/mdt_loader.o
 QCOM_QMI_HELPERS drivers/soc/qcom/qmi_interface.o
 QCOM_RPROC_COMMON drivers/remoteproc/qcom_common.o
+MMC_SDHCI_MSM drivers/mmc/host/sdhci-msm.o
+MMC_CQHCI drivers/mmc/host/cqhci-core.o
+CRYPTO_DEV_QCOM_RNG drivers/crypto/qcom-rng.o
+CFG80211 net/wireless/core.o
+MAC80211 net/mac80211/main.o

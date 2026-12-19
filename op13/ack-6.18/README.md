@@ -381,3 +381,28 @@ are enabled. The C1DCVS v2 binding does not occur in those combinations;
 the new status client is a compiled candidate, not a confirmed device
 attachment. This reinforces the priority of the real Gunyah and DCVS
 provider ports over adding synthetic consumer nodes.
+
+### Observed Lineage modules: first-stage closure and native provider work
+
+The source-normalized observed list matches all 572 unique module names
+in the owner's running LineageOS capture. In successful CI run
+50455818252, six already-built exact Sun clock modules were not included
+in the first-stage bundle. Their native dependency closure is now
+requested with the first-stage roots, matching the reference list:
+GPUCC, DISPCC, CAMCC, CAMBISTMCLKCC, VIDEOCC and EVACC.
+
+The native ACK SDHCI MSM and CQHCI modules are also requested among the
+reference first-stage inputs. This does not enable the disabled SD slot
+or alter the UFS/ICE path. Qualcomm RNG and the cfg80211/mac80211 wireless
+stack are requested as late modules with their existing native behavior
+and regulatory policy. These are supplier/build candidates, not claims
+that the external vendor WLAN module or other hardware is functional.
+
+Every Image build now generates `observed-port-priority.tsv` for the
+entire 572-name observed baseline. It separates built-but-unbundled
+first-stage providers, missing exact names, candidate aliases, later
+DLKM references and test-only references. The reference profiles cover
+multiple SoCs; ranking is a porting queue, not a guarantee that a loaded
+module is required or bound. First-stage packaging now refers only to
+an actual separately generated AOSP bundle, never to the collector's
+combined early/late inputs.
