@@ -109,3 +109,4 @@ LEDS_QCOM_LPG drivers/leds/rgb/leds-qcom-lpg.o
 QCOM_CPUSS_SLEEP_STATS_V4 drivers/soc/qcom/qcom_cpuss_sleep_stats_v4.o
 DODGE_RPMH_STATS_V4 drivers/soc/qcom/qcom_rpmh_stats_v4.o
 DODGE_SMP2P_SLEEPSTATE drivers/soc/qcom/smp2p_sleepstate.o
+DODGE_IOMMU_UTIL drivers/iommu/qcom-iommu-util.o

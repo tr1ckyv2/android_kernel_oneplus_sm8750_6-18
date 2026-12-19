@@ -499,3 +499,22 @@ errors, and uses per-instance state and ordered devres cleanup for
 PM notifier, IRQ, wakeup source and state reference. No new DT
 nodes or ownership changes are introduced. The module is a late
 vendor/recovery input; real suspend/resume remains untested.
+
+### IOMMU utility: checked ranges and reserved-region queries
+
+The observed first-stage `qcom_iommu_util.ko` now has a bounded
+range/reservation subset adapted from the pinned Lineage source. It
+balances DT references, rejects invalid explicit group phandles,
+malformed tuples, zero-length/overflowing/overlapping ranges, and
+rolls back temporary lists on error. It delegates native reservation
+queries to ACK's exported IOMMU API. The geometry helper reads the
+explicit DT aperture without expanding it or changing a live domain.
+
+The complement-of-pool helper has a checked return value and is not
+wired to the native SMMU reservation callback yet. The original void
+callback cannot propagate malformed data or allocation errors. A
+host test covers the kernel helper's arithmetic and cell validation.
+The exact observed module name is used for build/package accounting;
+`boot-port-blockers.tsv` records that it is a partial implementation.
+No fastmap, page-table changes, SID switching, secure VMID changes,
+translation bypass or TLB-management overrides are implemented.

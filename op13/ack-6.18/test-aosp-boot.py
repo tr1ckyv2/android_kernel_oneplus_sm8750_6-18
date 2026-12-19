@@ -143,6 +143,17 @@ class TestBundle(unittest.TestCase):
             (HERE / "lineage-vendor-dlkm.list").read_text().splitlines()))
         self.assertIn("smp2p-sleepstate", port_inputs.GROUPS)
 
+    @unittest.skipUnless(shutil.which("cc"), "host C compiler unavailable")
+    def test_iommu_ranges_and_partial_port(self):
+        binary = self.root / "test-iommu-ranges"
+        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                        str(HERE / "test-iommu-ranges.c"), "-o", str(binary)], check=True)
+        subprocess.run([str(binary)], check=True)
+        self.assertIn("qcom_iommu_util", collector.FIRST_STAGE_ROOTS)
+        report = json.loads((HERE / "boot-port-blockers.json").read_text())
+        iommu = next(g for g in report["groups"] if g["name"] == "iommu")
+        self.assertIn("qcom_iommu_util.ko", iommu["partial_modules"])
+
     def test_observed_priority_distinguishes_packaging_and_kunit(self):
         profiles = {"first-stage": {"early", "missing"}, "system-dlkm": {"system"},
                     "vendor-dlkm": {"vendor"}, "recovery": set(), "kunit": {"test"}}

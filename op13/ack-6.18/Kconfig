@@ -125,6 +125,14 @@ config QTI_PMIC_PON_LOG
 	  Decode the PMIC PON log FIFO stored in SDAM nvmem so reset and
 	  power-off causes are visible in the kernel log.
 
+config DODGE_IOMMU_UTIL
+	tristate "Qualcomm IOMMU checked DT range helpers"
+	depends on ARM64 && OF && IOMMU_API
+	help
+	  Parse the original Qualcomm IOVA range properties, construct
+	  checked reserved-region lists and query native IOMMU reservations.
+	  This does not implement downstream fastmap or modify mappings.
+
 config QTI_IOMMU_SUPPORT
 	tristate "Qualcomm IOMMU debug logger (OnePlus 13)"
 	depends on IOMMU_SUPPORT

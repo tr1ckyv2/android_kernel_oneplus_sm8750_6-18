@@ -4,38 +4,79 @@
     {
       "name": "gunyah",
       "reference": "drivers/virt/gunyah/Makefile",
-      "modules": ["gh_dbl.ko", "gh_msgq.ko", "gh_rm_drv.ko", "gh_ctrl.ko", "gh_rm_booster.ko", "gh_mem_notifier.ko", "gh_irq_lend.ko", "gh_virt_wdt.ko", "gh_panic_notifier.ko", "gunyah_loader.ko"],
+      "modules": [
+        "gh_dbl.ko",
+        "gh_msgq.ko",
+        "gh_rm_drv.ko",
+        "gh_ctrl.ko",
+        "gh_rm_booster.ko",
+        "gh_mem_notifier.ko",
+        "gh_irq_lend.ko",
+        "gh_virt_wdt.ko",
+        "gh_panic_notifier.ko",
+        "gunyah_loader.ko"
+      ],
       "prerequisite": "Validate matching hypervisor interface and resource-manager ABI; preserve memory ownership and isolation."
     },
     {
       "name": "mem-buf",
       "reference": "drivers/soc/qcom/mem_buf/Makefile; drivers/soc/qcom/Makefile",
-      "modules": ["mem_buf.ko", "mem_buf_dev.ko", "mem_buf_msgq.ko"],
+      "modules": [
+        "mem_buf.ko",
+        "mem_buf_dev.ko",
+        "mem_buf_msgq.ko"
+      ],
       "prerequisite": "Gunyah messaging and resource management, original secure-buffer and permission implementation."
     },
     {
       "name": "qrtr-gunyah",
       "reference": "net/qrtr/Makefile",
-      "modules": ["qrtr.ko", "qrtr_mhi.ko", "qrtr_tun.ko", "qrtr_gunyah.ko"],
+      "modules": [
+        "qrtr.ko",
+        "qrtr_mhi.ko",
+        "qrtr_tun.ko",
+        "qrtr_gunyah.ko"
+      ],
       "prerequisite": "Compatible Gunyah message transport, real resource-manager integration and device binding."
     },
     {
       "name": "iommu",
       "reference": "drivers/iommu/Makefile",
-      "modules": ["iommu_logger.ko", "qcom_iommu_util.ko", "qcom_iommu_debug.ko", "msm_dma_iommu_mapping.ko"],
-      "prerequisite": "Native ACK arm-smmu and io-pgtable API lifecycle; no default permissive mappings or fake attachments."
+      "modules": [
+        "iommu_logger.ko",
+        "qcom_iommu_util.ko",
+        "qcom_iommu_debug.ko",
+        "msm_dma_iommu_mapping.ko"
+      ],
+      "prerequisite": "Integrate native ACK arm-smmu lifecycle and checked reservations without weakening domain isolation; fastmap and extended vendor operations are not yet implemented.",
+      "partial_modules": {
+        "iommu_logger.ko": "compiled diagnostic API; native domain lifecycle integration not verified",
+        "qcom_iommu_util.ko": "checked DT range and reservation helpers only; no extended domain operations, fastmap, secure VMID or native attachment"
+      }
     },
     {
       "name": "dcvs",
       "reference": "drivers/soc/qcom/Makefile (dcvs/)",
-      "modules": ["qcom_dcvs.ko", "dcvs_fp.ko", "c1dcvs_scmi_v2.ko"],
-      "partial_modules": {"c1dcvs_scmi_v2.ko": "read-only scalar status; control ABI and DT binding unverified"},
+      "modules": [
+        "qcom_dcvs.ko",
+        "dcvs_fp.ko",
+        "c1dcvs_scmi_v2.ko"
+      ],
+      "partial_modules": {
+        "c1dcvs_scmi_v2.ko": "read-only scalar status; control ABI and DT binding unverified"
+      },
       "prerequisite": "C1DCVS status-only port; control ABI, firmware binding, clock, regulator and interconnect integration still require validation."
     },
     {
       "name": "display-gpu",
       "reference": "Pinned sm8750-vendor and sm8850-vendor display-drivers/msm and graphics-kernel in reference-sources.json",
-      "modules": ["msm_drm.ko", "msm_kgsl.ko", "governor_msm_adreno_tz.ko", "msm_hw_fence.ko", "msm_mmrm.ko"],
+      "modules": [
+        "msm_drm.ko",
+        "msm_kgsl.ko",
+        "governor_msm_adreno_tz.ko",
+        "msm_hw_fence.ko",
+        "msm_mmrm.ko"
+      ],
       "prerequisite": "Compatible IOMMU, heap/permission ABI, clocks, power domains, firmware and external module builds."
     }
   ]
