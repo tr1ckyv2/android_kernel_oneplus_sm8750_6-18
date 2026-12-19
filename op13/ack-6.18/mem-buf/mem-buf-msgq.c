@@ -345,6 +345,12 @@ static void mem_buf_process_alloc_resp(struct mem_buf_msgq_desc *desc, void *buf
 	struct mem_buf_txn *txn;
 	unsigned int noreclaim_flag;
 
+	if (size != sizeof(*alloc_resp)) {
+		pr_err("%s response received is not of correct size: %zu\n",
+		       __func__, size);
+		return;
+	}
+
 	mutex_lock(&desc->idr_mutex);
 	noreclaim_flag = memalloc_noreclaim_save();
 	txn = idr_find(&desc->txn_idr, hdr->txn_id);
@@ -522,11 +528,22 @@ err_msgq_register:
 }
 EXPORT_SYMBOL_GPL(mem_buf_msgq_register);
 
+void mem_buf_msgq_stop(void *mem_buf_msgq_hdl)
+{
+	struct mem_buf_msgq_desc *desc = mem_buf_msgq_hdl;
+
+	if (desc->recv_thr) {
+		kthread_stop(desc->recv_thr);
+		desc->recv_thr = NULL;
+	}
+}
+EXPORT_SYMBOL_GPL(mem_buf_msgq_stop);
+
 void mem_buf_msgq_unregister(void *mem_buf_msgq_hdl)
 {
 	struct mem_buf_msgq_desc *desc = mem_buf_msgq_hdl;
 
-	kthread_stop(desc->recv_thr);
+	mem_buf_msgq_stop(desc);
 	mutex_lock(&mem_buf_msgq_list_lock);
 	list_del(&desc->list);
 	mutex_unlock(&mem_buf_msgq_list_lock);

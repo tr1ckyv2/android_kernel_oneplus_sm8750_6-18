@@ -743,6 +743,12 @@ static int mem_buf_alloc_resp_hdlr(void *msgq, void *msg_buf, size_t size, void 
 	struct mem_buf_desc *membuf = out_buf;
 	int ret;
 
+	if (size != sizeof(*alloc_resp)) {
+		pr_err("%s: invalid allocation response size: %zu\n",
+		       __func__, size);
+		return -EINVAL;
+	}
+
 	trace_receive_alloc_resp_msg(alloc_resp);
 	if (!(mem_buf_capability & MEM_BUF_CAP_CONSUMER))
 		return -EPERM;
@@ -758,6 +764,20 @@ static int mem_buf_alloc_resp_hdlr(void *msgq, void *msg_buf, size_t size, void 
 	return ret;
 }
 
+static bool mem_buf_alloc_req_msg_valid(struct mem_buf_alloc_req *req, size_t size)
+{
+	size_t req_size = offsetof(struct mem_buf_alloc_req,
+				   acl_desc.acl_entries[1]);
+
+	if (size < req_size || get_alloc_req_nr_acl_entries(req) != 1)
+		return false;
+	if (get_alloc_req_src_mem_type(req) == MEM_BUF_DMAHEAP_MEM_TYPE)
+		return size == req_size + MEM_BUF_MAX_DMAHEAP_NAME_LEN;
+	if (get_alloc_req_src_mem_type(req) == MEM_BUF_BUDDY_MEM_TYPE)
+		return size == req_size;
+	return false;
+}
+
 /* Functions invoked when treating allocation requests to other VMs. */
 static void mem_buf_alloc_req_hdlr(void *msgq, void *_buf, size_t size)
 {
@@ -766,6 +786,12 @@ static void mem_buf_alloc_req_hdlr(void *msgq, void *_buf, size_t size)
 
 	if (!(mem_buf_capability & MEM_BUF_CAP_SUPPLIER))
 		return;
+
+	if (!mem_buf_alloc_req_msg_valid(_buf, size)) {
+		pr_err("%s: invalid allocation request size: %zu\n",
+		       __func__, size);
+		return;
+	}
 
 	rmt_msg = kmalloc(sizeof(*rmt_msg), GFP_KERNEL);
 	if (!rmt_msg)
@@ -791,6 +817,12 @@ static void mem_buf_relinquish_hdlr(void *msgq, void *_buf, size_t size)
 
 	if (!(mem_buf_capability & MEM_BUF_CAP_SUPPLIER))
 		return;
+
+	if (size != sizeof(struct mem_buf_alloc_relinquish)) {
+		pr_err("%s: invalid relinquish request size: %zu\n",
+		       __func__, size);
+		return;
+	}
 
 	rmt_msg = kmalloc(sizeof(*rmt_msg), GFP_KERNEL);
 	if (!rmt_msg)
@@ -1997,12 +2029,17 @@ int mem_buf_msgq_alloc(struct device *dev)
 err_msgq_register:
 	for (i = 0; i < num_msgqs; i++)
 		if (!IS_ERR_OR_NULL(msgqs[i]))
+			mem_buf_msgq_stop(msgqs[i]);
+	if (mem_buf_wq) {
+		destroy_workqueue(mem_buf_wq);
+		mem_buf_wq = NULL;
+	}
+	for (i = 0; i < num_msgqs; i++)
+		if (!IS_ERR_OR_NULL(msgqs[i]))
 			mem_buf_msgq_unregister(msgqs[i]);
 	kfree(msgqs);
 	num_msgqs = 0;
 	msgqs = NULL;
-	destroy_workqueue(mem_buf_wq);
-	mem_buf_wq = NULL;
 	return ret;
 }
 
@@ -2025,10 +2062,14 @@ void mem_buf_msgq_free(struct device *dev)
 			"Removing mem-buf driver while memory is still lent\n");
 	mutex_unlock(&mem_buf_xfer_mem_list_lock);
 	for (i = 0; i < num_msgqs; i++)
+		mem_buf_msgq_stop(msgqs[i]);
+	if (mem_buf_wq) {
+		destroy_workqueue(mem_buf_wq);
+		mem_buf_wq = NULL;
+	}
+	for (i = 0; i < num_msgqs; i++)
 		mem_buf_msgq_unregister(msgqs[i]);
 	kfree(msgqs);
 	num_msgqs = 0;
 	msgqs = NULL;
-	destroy_workqueue(mem_buf_wq);
-	mem_buf_wq = NULL;
 }
