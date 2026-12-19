@@ -45,13 +45,14 @@ jobs:
           clean: false
           fetch-depth: 1
 
-      - name: Host tools (pahole 1.30, bindgen, clang, Rust)
+      - name: Host tools - pahole 1.30 (cached in ~/host-tools)
         run: |
           set -euo pipefail
           ccache --max-size=9G || true
           T=$HOME/host-tools
           mkdir -p "$T/bin"
           if [ ! -x "$T/bin/pahole" ]; then
+            echo "building pahole 1.30..."
             rm -rf /tmp/dwarves
             git clone -q --depth 1 --branch v1.30 --recurse-submodules --shallow-submodules \
               https://github.com/acmel/dwarves /tmp/dwarves
@@ -59,20 +60,47 @@ jobs:
               -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX="$T" > /dev/null
             make -C /tmp/dwarves/build -j"$JOBS" > /dev/null
             make -C /tmp/dwarves/build install > /dev/null
+          else
+            echo "pahole already built: $("$T/bin/pahole" --version)"
           fi
           echo "$T/bin" >> "$GITHUB_PATH"
-          export PATH="$T/bin:$PATH"
-          pahole --version
-          bash scripts/get_clang.sh
+          "$T/bin/pahole" --version
+
+      - name: Host tools - clang r584948c (cached in toolchain/)
+        run: |
+          set -euo pipefail
+          if [ -x "$PWD/toolchain/clang-r584948c/bin/clang" ]; then
+            echo "clang already downloaded"
+          else
+            echo "downloading clang r584948c from googlesource..."
+            bash scripts/get_clang.sh
+          fi
           "$PWD/toolchain/clang-r584948c/bin/clang" --version | head -1
+          echo "LIBCLANG_PATH=$PWD/toolchain/clang-r584948c/lib" >> "$GITHUB_ENV"
+
+      - name: Host tools - Rust 1.91.1 (cached in ~/.rustup)
+        run: |
+          set -euo pipefail
           if ! rustup toolchain list | grep -q '^1\.91\.1'; then
+            echo "installing Rust 1.91.1..."
             rustup toolchain install 1.91.1 --profile minimal --component rust-src --component rustfmt > /dev/null
+          else
+            echo "Rust 1.91.1 already installed"
           fi
           rustup default 1.91.1
-          [ -x "$T/bin/bindgen" ] || cargo install -q bindgen-cli --version 0.72.1 --locked --root "$T"
-          echo "LIBCLANG_PATH=$PWD/toolchain/clang-r584948c/lib" >> "$GITHUB_ENV"
           rustc --version
-          bindgen --version
+
+      - name: Host tools - bindgen 0.72.1 (cached in ~/host-tools)
+        run: |
+          set -euo pipefail
+          T=$HOME/host-tools
+          if [ ! -x "$T/bin/bindgen" ]; then
+            echo "building bindgen-cli 0.72.1..."
+            cargo install -q bindgen-cli --version 0.72.1 --locked --root "$T"
+          else
+            echo "bindgen already built: $("$T/bin/bindgen" --version)"
+          fi
+          "$T/bin/bindgen" --version
           ccache -s || true
 
       - name: Sources
