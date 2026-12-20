@@ -227,7 +227,8 @@ def fetch_artifact_zip(lock, repo, token, dest):
 def fetch_ota(lock, temp):
     import ota_fetch
     ota = lock["ota"]
-    wanted = list(ota["images"].keys())
+    wanted = [name[:-4] if name.endswith(".img") else name
+              for name in ota["images"].keys()]
     ota_fetch.fetch_images(
         wanted,
         url=ota["url"],
