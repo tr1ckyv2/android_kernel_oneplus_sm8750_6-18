@@ -268,7 +268,7 @@ jobs:
           cp "$src/build_dlkm_images.py" "$src/verify_dlkm_package.py" \
              "$src/erofs_lib.py" "$src/ota_fetch.py" "$src/inputs_lock.py" \
              .freebuff/
-          cp "$src/inputs.lock.json" .freebuff/dlkm-fec-inputs.lock.json
+          cp "$GITHUB_WORKSPACE/kernel/$INPUTS_LOCK" .freebuff/dlkm-fec-inputs.lock.json
           cp "$src/tools/avbtool.py" .freebuff/tools/avbtool.py
           chmod 755 .freebuff/build_dlkm_images.py .freebuff/verify_dlkm_package.py \
                     .freebuff/inputs_lock.py .freebuff/tools/avbtool.py
@@ -321,7 +321,7 @@ jobs:
           fec --print-fec-size 16777216 --roots 2
           fec --print-fec-size 60719104 --roots 2
 
-      - name: Restore pinned DLKM inputs from persistent cache
+      - name: Restore pinned DLKM inputs from persistent cache and backup
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -329,6 +329,7 @@ jobs:
           python3 -B .freebuff/inputs_lock.py prepare \
             --lock .freebuff/dlkm-fec-inputs.lock.json \
             --cache-root "$HOME/.cache/op13-618/dlkm-fec-inputs" \
+            --backup-dir "$HOME/.cache/op13-618/dlkm-fec-inputs-backup" \
             --work-dir .freebuff \
             --repo "$GITHUB_REPOSITORY"
           test -f .freebuff/aosp-boot-50657632135/kernel.release
