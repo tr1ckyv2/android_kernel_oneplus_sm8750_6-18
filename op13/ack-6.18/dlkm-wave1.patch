@@ -96,7 +96,15 @@
  	cluster_gov->genpd->flags |= GENPD_FLAG_MIN_RESIDENCY;
 --- a/drivers/input/misc/qcom-hv-haptics.c
 +++ b/drivers/input/misc/qcom-hv-haptics.c
-@@ -8322,8 +8322,7 @@
+@@ -28,6 +28,7 @@
+ #include <linux/suspend.h>
+ #include <linux/types.h>
+ #include <linux/uaccess.h>
++#include <linux/vmalloc.h>
+ #include <linux/workqueue.h>
+ #include <linux/qpnp/qpnp-pbs.h>
+ #include <linux/remoteproc/qcom_rproc.h>
+@@ -8322,8 +8323,7 @@
  	mutex_init(&chip->play.lock);
  	disable_irq_nosync(chip->fifo_empty_irq);
  	chip->fifo_empty_irq_en = false;
@@ -106,7 +114,7 @@
  	INIT_DELAYED_WORK(&chip->stop_work, haptics_stop_constant_effect_play);
  	INIT_WORK(&chip->set_gain_work, haptics_set_gain_work);
  
-@@ -8479,7 +8478,7 @@
+@@ -8479,7 +8479,7 @@
  	return rc;
  }
  
@@ -115,7 +123,7 @@
  {
  	struct haptics_chip *chip = dev_get_drvdata(&pdev->dev);
  
-@@ -8500,7 +8499,7 @@
+@@ -8500,7 +8500,7 @@
  	input_unregister_device(chip->input_dev);
  	dev_set_drvdata(chip->dev, NULL);
  
@@ -356,6 +364,665 @@
 +#include <linux/platform_device.h>
  #include <linux/spinlock.h>
  #include <linux/types.h>
+ 
+--- a/drivers/spi/spi-msm-geni.c
++++ b/drivers/spi/spi-msm-geni.c
+@@ -22,6 +22,7 @@
+ #include <linux/spi/spi.h>
+ #include <linux/spinlock.h>
+ #include <linux/pinctrl/consumer.h>
++#include <linux/platform_device.h>
+ 
+ #define SPI_NUM_CHIPSELECT	(4)
+ /* modify timeout to 2s for oplus_consumer_ir spi mode */
+@@ -136,7 +137,7 @@
+ #include "spi-qup-trace.h"
+ 
+ /* FTRACE Logging */
+-void spi_trace_log(struct device *dev, const char *fmt, ...)
++static void spi_trace_log(struct device *dev, const char *fmt, ...)
+ {
+ 	struct va_format vaf = {
+ 		.fmt = fmt,
+@@ -151,7 +152,7 @@
+ }
+ 
+ struct gsi_desc_cb {
+-	struct spi_master *spi;
++	struct spi_controller *spi;
+ 	struct spi_transfer *xfer;
+ };
+ 
+@@ -252,7 +253,7 @@
+  *
+  * Return:	None
+  */
+-void geni_spi_se_dump_dbg_regs(struct geni_se *se, void __iomem *base,
++static void geni_spi_se_dump_dbg_regs(struct geni_se *se, void __iomem *base,
+ 				void *ipc)
+ {
+ 	u32 m_cmd0 = 0;
+@@ -435,10 +436,10 @@
+ {
+ 	struct platform_device *pdev = container_of(dev, struct
+ 						platform_device, dev);
+-	struct spi_master *spi = platform_get_drvdata(pdev);
++	struct spi_controller *spi = platform_get_drvdata(pdev);
+ 	struct spi_geni_master *geni_mas;
+ 
+-	geni_mas = spi_master_get_devdata(spi);
++	geni_mas = spi_controller_get_devdata(spi);
+ 
+ 	return scnprintf(buf, sizeof(int), "%d\n", geni_mas->max_data_dump_size);
+ }
+@@ -458,10 +459,10 @@
+ {
+ 	struct platform_device *pdev = container_of(dev, struct
+ 						platform_device, dev);
+-	struct spi_master *spi = platform_get_drvdata(pdev);
++	struct spi_controller *spi = platform_get_drvdata(pdev);
+ 	struct spi_geni_master *geni_mas;
+ 
+-	geni_mas = spi_master_get_devdata(spi);
++	geni_mas = spi_controller_get_devdata(spi);
+ 
+ 	spin_lock(&geni_mas->data_dump_lock);
+ 	if (kstrtoint(buf, 0, &geni_mas->max_data_dump_size)) {
+@@ -486,10 +487,10 @@
+ 	ssize_t ret = 0;
+ 	struct platform_device *pdev = container_of(dev, struct
+ 						platform_device, dev);
+-	struct spi_master *spi = platform_get_drvdata(pdev);
++	struct spi_controller *spi = platform_get_drvdata(pdev);
+ 	struct spi_geni_master *geni_mas;
+ 
+-	geni_mas = spi_master_get_devdata(spi);
++	geni_mas = spi_controller_get_devdata(spi);
+ 
+ 	if (geni_mas)
+ 		ret = scnprintf(buf, sizeof(int), "%d\n",
+@@ -519,10 +520,10 @@
+ 				struct device_attribute *attr, char *buf)
+ {
+ 	struct platform_device *pdev = to_platform_device(dev);
+-	struct spi_master *spi = platform_get_drvdata(pdev);
++	struct spi_controller *spi = platform_get_drvdata(pdev);
+ 	struct spi_geni_master *geni_mas;
+ 
+-	geni_mas = spi_master_get_devdata(spi);
++	geni_mas = spi_controller_get_devdata(spi);
+ 	if (!geni_mas)
+ 		return -EINVAL;
+ 
+@@ -544,11 +545,11 @@
+ 				 size_t size)
+ {
+ 	struct platform_device *pdev = to_platform_device(dev);
+-	struct spi_master *spi = platform_get_drvdata(pdev);
++	struct spi_controller *spi = platform_get_drvdata(pdev);
+ 	struct spi_geni_master *geni_mas;
+ 	char name[36];
+ 
+-	geni_mas = spi_master_get_devdata(spi);
++	geni_mas = spi_controller_get_devdata(spi);
+ 	if (!geni_mas)
+ 		return -EINVAL;
+ 
+@@ -598,19 +599,19 @@
+ 	dev_info(mas->dev, "spi slave setup done\n");
+ }
+ 
+-static int spi_slv_abort(struct spi_master *spi)
+-{
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++static int spi_slv_abort(struct spi_controller *spi)
++{
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 
+ 	complete_all(&mas->tx_cb);
+ 	complete_all(&mas->rx_cb);
+ 	return 0;
+ }
+ 
+-static struct spi_master *get_spi_master(struct device *dev)
++static struct spi_controller *get_spi_master(struct device *dev)
+ {
+ 	struct platform_device *pdev = to_platform_device(dev);
+-	struct spi_master *spi = platform_get_drvdata(pdev);
++	struct spi_controller *spi = platform_get_drvdata(pdev);
+ 
+ 	return spi;
+ }
+@@ -677,9 +678,9 @@
+ }
+ 
+ static int setup_fifo_params(struct spi_device *spi_slv,
+-					struct spi_master *spi)
+-{
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++					struct spi_controller *spi)
++{
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	u16 mode = spi_slv->mode;
+ 	u32 loopback_cfg = geni_read_reg(mas->base, SE_SPI_LOOPBACK);
+ 	u32 cpol = geni_read_reg(mas->base, SE_SPI_CPOL);
+@@ -708,7 +709,7 @@
+ 		cpha |= CPHA;
+ 
+ 	if (spi_slv->mode & SPI_CS_HIGH)
+-		demux_output_inv |= BIT(spi_slv->chip_select);
++		demux_output_inv |= BIT(spi_get_chipselect(spi_slv, 0));
+ 
+ 	if (spi_slv->controller_data) {
+ 		u32 cs_clk_delay = 0;
+@@ -726,7 +727,7 @@
+ 		(inter_words_delay | cs_clk_delay);
+ 	}
+ 
+-	demux_sel = spi_slv->chip_select;
++	demux_sel = spi_get_chipselect(spi_slv, 0);
+ 	mas->cur_speed_hz = spi_slv->max_speed_hz;
+ 	mas->cur_word_len = spi_slv->bits_per_word;
+ 
+@@ -761,10 +762,10 @@
+ }
+ 
+ 
+-static int select_xfer_mode(struct spi_master *spi,
++static int select_xfer_mode(struct spi_controller *spi,
+ 				struct spi_message *spi_msg)
+ {
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	int mode = GENI_SE_DMA;
+ 	int fifo_disable = (geni_read_reg(mas->base,  GENI_IF_DISABLE_RO) &
+ 							FIFO_IF_DISABLE);
+@@ -919,7 +920,7 @@
+ static void spi_gsi_ch_cb(struct dma_chan *ch, struct msm_gpi_cb const *cb,
+ 				void *ptr)
+ {
+-	struct spi_master *spi = ptr;
++	struct spi_controller *spi = ptr;
+ 	struct spi_geni_master *mas;
+ 
+ 	if (!ptr || !cb) {
+@@ -927,7 +928,7 @@
+ 		return;
+ 	}
+ 
+-	mas = spi_master_get_devdata(spi);
++	mas = spi_controller_get_devdata(spi);
+ 	switch (cb->cb_event) {
+ 	case MSM_GPI_QUP_NOTIFY:
+ 	case MSM_GPI_QUP_MAX_EVENT:
+@@ -968,7 +969,7 @@
+ 	struct msm_gpi_dma_async_tx_cb_param *cb_param =
+ 			(struct msm_gpi_dma_async_tx_cb_param *)cb;
+ 	struct gsi_desc_cb *desc_cb;
+-	struct spi_master *spi;
++	struct spi_controller *spi;
+ 	struct spi_transfer *xfer;
+ 	struct spi_geni_master *mas;
+ 
+@@ -980,7 +981,7 @@
+ 	desc_cb = (struct gsi_desc_cb *)cb_param->userdata;
+ 	spi = desc_cb->spi;
+ 	xfer = desc_cb->xfer;
+-	mas = spi_master_get_devdata(spi);
++	mas = spi_controller_get_devdata(spi);
+ 
+ 	if (xfer->rx_buf) {
+ 		if (cb_param->status == MSM_GPI_TCE_UNEXP_ERR) {
+@@ -1007,7 +1008,7 @@
+ {
+ 	struct msm_gpi_dma_async_tx_cb_param *cb_param = cb;
+ 	struct gsi_desc_cb *desc_cb;
+-	struct spi_master *spi;
++	struct spi_controller *spi;
+ 	struct spi_transfer *xfer;
+ 	struct spi_geni_master *mas;
+ 
+@@ -1019,7 +1020,7 @@
+ 	desc_cb = (struct gsi_desc_cb *)cb_param->userdata;
+ 	spi = desc_cb->spi;
+ 	xfer = desc_cb->xfer;
+-	mas = spi_master_get_devdata(spi);
++	mas = spi_controller_get_devdata(spi);
+ 
+ 	/*
+ 	 * Case when lock/unlock support is required:
+@@ -1064,9 +1065,9 @@
+  * Lock bus is done in runtime_resume and unlock
+  * bus is done in runtime_suspend.
+  */
+-static int spi_geni_lock_bus(struct spi_master *spi)
+-{
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++static int spi_geni_lock_bus(struct spi_controller *spi)
++{
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	struct msm_gpi_tre *lock_t = NULL;
+ 	int ret = 0, timeout = 0;
+ 	struct scatterlist *xfer_tx_sg = mas->gsi_lock_unlock->tx_sg;
+@@ -1122,9 +1123,9 @@
+ 	return ret;
+ }
+ 
+-static void spi_geni_unlock_bus(struct spi_master *spi)
+-{
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++static void spi_geni_unlock_bus(struct spi_controller *spi)
++{
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	struct msm_gpi_tre *unlock_t = NULL;
+ 	int ret = 0, timeout = 0;
+ 	struct scatterlist *xfer_tx_sg = mas->gsi_lock_unlock->tx_sg;
+@@ -1189,7 +1190,7 @@
+ static int setup_gsi_xfer(struct spi_transfer *xfer,
+ 				struct spi_geni_master *mas,
+ 				struct spi_device *spi_slv,
+-				struct spi_master *spi)
++				struct spi_controller *spi)
+ {
+ 	int ret = 0;
+ 	struct msm_gpi_tre *c0_tre = NULL;
+@@ -1267,7 +1268,7 @@
+ 		rx_nent++;
+ 	}
+ 
+-	cs |= spi_slv->chip_select;
++	cs |= spi_get_chipselect(spi_slv, 0);
+ 	if (!xfer->cs_change) {
+ 		if (!list_is_last(&xfer->transfer_list,
+ 					&spi->cur_msg->transfers))
+@@ -1405,11 +1406,11 @@
+ 	}
+ }
+ 
+-static int spi_geni_prepare_message(struct spi_master *spi,
++static int spi_geni_prepare_message(struct spi_controller *spi,
+ 					struct spi_message *spi_msg)
+ {
+ 	int ret = 0;
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	int count;
+ 	unsigned long long start_time;
+ 
+@@ -1503,10 +1504,10 @@
+ 	return ret;
+ }
+ 
+-static int spi_geni_unprepare_message(struct spi_master *spi_mas,
++static int spi_geni_unprepare_message(struct spi_controller *spi_mas,
+ 					struct spi_message *spi_msg)
+ {
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi_mas);
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi_mas);
+ 	int count = 0;
+ 	unsigned long long start_time;
+ 
+@@ -1598,9 +1599,9 @@
+  * is called before any actual transfer begins as it involves
+  * generic SW/HW intializations required for a spi transfer.
+  */
+-static int spi_geni_mas_setup(struct spi_master *spi)
+-{
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++static int spi_geni_mas_setup(struct spi_controller *spi)
++{
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	int proto = geni_se_read_proto(&mas->spi_rsc);
+ 	unsigned int major;
+ 	unsigned int minor;
+@@ -1748,9 +1749,9 @@
+ 	return ret;
+ }
+ 
+-static int spi_geni_prepare_transfer_hardware(struct spi_master *spi)
+-{
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++static int spi_geni_prepare_transfer_hardware(struct spi_controller *spi)
++{
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	int ret = 0, count = 0;
+ 	unsigned long long start_time;
+ 
+@@ -1826,9 +1827,9 @@
+ 	return ret;
+ }
+ 
+-static int spi_geni_unprepare_transfer_hardware(struct spi_master *spi)
+-{
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++static int spi_geni_unprepare_transfer_hardware(struct spi_controller *spi)
++{
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	int count = 0;
+ 	unsigned long long start_time;
+ 
+@@ -1874,7 +1875,7 @@
+ 
+ static int setup_fifo_xfer(struct spi_transfer *xfer,
+ 				struct spi_geni_master *mas, u16 mode,
+-				struct spi_master *spi)
++				struct spi_controller *spi)
+ {
+ 	int ret = 0;
+ 	u32 m_cmd = 0;
+@@ -2003,10 +2004,10 @@
+ 	return ret;
+ }
+ 
+-static void handle_fifo_timeout(struct spi_master *spi,
++static void handle_fifo_timeout(struct spi_controller *spi,
+ 					struct spi_transfer *xfer)
+ {
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	unsigned long timeout;
+ 	u32 rx_fifo_status;
+ 	int rx_wc, i;
+@@ -2124,13 +2125,13 @@
+ 	return ret;
+ }
+ 
+-static int spi_geni_transfer_one(struct spi_master *spi,
++static int spi_geni_transfer_one(struct spi_controller *spi,
+ 				struct spi_device *slv,
+ 				struct spi_transfer *xfer)
+ {
+ 	int ret = 0;
+ 	unsigned int xfer_timeout;
+-	struct spi_geni_master *mas = spi_master_get_devdata(spi);
++	struct spi_geni_master *mas = spi_controller_get_devdata(spi);
+ 	unsigned long timeout, xfer_timeout_jiffies;
+ 	unsigned long long start_time;
+ 
+@@ -2439,7 +2440,7 @@
+  */
+ static void spi_get_dt_property(struct platform_device *pdev,
+ 				struct spi_geni_master *geni_mas,
+-				struct spi_master *spi)
++				struct spi_controller *spi)
+ {
+ 	if (of_property_read_bool(pdev->dev.of_node, "qcom,le-vm")) {
+ 		geni_mas->is_le_vm = true;
+@@ -2514,7 +2515,7 @@
+ static int spi_geni_probe(struct platform_device *pdev)
+ {
+ 	int ret;
+-	struct spi_master *spi;
++	struct spi_controller *spi;
+ 	struct spi_geni_master *geni_mas;
+ 	struct resource *res;
+ 	bool slave_en;
+@@ -2532,12 +2533,12 @@
+ 	}
+ 
+ 	if (slave_en)
+-		spi->slave_abort = spi_slv_abort;
++		spi->target_abort = spi_slv_abort;
+ 
+ 	pr_info("boot_kpi: M - DRIVER GENI_SPI Init\n");
+ 
+ 	platform_set_drvdata(pdev, spi);
+-	geni_mas = spi_master_get_devdata(spi);
++	geni_mas = spi_controller_get_devdata(spi);
+ 	geni_mas->dev = dev;
+ 	geni_mas->spi_rsc.dev = dev;
+ 	geni_mas->spi_rsc.wrapper = dev_get_drvdata(dev->parent);
+@@ -2726,7 +2727,7 @@
+ 		}
+ 	}
+ 
+-	ret = spi_register_master(spi);
++	ret = spi_register_controller(spi);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to register SPI master\n");
+ 		goto spi_geni_probe_err;
+@@ -2752,15 +2753,15 @@
+ 	return ret;
+ spi_geni_probe_err:
+ 	dev_info(&pdev->dev, "%s: ret:%d\n", __func__, ret);
+-	spi_master_put(spi);
++	spi_controller_put(spi);
+ 	return ret;
+ }
+ 
+-static int spi_geni_remove(struct platform_device *pdev)
++static void spi_geni_remove(struct platform_device *pdev)
+ {
+ 	int ret;
+-	struct spi_master *master = platform_get_drvdata(pdev);
+-	struct spi_geni_master *geni_mas = spi_master_get_devdata(master);
++	struct spi_controller *master = platform_get_drvdata(pdev);
++	struct spi_geni_master *geni_mas = spi_controller_get_devdata(master);
+ 
+ 	sysfs_remove_file(&pdev->dev.kobj, &dev_attr_spi_slave_state.attr);
+ 	device_remove_file(geni_mas->dev, &dev_attr_capture_kpi);
+@@ -2769,7 +2770,7 @@
+ 	if (ret)
+ 		SPI_LOG_DBG(geni_mas->ipc, false, geni_mas->dev,
+ 		"%s failing at geni_icc_disable ret=%d\n", __func__, ret);
+-	spi_unregister_master(master);
++	spi_unregister_controller(master);
+ 	pm_runtime_put_noidle(&pdev->dev);
+ 	pm_runtime_disable(&pdev->dev);
+ 
+@@ -2784,7 +2785,7 @@
+ 
+ 	device_remove_file(&pdev->dev, &dev_attr_spi_max_dump_size);
+ 
+-	return 0;
++	return;
+ }
+ 
+ #if IS_ENABLED(CONFIG_PM)
+@@ -2808,7 +2809,7 @@
+ 	return 0;
+ }
+ 
+-static int spi_geni_levm_suspend_proc(struct spi_geni_master *geni_mas, struct spi_master *spi,
++static int spi_geni_levm_suspend_proc(struct spi_geni_master *geni_mas, struct spi_controller *spi,
+ 				      unsigned long long start_time)
+ {
+ 	int ret = 0;
+@@ -2845,8 +2846,8 @@
+ static int spi_geni_runtime_suspend(struct device *dev)
+ {
+ 	int ret = 0;
+-	struct spi_master *spi = get_spi_master(dev);
+-	struct spi_geni_master *geni_mas = spi_master_get_devdata(spi);
++	struct spi_controller *spi = get_spi_master(dev);
++	struct spi_geni_master *geni_mas = spi_controller_get_devdata(spi);
+ 	unsigned long long start_time;
+ 
+ 	start_time = geni_capture_start_time(&geni_mas->spi_rsc, geni_mas->ipc_log_kpi, __func__,
+@@ -2894,7 +2895,7 @@
+ 	return ret;
+ }
+ 
+-static int spi_geni_levm_resume_proc(struct spi_geni_master *geni_mas, struct spi_master *spi,
++static int spi_geni_levm_resume_proc(struct spi_geni_master *geni_mas, struct spi_controller *spi,
+ 				     unsigned long long start_time)
+ {
+ 	int ret = 0;
+@@ -2934,8 +2935,8 @@
+ static int spi_geni_runtime_resume(struct device *dev)
+ {
+ 	int ret = 0;
+-	struct spi_master *spi = get_spi_master(dev);
+-	struct spi_geni_master *geni_mas = spi_master_get_devdata(spi);
++	struct spi_controller *spi = get_spi_master(dev);
++	struct spi_geni_master *geni_mas = spi_controller_get_devdata(spi);
+ 	unsigned long long start_time;
+ 
+ 	start_time = geni_capture_start_time(&geni_mas->spi_rsc, geni_mas->ipc_log_kpi, __func__,
+@@ -3010,8 +3011,8 @@
+ static int spi_geni_suspend(struct device *dev)
+ {
+ 	int ret = 0;
+-	struct spi_master *spi = get_spi_master(dev);
+-	struct spi_geni_master *geni_mas = spi_master_get_devdata(spi);
++	struct spi_controller *spi = get_spi_master(dev);
++	struct spi_geni_master *geni_mas = spi_controller_get_devdata(spi);
+ 	unsigned long long start_time;
+ 
+ 	start_time = geni_capture_start_time(&geni_mas->spi_rsc, geni_mas->ipc_log_kpi, __func__,
+--- a/drivers/usb/typec/ucsi/ucsi_qti_glink.c
++++ b/drivers/usb/typec/ucsi/ucsi_qti_glink.c
+@@ -444,13 +444,14 @@
+ }
+ 
+ static void ucsi_qti_notify(struct ucsi_dev *udev, unsigned int offset,
+-			    struct ucsi_connector_status *status, size_t len)
+-{
++			    const void *status, size_t len)
++{
++	const u8 *buf = status;
+ 	u8 conn_partner_type;
+ 	bool cmd_requested;
+ 	struct constat_info_entry *entry;
+ 
+-	if (len != sizeof(*status))
++	if (len < 4)
+ 		return;
+ 
+ 	mutex_lock(&udev->notify_lock);
+@@ -463,7 +464,7 @@
+ 			return;
+ 
+ 		INIT_LIST_HEAD(&entry->node);
+-		conn_partner_type = UCSI_CONSTAT_PARTNER_TYPE(status->flags);
++		conn_partner_type = buf[3] >> 5;
+ 
+ 		switch (conn_partner_type) {
+ 		case UCSI_CONSTAT_PARTNER_TYPE_AUDIO:
+@@ -540,10 +541,54 @@
+ 	return rc;
+ }
+ 
++static int ucsi_qti_read_version(struct ucsi *ucsi, u16 *version)
++{
++	return ucsi_qti_read(ucsi, UCSI_VERSION, version, sizeof(*version));
++}
++
++static int ucsi_qti_read_cci(struct ucsi *ucsi, u32 *cci)
++{
++	return ucsi_qti_read(ucsi, UCSI_CCI, cci, sizeof(*cci));
++}
++
++static int ucsi_qti_read_message_in(struct ucsi *ucsi, void *val, size_t val_len)
++{
++	return ucsi_qti_read(ucsi, UCSI_MESSAGE_IN, val, val_len);
++}
++
++static int ucsi_qti_sync_control(struct ucsi *ucsi, u64 command, u32 *cci,
++				 void *data, size_t size)
++{
++	int ret;
++
++	ret = ucsi_qti_sync_write(ucsi, UCSI_CONTROL, &command, sizeof(command));
++	if (ret)
++		return ret;
++
++	if (cci) {
++		ret = ucsi_qti_read(ucsi, UCSI_CCI, cci, sizeof(*cci));
++		if (ret)
++			return ret;
++	}
++
++	if (data && size && cci && (*cci & UCSI_CCI_COMMAND_COMPLETE))
++		ret = ucsi_qti_read(ucsi, UCSI_MESSAGE_IN, data, size);
++
++	return ret;
++}
++
++static int ucsi_qti_async_control(struct ucsi *ucsi, u64 command)
++{
++	return ucsi_qti_async_write(ucsi, UCSI_CONTROL, &command, sizeof(command));
++}
++
+ static const struct ucsi_operations ucsi_qti_ops = {
+-	.read = ucsi_qti_read,
+-	.sync_write = ucsi_qti_sync_write,
+-	.async_write = ucsi_qti_async_write
++	.read_version = ucsi_qti_read_version,
++	.read_cci = ucsi_qti_read_cci,
++	.poll_cci = ucsi_qti_read_cci,
++	.read_message_in = ucsi_qti_read_message_in,
++	.sync_control = ucsi_qti_sync_control,
++	.async_control = ucsi_qti_async_control,
+ };
+ 
+ static int ucsi_setup(struct ucsi_dev *udev)
+@@ -699,7 +744,7 @@
+ 	return rc;
+ }
+ 
+-static int ucsi_remove(struct platform_device *pdev)
++static void ucsi_remove(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+ 	struct ucsi_dev *udev = dev_get_drvdata(dev);
+@@ -722,7 +767,7 @@
+ 	ipc_log_context_destroy(ucsi_ipc_log);
+ 	ucsi_ipc_log = NULL;
+ 
+-	return rc;
++	return;
+ }
+ 
+ static const struct of_device_id ucsi_match_table[] = {
+--- a/drivers/input/misc/qcom-hv-haptics-debugfs.c
++++ b/drivers/input/misc/qcom-hv-haptics-debugfs.c
+@@ -656,12 +656,12 @@
+ 	return rc;
+ }
+ 
+-void haptics_remove_debugfs(struct haptics_chip *chip)
++static void haptics_remove_debugfs(struct haptics_chip *chip)
+ {
+ 	debugfs_remove_recursive(chip->debugfs_dir);
+ }
+ 
+-int haptics_create_debugfs(struct haptics_chip *chip)
++static int haptics_create_debugfs(struct haptics_chip *chip)
+ {
+ 	struct dentry *hap_dir, *file;
+ 	int rc = 0;
+--- a/include/linux/usb/dwc3-msm.h
++++ b/include/linux/usb/dwc3-msm.h
+@@ -291,7 +291,7 @@
+ int msm_ep_set_mode(struct usb_ep *ep, enum usb_hw_ep_mode mode);
+ int dwc3_core_stop_hw_active_transfers(struct dwc3 *dwc);
+ #else
+-void dwc3_msm_notify_event(struct dwc3 *dwc,
++static inline void dwc3_msm_notify_event(struct dwc3 *dwc,
+ 		enum dwc3_notify_event event, unsigned int value)
+ { }
+ static inline int usb_gsi_ep_op(struct usb_ep *ep, void *op_data,
+@@ -314,13 +314,13 @@
+ { return -ENODEV; }
+ static inline int dwc3_msm_release_ss_lane(struct device *dev)
+ { return -ENODEV; }
+-int msm_ep_update_ops(struct usb_ep *ep)
+-{ return -ENODEV; }
+-int msm_ep_clear_ops(struct usb_ep *ep)
+-{ return -ENODEV; }
+-int msm_ep_set_mode(struct usb_ep *ep, enum usb_hw_ep_mode mode)
+-{ return -ENODEV; }
+-inline int dwc3_core_stop_hw_active_transfers(struct dwc3 *dwc)
++static inline int msm_ep_update_ops(struct usb_ep *ep)
++{ return -ENODEV; }
++static inline int msm_ep_clear_ops(struct usb_ep *ep)
++{ return -ENODEV; }
++static inline int msm_ep_set_mode(struct usb_ep *ep, enum usb_hw_ep_mode mode)
++{ return -ENODEV; }
++static inline int dwc3_core_stop_hw_active_transfers(struct dwc3 *dwc)
+ { return 0; }
+ #endif
  
 --- a/drivers/i2c/busses/i2c-qup-trace.h
 +++ b/drivers/i2c/busses/i2c-qup-trace.h
@@ -878,26 +1545,6 @@
  }
  
  /**
---- a/drivers/spi/spi-msm-geni.c
-+++ b/drivers/spi/spi-msm-geni.c
-@@ -2756,7 +2756,7 @@
- 	return ret;
- }
- 
--static int spi_geni_remove(struct platform_device *pdev)
-+static void spi_geni_remove(struct platform_device *pdev)
- {
- 	int ret;
- 	struct spi_master *master = platform_get_drvdata(pdev);
-@@ -2784,7 +2784,7 @@
- 
- 	device_remove_file(&pdev->dev, &dev_attr_spi_max_dump_size);
- 
--	return 0;
-+	return;
- }
- 
- #if IS_ENABLED(CONFIG_PM)
 --- a/drivers/i3c/master/i3c-master-msm-geni.c
 +++ b/drivers/i3c/master/i3c-master-msm-geni.c
 @@ -4007,7 +4007,7 @@
@@ -1013,23 +1660,3 @@
  }
  
  static const struct of_device_id eusb2_repeater_id_table[] = {
---- a/drivers/usb/typec/ucsi/ucsi_qti_glink.c
-+++ b/drivers/usb/typec/ucsi/ucsi_qti_glink.c
-@@ -699,7 +699,7 @@
- 	return rc;
- }
- 
--static int ucsi_remove(struct platform_device *pdev)
-+static void ucsi_remove(struct platform_device *pdev)
- {
- 	struct device *dev = &pdev->dev;
- 	struct ucsi_dev *udev = dev_get_drvdata(dev);
-@@ -722,7 +722,7 @@
- 	ipc_log_context_destroy(ucsi_ipc_log);
- 	ucsi_ipc_log = NULL;
- 
--	return rc;
-+	return;
- }
- 
- static const struct of_device_id ucsi_match_table[] = {
