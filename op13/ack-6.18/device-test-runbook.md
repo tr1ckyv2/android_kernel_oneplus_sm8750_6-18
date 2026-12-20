@@ -14,10 +14,17 @@ ayrı açık onay ve tam yedek ister. AVB/imza doğrulaması kapatılmaz; ana
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/` | dlkm-fec run `50681262232`, commit `a8624a1e5`; girdiler `inputs.lock.json` (sha256 `4cc7ebfc...`) | CI `--require-fec-parity` → `VERIFY DLKM OK`; yerel doğrulama geçti (yerel `fec` yok, parite byte kontrolü CI'da) |
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/` | stok 6.6 OTA `lineage-24.0-20261215-nightly-dodge-signed.zip`; OTA manifest sha256 `0948d86f...` | 10/10 imaj hash + AVB kapsamı geçti; `verify-rollback-set.py --rom-zip ...` OK; manifest sha256 `4d2e97db57c6a5f62647db5a99ed15bfc3f96e3c59e571ce2a824042a65a8ff1` |
 
-Cihaza yazmadan önce çalışma kökünde host doğrulamasını tekrar çalıştır:
+Cihaza yazmadan önce çalışma kökünde tek komutla host ön kontrolünü
+çalıştır (`adb`/`fastboot` sürümü, 14 GiB boş alan ve kanıt dosyası dahil):
 
 ```bash
-py -3 -B op13/ack-6.18/verify-rollback-set.py --rom-zip lineage-24.0-20261215-nightly-dodge-signed.zip
+py -3 -B kernel/op13/ack-6.18/host-precheck.py
+```
+
+Ayrıntılar §5'te. Alt komutları tek tek çalıştırmak gerekirse:
+
+```bash
+py -3 -B kernel/op13/ack-6.18/verify-rollback-set.py --rom-zip lineage-24.0-20261215-nightly-dodge-signed.zip
 py -3 -B .freebuff/verify_test_package.py
 py -3 -B .freebuff/verify_dlkm_package.py
 sha256sum OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/{boot,vendor_boot,dtbo}.img
@@ -111,8 +118,9 @@ AVB doğrulama kapsamı ve durum:
 
 ### 2.1 Ham `super` yedeği (ayrı onay, aşama D öncesi zorunlu)
 
-Yedek, cihazda henüz hiçbir yazma yapılmadan önce alınır. PC'de en az 14 GB
-boş yer olmalı. Önce A yöntemini dene; cihaz desteklemiyorsa B'ye geç.
+Yedek, cihazda henüz hiçbir yazma yapılmadan önce alınır. PC'de en az 14 GiB
+(15,032,385,536 bayt) boş yer olmalı; `super.img` beklenen boyutu
+13,329,498,112 bayttır. Önce A yöntemini dene; cihaz desteklemiyorsa B'ye geç.
 
 A) fastbootd `fetch` (cihaz destekliyorsa):
 
@@ -203,8 +211,10 @@ fastbootd'de mevcut partition boyutlarını oku.
 
 ### 3.1 Aşama D öncesi zorunlu kapılar
 
-1. Host doğrulaması: test, DLKM ve dönüş paketleri hash + AVB kontrollerinden
-   geçmiş olmalı; `system_dlkm` yeni imaj 16,777,216 bayt doğrulanmalı.
+1. Host ön kontrolü (§5 tek komut): test, DLKM ve dönüş paketleri hash + AVB
+   kontrollerinden geçmiş, 6.6 ROM ZIP'i doğrulanmış, 14 GiB boş alan ve
+   `adb`/`fastboot` araçları hazır olmalı; `system_dlkm` yeni imaj 16,777,216
+   bayt doğrulanmalı.
 2. Aşama B (ilk 6.18 açılışı, yalnız boot/vendor_boot/dtbo) ve aşama C
    (modül check-only) başarıyla tamamlanmış olmalı. `init_boot`, ana `vbmeta`,
    `vbmeta_system`, `vbmeta_vendor`, DLKM ve `super` bu aşamalarda stok kalır.
@@ -551,3 +561,42 @@ payload manifest doğrulaması, `uname -r`, `/proc/modules`, `dmesg`,
 `pstore`/ramoops, `avbtool` çıktıları.
 Aynı başarısız imajı tekrar tekrar deneme; hata kanıtını alıp dur. Bu runbook
 hazırlanırken cihaza hiçbir komut gönderilmedi ve hiçbir partition yazılmadı.
+
+## 5. Host ön kontrolü (tek komut, cihazsız)
+
+Bu komut cihaza bağlanmadan paketleri, 6.6 ROM ZIP'ini, disk alanını ve
+`adb`/`fastboot` araçlarını denetler; sonucu kanıt dosyasına yazar. `adb
+devices` veya `fastboot devices` çalıştırmaz; cihaz envanteri ayrı onaylı
+Aşama A'dır.
+
+```bash
+py -3 -B kernel/op13/ack-6.18/host-precheck.py
+```
+
+Kontroller:
+
+- Test paketi: 3 imajın boyut/SHA256 değeri + `.freebuff/verify_test_package.py`.
+- DLKM paketi: 4 imajın boyut/SHA256 değeri + `.freebuff/verify_dlkm_package.py`.
+- Dönüş paketi: manifest sha256 `4d2e97db...ff1`, 10 imaj/README dosya seti +
+  `verify-rollback-set.py --rom-zip`.
+- 6.6 ROM ZIP'i: 3,191,272,844 bayt, sha256 `8125d509...037ad`, payload
+  manifest ve metadata hash doğrulaması.
+- Boş alan: varsayılan olarak çalışma kökünün diski; en az 14 GiB
+  (15,032,385,536 bayt). Yedek başka diske alınacaksa `--backup-dir` ver.
+- Araçlar: `adb` ve `fastboot` dosyası + `--version` (PATH, Android SDK veya
+  ortak `platform-tools` klasörlerinde aranır). PATH dışında bulunursa PASS
+  verir ama uyarı yazar; cihaz komutlarından önce dizini PATH'e ekle.
+- Kanıt: varsayılan
+  `host-precheck-evidence/host-precheck-<UTC-zaman>.txt`. İstenirse:
+
+```bash
+py -3 -B kernel/op13/ack-6.18/host-precheck.py \
+  --backup-dir D:/phone-backup \
+  --evidence host-precheck-evidence/cihaz-oncesi.txt
+```
+
+Çıkış kodu: tüm kontroller geçerse `0` (uyarı olabilir), herhangi bir kontrol
+FAIL olursa `1`; kanıt dosyası hata durumunda da yazılır. `adb`/`fastboot`
+PATH dışındaysa Git Bash oturumunda örneğin
+`export PATH="$PATH:/c/platform-tools"` ile dizini ekle; `--adb` ve
+`--fastboot` ile tam yol da verilebilir.
