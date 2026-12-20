@@ -340,6 +340,7 @@ class TestBundle(unittest.TestCase):
 
     def test_rpmh_legacy_driver_contract(self):
         source = (HERE / "qcom-rpmh-regulator-legacy.c").read_text()
+        self.assertIn("#include <linux/of_platform.h>", source)
         for text in ("qcom,rpmh-vrm-regulator", "qcom,rpmh-arc-regulator",
                      "qcom,rpmh-xob-regulator", "qcom,rpmh-pbs-regulator",
                      "rpmh_regulator_probe", "aggregate_requests",
