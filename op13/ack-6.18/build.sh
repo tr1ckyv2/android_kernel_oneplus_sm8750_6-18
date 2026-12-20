@@ -271,5 +271,22 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
         python3 "$here/observed-audit.py" "$DIST_DIR" --ack "$ack"
         python3 "$here/boot-chain-audit.py" "$DIST_DIR"
     fi
+    if [[ -d "$modules" ]]; then
+        test -s "$DIST_DIR/msm_drm.ko" || {
+            echo "Missing msm_drm.ko for service module verification" >&2
+            exit 1
+        }
+        cp "$symvers" "$DIST_DIR/vendor-modules/op13-vendor.symvers"
+        install -m 755 "$here/device-module-check.sh" \
+            "$DIST_DIR/vendor-modules/device-module-check.sh"
+        python3 "$here/service-modules.py" "$DIST_DIR"
+        echo "Verified OnePlus service module CRCs, vermagic and load order"
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            echo "Verified OnePlus service module CRCs, vermagic and load order" \
+                >> "$GITHUB_STEP_SUMMARY"
+            echo "Device preflight (check only): sh /data/local/tmp/op13-module-test/vendor-modules/device-module-check.sh" \
+                >> "$GITHUB_STEP_SUMMARY"
+        fi
+    fi
 fi
 ccache -s

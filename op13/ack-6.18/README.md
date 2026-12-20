@@ -341,6 +341,32 @@ BUILD_AOSP_BOOT=true for a local build. The output includes:
   cross-partition hard dependencies. Not a partition image or load list.
 * First-stage, system_dlkm and vendor_dlkm reference coverage tables.
   These compare names to the pinned Lineage lists, not ABI compatibility.
+* `vendor-modules/` — the compiled OnePlus service modules and display helper.
+  `service-modules.py` checks their ELF headers, `.modinfo` names, full
+  vermagic against in-tree modules, `__versions` CRCs against the same-build
+  `Module.symvers` plus `op13-vendor.symvers`, in-tree prerequisites and the
+  dependency-first load order. It writes `modules.tsv`, `load-order.txt`,
+  `in-tree-prerequisites.tsv`, `device-manifest.tsv`, `service-modules.json`
+  and `device-module-check.sh` into `vendor-modules/`. The build never loads
+  a module on a device.
+
+For a safe device preflight, copy only the module set and run the default
+read-only check:
+
+```sh
+adb push "$DIST_DIR/vendor-modules" /data/local/tmp/op13-module-test/
+adb push "$DIST_DIR/msm_drm.ko" /data/local/tmp/op13-module-test/
+adb shell sh /data/local/tmp/op13-module-test/vendor-modules/device-module-check.sh
+```
+
+The check compares `uname -r`, SHA256, vermagic, in-tree first-stage
+prerequisites and already-loaded target modules. It prints the planned
+`insmod` order and loads nothing. `--load` is an explicit root-only opt-in
+that runs `insmod` in dependency order, stops on the first failure and
+prints a manual reverse `rmmod` list; it never unloads modules automatically.
+If `CONFIG_MODULE_SIG_FORCE` is off, unsigned external modules can load but
+taint the kernel, so review the warning in `service-modules.json` first.
+Do not mix 6.6 modules with this 6.18 kernel.
 
 This is an input to a matching AOSP device build, not an AK3 installer or
 a replacement vendor_boot/DTBO/DLKM image. The ROM must be rebuilt with
