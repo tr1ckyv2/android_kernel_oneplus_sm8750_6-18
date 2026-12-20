@@ -58,7 +58,7 @@ cp "$here/qcom_cpucp.c" "$tmp/drivers/mailbox/"
 for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile" drivers/mailbox/Makefile; do
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
-cat "$here/Kconfig" > "$tmp/drivers/Kconfig.dodge"
+cat "$here/Kconfig" "$here/dlkm-wave1.kconfig" > "$tmp/drivers/Kconfig.dodge"
 printf '\nsource "drivers/Kconfig.dodge"\n' >> "$tmp/drivers/Kconfig"
 printf '\nobj-$(CONFIG_SM_TCSRCC_SUN) += tcsrcc-sun.o\n' >> "$tmp/$clk/Makefile"
 printf '\nobj-$(CONFIG_SM_GPUCC_SUN) += gpucc-sun.o\n' >> "$tmp/$clk/Makefile"
@@ -235,6 +235,143 @@ for overlay in dodge-{23821,23893}-sun-overlay{,-T0}; do
     printf '#include "dodge-bindings.h"\n#include "oplus/%s.dts"\n#include "dodge-display.dtsi"\n' "$overlay" > "$tmp/$dt/$overlay.dtso"
     printf 'dtb-y += %s.dtbo\n' "$overlay" >> "$tmp/$dt/Makefile"
 done
+
+# First DLKM wave: stage downstream drivers missing from the ACK tree.
+wave1_src=(
+    kernel/msm_sysstats.c
+    drivers/irqchip/msm_show_resume_irq.c
+    drivers/soc/qcom/qcom_cpuss_sleep_stats.c
+    drivers/cpuidle/governors/qcom-lpm.c
+    drivers/cpuidle/governors/qcom-cluster-lpm.c
+    drivers/cpuidle/governors/qcom-lpm-sysfs.c
+    drivers/input/misc/qpnp-power-on.c
+    drivers/input/misc/qcom-hv-haptics.c
+    drivers/input/misc/qcom-hv-haptics-debugfs.c
+    drivers/iio/adc/qcom-spmi-adc5-gen3.c
+    drivers/iio/adc/qti-glink-adc.c
+    drivers/mfd/qcom-i2c-pmic.c
+    drivers/tty/serial/msm_geni_serial.c
+    drivers/i2c/busses/i2c-msm-geni.c
+    drivers/spi/spi-msm-geni.c
+    drivers/i3c/master/i3c-master-msm-geni.c
+    drivers/dma/qcom/msm_gpi.c
+    drivers/soc/qcom/crm-v2.c
+    drivers/soc/qcom/pcie-pdc.c
+    drivers/usb/phy/phy-msm-ssusb-qmp.c
+    drivers/usb/phy/phy-msm-snps-eusb2.c
+    drivers/usb/phy/phy-msm-m31-eusb2.c
+    drivers/usb/repeater/repeater.c
+    drivers/usb/repeater/repeater-qti-pmic-eusb2.c
+    drivers/usb/redriver/redriver.c
+    drivers/usb/typec/ucsi/ucsi_qti_glink.c
+    drivers/soc/qcom/altmode-glink.c
+    drivers/soc/qcom/qti_pmic_glink.c
+    drivers/regulator/qti-fixed-regulator.c
+    drivers/regulator/qcom-amoled-regulator.c
+    drivers/leds/leds-qti-flash.c
+    drivers/leds/leds-qpnp-vibrator-ldo.c
+)
+wave1_hdr=(
+    drivers/cpuidle/governors/qcom-lpm.h
+    drivers/cpuidle/governors/trace-qcom-lpm.h
+    drivers/cpuidle/governors/trace-cluster-lpm.h
+    drivers/dma/qcom/msm_gpi_mmio.h
+    drivers/i2c/busses/i2c-qup-trace.h
+    drivers/i3c/master/i3c-qup-trace.h
+    drivers/soc/qcom/trace-crm.h
+    drivers/spi/spi-qup-trace.h
+    drivers/tty/serial/serial_trace.h
+    include/dt-bindings/input/qcom,qpnp-power-on.h
+    include/linux/input/qpnp-power-on.h
+    include/linux/ipc_logging.h
+    include/linux/leds-qti-flash.h
+    include/linux/msm_gpi.h
+    include/linux/msm_sysstats.h
+    include/linux/pinctrl/qcom-pinctrl.h
+    include/linux/pogo_common.h
+    include/linux/qcom-geni-se-common.h
+    include/linux/qpnp/qpnp-pbs.h
+    include/linux/qti-regmap-debugfs.h
+    include/linux/regulator/debug-regulator.h
+    include/linux/sched/walt.h
+    include/linux/soc/qcom/altmode-glink.h
+    include/linux/soc/qcom/battery_charger.h
+    include/linux/soc/qcom/qcom_hv_haptics.h
+    include/linux/soc/qcom/qti_pmic_glink.h
+    include/linux/usb/dwc3-msm.h
+    include/linux/usb/redriver.h
+    include/linux/usb/repeater.h
+    include/linux/usb/ucsi_glink.h
+    include/soc/oplus/system/boot_mode.h
+    include/soc/qcom/crm.h
+    include/soc/qcom/pcie-pdc.h
+    include/trace/events/qcom_haptics.h
+    include/uapi/linux/msm_geni_serial.h
+    include/uapi/linux/msm_sysstats.h
+)
+for path in "${wave1_src[@]}" "${wave1_hdr[@]}"; do
+    mkdir -p "$tmp/$(dirname "$path")"
+    cp "$lineage/$path" "$tmp/$path"
+done
+wave1_makefile() {
+    local path="$1"; shift
+    mkdir -p "$tmp/$(dirname "$path")"
+    git -C "$ack" show "HEAD:$path" > "$tmp/$path"
+    printf '\n' >> "$tmp/$path"
+    for line in "$@"; do printf '%s\n' "$line" >> "$tmp/$path"; done
+}
+wave1_makefile kernel/Makefile \
+    'obj-$(CONFIG_MSM_SYSSTATS) += msm_sysstats.o'
+wave1_makefile drivers/irqchip/Makefile \
+    'obj-$(CONFIG_QCOM_SHOW_RESUME_IRQ) += msm_show_resume_irq.o'
+printf '\nobj-$(CONFIG_QCOM_CPUSS_SLEEP_STATS) += qcom_cpuss_sleep_stats.o\n' >> "$tmp/$socq/Makefile"
+printf 'obj-$(CONFIG_QCOM_CRM_V2) += crm-v2.o\n' >> "$tmp/$socq/Makefile"
+printf 'obj-$(CONFIG_QCOM_PCIE_PDC) += pcie-pdc.o\n' >> "$tmp/$socq/Makefile"
+printf 'obj-$(CONFIG_QTI_ALTMODE_GLINK) += altmode-glink.o\n' >> "$tmp/$socq/Makefile"
+printf 'obj-$(CONFIG_QTI_PMIC_GLINK) += qti_pmic_glink.o\n' >> "$tmp/$socq/Makefile"
+wave1_makefile drivers/cpuidle/governors/Makefile \
+    'CFLAGS_qcom_lpm.o := -I$(src)' \
+    'obj-$(CONFIG_CPU_IDLE_GOV_QCOM_LPM) += qcom_lpm.o' \
+    'qcom_lpm-y += qcom-lpm.o' \
+    'qcom_lpm-y += qcom-cluster-lpm.o' \
+    'qcom_lpm-y += qcom-lpm-sysfs.o'
+wave1_makefile drivers/input/misc/Makefile \
+    'obj-$(CONFIG_INPUT_QPNP_POWER_ON) += qpnp-power-on.o' \
+    'obj-$(CONFIG_INPUT_QCOM_HV_HAPTICS) += qcom-hv-haptics.o'
+wave1_makefile drivers/iio/adc/Makefile \
+    'obj-$(CONFIG_QCOM_SPMI_ADC5_GEN3) += qcom-spmi-adc5-gen3.o' \
+    'obj-$(CONFIG_QTI_GLINK_ADC) += qti-glink-adc.o'
+wave1_makefile drivers/mfd/Makefile \
+    'obj-$(CONFIG_MFD_I2C_PMIC) += qcom-i2c-pmic.o'
+wave1_makefile drivers/tty/serial/Makefile \
+    'CFLAGS_msm_geni_serial.o := -D__DISABLE_TRACE_MMIO__' \
+    'obj-$(CONFIG_SERIAL_MSM_GENI) += msm_geni_serial.o'
+wave1_makefile drivers/i2c/busses/Makefile \
+    'obj-$(CONFIG_I2C_MSM_GENI) += i2c-msm-geni.o'
+wave1_makefile drivers/spi/Makefile \
+    'obj-$(CONFIG_SPI_MSM_GENI) += spi-msm-geni.o'
+wave1_makefile drivers/i3c/master/Makefile \
+    'obj-$(CONFIG_I3C_MASTER_MSM_GENI) += i3c-master-msm-geni.o'
+wave1_makefile drivers/dma/qcom/Makefile \
+    'obj-$(CONFIG_MSM_GPI_DMA) += msm_gpi.o'
+wave1_makefile drivers/usb/Makefile \
+    'obj-$(CONFIG_USB_REPEATER) += repeater/' \
+    'obj-$(CONFIG_USB_REDRIVER) += redriver/'
+mkdir -p "$tmp/drivers/usb/repeater" "$tmp/drivers/usb/redriver"
+printf 'obj-$(CONFIG_USB_REPEATER) += repeater.o\nobj-$(CONFIG_QTI_PMIC_EUSB2_REPEATER) += repeater-qti-pmic-eusb2.o\n' > "$tmp/drivers/usb/repeater/Makefile"
+printf 'obj-$(CONFIG_USB_REDRIVER) += redriver.o\n' > "$tmp/drivers/usb/redriver/Makefile"
+wave1_makefile drivers/usb/phy/Makefile \
+    'obj-$(CONFIG_USB_MSM_SSPHY_QMP) += phy-msm-ssusb-qmp.o' \
+    'obj-$(CONFIG_USB_MSM_EUSB2_PHY) += phy-msm-snps-eusb2.o' \
+    'obj-$(CONFIG_USB_M31_MSM_EUSB2_PHY) += phy-msm-m31-eusb2.o'
+wave1_makefile drivers/usb/typec/ucsi/Makefile \
+    'obj-$(CONFIG_UCSI_QTI_GLINK) += ucsi_qti_glink.o'
+wave1_makefile drivers/regulator/Makefile \
+    'obj-$(CONFIG_REGULATOR_QTI_FIXED_VOLTAGE) += qti-fixed-regulator.o' \
+    'obj-$(CONFIG_REGULATOR_QCOM_AMOLED) += qcom-amoled-regulator.o'
+wave1_makefile drivers/leds/Makefile \
+    'obj-$(CONFIG_LEDS_QTI_FLASH) += leds-qti-flash.o' \
+    'obj-$(CONFIG_LEDS_QPNP_VIBRATOR_LDO) += leds-qpnp-vibrator-ldo.o'
 
 while IFS= read -r -d '' path; do
     dest="$ack/${path#"$tmp"/}"

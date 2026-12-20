@@ -1,0 +1,315 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Kconfig symbols for the first downstream DLKM wave staged by stage.sh.
+config MSM_SYSSTATS
+	tristate "Export system/task statistics through netlink"
+	depends on NET
+	depends on MULTIUSER
+	help
+	  Export system and task statistics through generic netlink
+	  interface. Userspace can retrieve these statistics via netlink
+	  socket.
+	  If unsure, say N
+
+config QCOM_SHOW_RESUME_IRQ
+	tristate "Enable logging of interrupts that could have caused resume"
+	depends on PM
+	depends on ARM_GIC || ARM_GIC_V3
+	help
+	  This option logs wake up interrupts that have triggered just before
+	  the resume loop unrolls. It helps to debug to know any unnecessary
+	  wake up interrupts that causes system to come out of low power modes.
+	  Say Y if you want to debug why the system resumed.
+
+config QCOM_CPUSS_SLEEP_STATS
+	tristate "Qualcomm Technologies, Inc. (QTI) CPUSS sleep stats driver"
+	depends on DEBUG_FS
+	help
+	 Qualcomm Technologies, Inc. (QTI) CPUSS sleep stats driver to get
+	 hardware LPM counts and residency for particular core/cluster
+	 low power modes. This driver creates debugfs entry which provide
+	 provision to read those counters.
+
+config CPU_IDLE_GOV_QCOM_LPM
+	tristate "Qualcomm Technologies, Inc. CPU and Cluster governor"
+	depends on ARCH_QCOM
+	depends on ARM_PSCI_CPUIDLE
+	help
+	  This governor implements effective cpu and cluster idle state
+	  selection with help of scheduler inputs, cpu idle state prediction
+	  and cluster idle state prediction algorithms.
+
+	  The predicted sleep time, latency requirement for the
+	  CPU and the idle state chosen based on the parameters are all
+	  logged in the trace.
+
+config INPUT_QPNP_POWER_ON
+	tristate "QPNP PMIC Power-on support"
+	depends on SPMI
+	help
+	  This option enables device driver support for the power-on
+	  functionality of Qualcomm Technologies, Inc. PNP PMICs.  It supports
+	  reporting the change in status of the KPDPWR_N line (connected to the
+	  power-key) as well as reset features.
+
+config QCOM_SPMI_ADC5_GEN3
+	tristate "Qualcomm Technologies Inc. SPMI PMIC5 GEN3 ADC"
+	depends on SPMI
+	select REGMAP_SPMI
+	select QCOM_VADC_COMMON
+	help
+	  This is the IIO Voltage PMIC5 Gen3 ADC driver for Qualcomm Technologies Inc.
+
+	  The driver supports multiple channels read. The ADC is a 16-bit
+	  sigma-delta ADC. The hardware supports calibrated results for
+	  conversion requests and clients include reading voltage phone
+	  power, on board system thermistors connected to the PMIC ADC,
+	  PMIC die temperature, charger temperature, battery current, USB voltage
+	  input, voltage signals connected to supported PMIC GPIO inputs. The
+	  hardware supports internal pull-up for thermistors and can choose between
+	  a 100k, 30k and 400k pull up using the ADC channels.
+
+	  To compile this driver as a module, choose M here: the module will
+	  be called qcom-spmi-adc5-gen3.
+
+config QTI_GLINK_ADC
+	tristate "Qualcomm Technologies Inc. PMIC Glink ADC"
+	depends on QTI_PMIC_GLINK
+	help
+	  This is the IIO PMIC Glink ADC driver for Qualcomm Technologies, Inc.
+	  PMICs.  It supports reading multiple ADC channels using the Glink
+	  interface to communicate with charger firmware.  Channel value
+	  conversion is performed in firmware.  Both converted and raw values
+	  can be read.
+
+config MFD_I2C_PMIC
+	tristate "QTI I2C PMIC support"
+	depends on I2C && OF
+	select IRQ_DOMAIN
+	select REGMAP_I2C
+	help
+	  This enables support for controlling Qualcomm Technologies, Inc.
+	  PMICs over I2C. The driver controls interrupts, and provides register
+	  access for all of the device's peripherals.  Some QTI PMIC chips
+	  support communication over both I2C and SPMI.
+
+config SERIAL_MSM_GENI
+	tristate "MSM on-chip GENI HW based serial port support"
+	depends on ARCH_QCOM
+	depends on QCOM_GENI_SE
+
+config I2C_MSM_GENI
+	tristate "Qualcomm Technologies Inc.'s GENI based I2C controller"
+	depends on ARCH_QCOM || COMPILE_TEST
+	depends on QCOM_GENI_SE
+	default n
+	help
+	  This driver supports GENI serial engine based I2C controller in
+	  master mode on the Qualcomm Technologies Inc.'s SoCs. If you say
+	  yes to this option, support will be included for the built-in I2C
+	  interface on the Qualcomm Technologies Inc.'s SoCs.
+
+	  This driver can also be built as a module.  If so, the module
+	  will be called i2c-msm-geni.
+
+config SPI_MSM_GENI
+	tristate "Qualcomm Technologies Inc.'s GENI based SPI controller"
+	depends on QCOM_GENI_SE
+	help
+	  This driver supports GENI serial engine based SPI controller in
+	  master mode on the Qualcomm Technologies Inc.'s SoCs. If you say
+	  yes to this option, support will be included for the built-in SPI
+	  interface on the Qualcomm Technologies Inc.'s SoCs.
+
+	  This driver can also be built as a module.  If so, the module
+	  will be called spi-msm-geni.
+
+config I3C_MASTER_MSM_GENI
+	tristate "Qualcomm Technologies Inc GENI based I3C controller"
+	depends on ARCH_QCOM
+	depends on I3C
+	depends on QCOM_GENI_SE
+	help
+	  If you say yes to this option, support will be included for the
+	  built-in I3C interface on the Qualcomm Technologies Inc SoCs.
+
+	  This driver can also be built as a module.  If so, the module
+	  will be called i3c-master-msm-geni.
+
+config MSM_GPI_DMA
+	tristate "Qualcomm Technologies Inc GPI DMA support"
+	depends on ARCH_QCOM
+	select DMA_ENGINE
+	select DMA_VIRTUAL_CHANNELS
+	help
+	  Enable support for the QCOM GPI DMA controller. This controller
+	  provides DMA capabilities for a variety of peripheral buses such
+	  as I2C, UART, and SPI. By using GPI dmaengine driver, bus drivers
+	  can use a standardize interface that is protocol independent to
+	  transfer data between DDR and peripheral.
+
+config QCOM_CRM_V2
+	tristate "Qualcomm Technologies, Inc. (QTI) CRM-V2 driver"
+	depends on QCOM_RPMH && (ARCH_QCOM || COMPILE_TEST)
+	help
+	  Support for communication with the hardened-CRM blocks in
+	  Qualcomm Technologies, Inc. (QTI) SoCs. CRM-V2 provides interface
+	  to vote desired power state of resources local to a subsystem. A set
+	  of hardware components aggregate requests for these resources and
+	  help apply the aggregated power state on the resource.
+
+config QCOM_PCIE_PDC
+	tristate "Qualcomm Technologies, Inc. (QTI) PCIe PDC driver"
+	depends on (QCOM_CRM || QCOM_CRM_V2) && (ARCH_QCOM || COMPILE_TEST)
+	help
+	  Support for enabling PCIe PDC interrupts in Qualcomm Technologies, Inc.
+	  (QTI) SoCs. PCIe PDC driver provides interfaces to configure PDC interrupt
+	  type and enable or disable them so that during system sleep can exit without
+	  involving CPU subsystem.
+
+config USB_MSM_SSPHY_QMP
+	tristate "MSM SSUSB QMP PHY Driver"
+	depends on ARCH_QCOM || COMPILE_TEST
+	select USB_PHY
+	help
+	  Enable this to support the SuperSpeed USB transceiver on MSM chips.
+	  This driver supports the PHY which uses the QSCRATCH-based register
+	  set for its control sequences, normally paired with newer DWC3-based
+	  SuperSpeed controllers.
+
+config USB_MSM_EUSB2_PHY
+	tristate "MSM EUSB2 PHY Driver"
+	depends on ARCH_QCOM || COMPILE_TEST
+	select USB_PHY
+	help
+	  Enable this to support the USB EUSB2 PHY on MSM chips. This driver
+	  supports reset and initialization sequence, and also perform required
+	  set of operations with used repeater for USB HS/FS/LS functionality.
+
+	  To compile this driver as a module, choose M here.
+
+config USB_M31_MSM_EUSB2_PHY
+	tristate "M31 MSM EUSB2 PHY Driver"
+	depends on ARCH_QCOM || COMPILE_TEST
+	select USB_PHY
+	help
+	  Enable this to support the M31 EUSB2 PHY on MSM chips. This driver
+	  supports reset and initialization sequence, and also perform required
+	  set of operations with used repeater for USB HS/FS/LS functionality.
+
+	  To compile this driver as a module, choose M here.
+
+config QTI_PMIC_EUSB2_REPEATER
+	tristate "QTI PMIC eUSB2 repeater driver"
+	depends on USB_REPEATER && SPMI
+	select REGMAP_SPMI
+	help
+	  Enable this to support the USB EUSB2 REPEATER on PMIC chips. This driver
+	  provides support to reset, initialiated, power up and configure eUSB2
+	  repeater for USB HS/FS/LS functionality where eUSB2 repeater is used.
+
+	  To compile this driver as a module, choose M here.
+
+config USB_REPEATER
+	tristate "usb repeater framework"
+	help
+	  Enable this to allow eUSB2 PHY driver and connected repeater driver
+	  to bind with together, and provide eUS2 PHY driver ways to perform
+	  set of operations with repeater for USB2 functionality using eUSB2
+	  PHY and eUSB2 repeater.
+
+config USB_REDRIVER
+	tristate "USB super speed (plus) redriver support"
+	help
+	  USB super speed (plus) redriver chip used to improve
+	  USB signal which have long path(USB connector <-->
+	  FPC cable <---> USB PHY).
+
+	  Normally this kind of chip have i2c bus interface.
+
+config UCSI_QTI_GLINK
+	tristate "UCSI Interface Driver for QTI PMIC"
+	depends on QTI_PMIC_GLINK
+	help
+	  This driver enables UCSI support on Qualcomm Technologies, Inc.
+	  platforms that expose UCSI interface to communicate with PPM which is
+	  charger firmware running on the remote subsystem (e.g. DSP) over PMIC
+	  Glink.
+
+	  To compile the driver as a module, choose M here: the module will be
+	  called ucsi_qti_glink.
+
+config QTI_ALTMODE_GLINK
+	tristate "Type-C alternate mode over GLINK"
+	depends on QTI_PMIC_GLINK
+	help
+	  The Qualcomm Technologies, Inc. Type-C alternate mode driver provides
+	  an interface for Type-C alternate mode clients to receive data such
+	  as Pin Assignment Notifications from the Type-C stack running on a
+	  remote subsystem (e.g. DSP) via the PMIC GLINK interface.
+
+config QTI_PMIC_GLINK
+	tristate "Enable support for PMIC GLINK"
+	depends on RPMSG
+	select QCOM_RPROC_COMMON
+	select QCOM_PDR_HELPERS
+	help
+	  The PMIC Glink driver provides the interface for clients to
+	  communicate over GLink for sending and receiving data to charger
+	  firmware that runs on a remote subsystem like DSP which supports
+	  charging and gauging.
+	  This enables clients to read and write battery charging parameters.
+
+config REGULATOR_QTI_FIXED_VOLTAGE
+	tristate "QTI fixed voltage regulator support"
+	help
+	  This driver provides support for fixed voltage regulators which are
+	  controlled via a GPIO.  It also supports proxy consumer voting and
+	  debug features utilized on Qualcomm Technologies, Inc. boards.  Use
+	  this driver in place of the fixed voltage regulator driver if these
+	  additional features are required.
+
+config REGULATOR_QCOM_AMOLED
+	tristate "Qualcomm Technologies, Inc. AMOLED support"
+	depends on SPMI
+	help
+	  Supports the OLEDB/AB/IBB module in the Qualcomm Technologies, Inc.
+	  PMICs. Exposes regulators to control the triple power supply
+	  positive, negative and bias for the AMOLED display panel. It also
+	  allows configurability for the various bias-voltage parameters.
+
+config INPUT_QCOM_HV_HAPTICS
+	tristate "QTI High Voltage Haptics support"
+	depends on MFD_SPMI_PMIC
+	help
+	  This option enables device driver support for the high voltage haptics
+	  peripheral found on Qualcomm Technologies, Inc. PMICs.  The high voltage
+	  haptics peripheral is capable of driving either LRA or ERM vibrators with
+	  drive voltage up to 10 V, and its 5 integrated pattern sources can be used
+	  for playing different vibration effects. To compile this driver as a module,
+	  choose M here: the module will be called qcom-hv-haptics.
+
+config LEDS_QTI_FLASH
+	tristate "Support for QTI Flash LEDs"
+	depends on LEDS_CLASS_FLASH
+	depends on MFD_SPMI_PMIC
+	select LEDS_TRIGGERS
+	help
+	  This driver supports flash LED peripheral that is present on
+	  some Qualcomm Technologies, Inc. PMICs (e.g. PM8350C).  It can
+	  configure the flash LED target current for several independent
+	  channels. It also supports various over current and over
+	  temperature mitigation features.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called leds-qti-flash.
+
+config LEDS_QPNP_VIBRATOR_LDO
+	tristate "Vibrator-LDO support for QPNP PMIC"
+	depends on LEDS_CLASS && MFD_SPMI_PMIC
+	help
+	  This option enables device driver support for the vibrator-ldo
+	  peripheral found on Qualcomm Technologies, Inc. QPNP PMICs.
+	  The vibrator-ldo peripheral is capable of driving ERM vibrators.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called leds-qpnp-vibrator-ldo.
