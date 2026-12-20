@@ -17,6 +17,9 @@ DEFAULT_PKG = ROOT / "OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package"
 AVBTOOL = ROOT / ".freebuff" / "tools" / "avbtool.py"
 EROFS_LIB = ROOT / ".freebuff" / "erofs_lib.py"
 STOCK_DIR = ROOT / ".freebuff" / "ota_stock"
+INPUTS_LOCK_LIB = ROOT / ".freebuff" / "inputs_lock.py"
+LOCK_FILE = ROOT / ".freebuff" / "dlkm-fec-inputs.lock.json"
+OTA_MANIFEST = ROOT / ".freebuff" / "ota_manifest.bin"
 AVB_KEY_SHA1 = "2597c218aae470a130f61162feaae70afd97f011"
 STOCK_ROLLBACK = 1796083200
 AVB_SALT = "a9fdf0576fafdaeff16d234e6d46fe50a6bff29d62a8229495c5f87246c3cd65"
@@ -113,6 +116,8 @@ def main():
     check(manifest["verification"]["fec_generated"] is True, "FEC flag")
     check(manifest["verification"]["fec_parity_recomputed"] is True,
           "FEC parity recompute flag")
+    check(manifest["verification"].get("inputs_locked") is True,
+          "inputs lock flag")
 
     artifact = ROOT / manifest["source_artifact"]
     check(manifest["source_artifact"] == ".freebuff/aosp-boot-50657632135",
@@ -129,6 +134,29 @@ def main():
             revisions[parts[0]] = parts[1]
     check(manifest["revisions"] == revisions and
           revisions["lineage"][:9] == manifest["commit"], "revisions")
+
+    lock_mod = load_module("inputs_lock_verify_local", INPUTS_LOCK_LIB)
+    try:
+        lock, lock_sha = lock_mod.load_lock_file(LOCK_FILE)
+        lock_mod.verify_artifact_tree(lock, artifact)
+        lock_mod.verify_ota_tree(lock, STOCK_DIR, OTA_MANIFEST)
+    except lock_mod.LockError as exc:
+        check(False, f"inputs lock: {exc}")
+    lock_info = manifest.get("inputs_lock", {})
+    check(lock_info.get("file") == ".freebuff/dlkm-fec-inputs.lock.json",
+          "manifest inputs lock file")
+    check(lock_info.get("sha256") == lock_sha, "manifest inputs lock sha")
+    check(lock_info.get("aosp_boot_run_id") == lock["aosp_boot"]["run_id"],
+          "manifest inputs run id")
+    check(lock_info.get("aosp_boot_artifact_name") ==
+          lock["aosp_boot"]["artifact_name"], "manifest inputs artifact name")
+    check(lock_info.get("aosp_boot_tree_sha256") ==
+          lock["aosp_boot"]["tree_sha256"], "manifest inputs tree sha")
+    check(lock_info.get("ota_url") == lock["ota"]["url"],
+          "manifest inputs OTA url")
+    check(lock_info.get("ota_manifest_size") == lock["ota"]["manifest_size"] and
+          lock_info.get("ota_manifest_sha256") ==
+          lock["ota"]["manifest_sha256"], "manifest inputs OTA manifest")
 
     images = manifest["images"]
     check(set(images) == {"system_dlkm.img", "vendor_dlkm.img",

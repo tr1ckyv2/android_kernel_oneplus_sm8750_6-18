@@ -240,8 +240,7 @@ jobs:
         shell: bash
     env:
       FEC_PIN: 105feceb38e156f3b529322d85217b65437aa480
-      AOSP_BOOT_RUN_ID: '50657632135'
-      AOSP_BOOT_ARTIFACT_NAME: op13-aosp-boot-50657632135-1
+      INPUTS_LOCK: op13/ack-6.18/dlkm-fec/inputs.lock.json
     steps:
       - name: Verify runner and prerequisite tools
         run: |
@@ -267,10 +266,13 @@ jobs:
           src="$GITHUB_WORKSPACE/kernel/op13/ack-6.18/dlkm-fec"
           mkdir -p .freebuff/tools .freebuff/ota_stock
           cp "$src/build_dlkm_images.py" "$src/verify_dlkm_package.py" \
-             "$src/erofs_lib.py" "$src/ota_fetch.py" .freebuff/
+             "$src/erofs_lib.py" "$src/ota_fetch.py" "$src/inputs_lock.py" \
+             .freebuff/
+          cp "$src/inputs.lock.json" .freebuff/dlkm-fec-inputs.lock.json
           cp "$src/tools/avbtool.py" .freebuff/tools/avbtool.py
           chmod 755 .freebuff/build_dlkm_images.py .freebuff/verify_dlkm_package.py \
-                    .freebuff/tools/avbtool.py
+                    .freebuff/inputs_lock.py .freebuff/tools/avbtool.py
+          sha256sum .freebuff/dlkm-fec-inputs.lock.json
           curl -fsSL \
             "https://android.googlesource.com/platform/external/avb/+/refs/heads/main/test/data/testkey_rsa4096.pem?format=TEXT" \
             | base64 -d > .freebuff/tools/testkey_rsa4096.pem
@@ -319,27 +321,18 @@ jobs:
           fec --print-fec-size 16777216 --roots 2
           fec --print-fec-size 60719104 --roots 2
 
-      - name: Download aosp-boot artifact and stock OTA references
+      - name: Restore pinned DLKM inputs from persistent cache
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          artifacts="$RUNNER_TEMP/op13-aosp-boot-artifacts.json"
-          curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$AOSP_BOOT_RUN_ID/artifacts?per_page=100" \
-            -o "$artifacts"
-          artifact_id="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); xs=[a["id"] for a in d.get("artifacts",[]) if a.get("name")==sys.argv[2] and not a.get("expired",False)]; assert len(xs)==1, [(a.get("name"),a.get("expired")) for a in d.get("artifacts",[])]; print(xs[0])' "$artifacts" "$AOSP_BOOT_ARTIFACT_NAME")"
-          echo "aosp-boot run $AOSP_BOOT_RUN_ID artifact $AOSP_BOOT_ARTIFACT_NAME id $artifact_id"
-          zip="$RUNNER_TEMP/op13-aosp-boot-artifact.zip"
-          curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
-            -o "$zip"
-          python3 -m zipfile -e "$zip" .freebuff/aosp-boot-50657632135
+          python3 -B .freebuff/inputs_lock.py prepare \
+            --lock .freebuff/dlkm-fec-inputs.lock.json \
+            --cache-root "$HOME/.cache/op13-618/dlkm-fec-inputs" \
+            --work-dir .freebuff \
+            --repo "$GITHUB_REPOSITORY"
           test -f .freebuff/aosp-boot-50657632135/kernel.release
           grep -q . .freebuff/aosp-boot-50657632135/kernel.release
-          python3 -B .freebuff/ota_fetch.py vbmeta_system vbmeta_vendor system_dlkm vendor_dlkm
           sha256sum .freebuff/ota_stock/*.img
 
       - name: Build DLKM images with FEC

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Extract selected partition images from the OTA payload using range requests."""
+import argparse
 import hashlib
 import lzma
 import struct
-import sys
 import urllib.request
 from pathlib import Path
 
@@ -17,8 +17,8 @@ OUT_DIR = Path(".freebuff/ota_stock")
 BLOCK = 4096
 
 
-def range_fetch(start, end):
-    request = urllib.request.Request(URL)
+def range_fetch(url, start, end):
+    request = urllib.request.Request(url)
     request.add_header("Range", f"bytes={start}-{end}")
     with urllib.request.urlopen(request, timeout=300) as response:
         data = response.read()
@@ -73,26 +73,36 @@ def parse_extent(blob):
     return start, count
 
 
-def main():
-    header = range_fetch(PAYLOAD_OFFSET, PAYLOAD_OFFSET + HEADER_SIZE - 1)
+def fetch_images(wanted, url=URL, payload_offset=PAYLOAD_OFFSET,
+                 manifest_file=MANIFEST_FILE, out_dir=OUT_DIR,
+                 manifest_size_expected=None, manifest_sha256=None):
+    header = range_fetch(url, payload_offset, payload_offset + HEADER_SIZE - 1)
     version = struct.unpack_from(">Q", header, 4)[0]
     manifest_size = struct.unpack_from(">Q", header, 12)[0]
     meta_sig_size = struct.unpack_from(">I", header, 20)[0]
     if version != 2:
         raise SystemExit(f"unexpected version {version}")
-    manifest = (MANIFEST_FILE.read_bytes()
-                if MANIFEST_FILE.is_file() else b"")
-    if len(manifest) != manifest_size:
+    if manifest_size_expected is not None and manifest_size != manifest_size_expected:
+        raise SystemExit(f"manifest size {manifest_size} != pinned {manifest_size_expected}")
+    manifest = (manifest_file.read_bytes()
+                if manifest_file.is_file() else b"")
+    bad_hash = (manifest and manifest_sha256 is not None and
+                hashlib.sha256(manifest).hexdigest() != manifest_sha256)
+    if len(manifest) != manifest_size or bad_hash:
         print("fetching payload manifest via range request")
-        manifest = range_fetch(PAYLOAD_OFFSET + HEADER_SIZE,
-                               PAYLOAD_OFFSET + HEADER_SIZE + manifest_size - 1)
+        manifest = range_fetch(url, payload_offset + HEADER_SIZE,
+                               payload_offset + HEADER_SIZE + manifest_size - 1)
         if len(manifest) != manifest_size:
             raise SystemExit("manifest size mismatch")
-        MANIFEST_FILE.parent.mkdir(parents=True, exist_ok=True)
-        MANIFEST_FILE.write_bytes(manifest)
-    data_base = PAYLOAD_OFFSET + HEADER_SIZE + manifest_size + meta_sig_size
+        if manifest_sha256 is not None:
+            actual_manifest = hashlib.sha256(manifest).hexdigest()
+            if actual_manifest != manifest_sha256:
+                raise SystemExit(f"manifest hash mismatch {actual_manifest} != "
+                                 f"{manifest_sha256}")
+        manifest_file.parent.mkdir(parents=True, exist_ok=True)
+        manifest_file.write_bytes(manifest)
+    data_base = payload_offset + HEADER_SIZE + manifest_size + meta_sig_size
     print("data base offset", data_base, "meta_sig", meta_sig_size)
-    wanted = sys.argv[1:]
     parts = {}
     for number, wire, blob in parse_fields(manifest):
         if number != 13 or wire != 2:
@@ -118,7 +128,7 @@ def main():
             elif inum == 2 and iwire == 2:
                 digest = ivalue
         parts[name] = (size, digest, ops)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     for name in wanted:
         if name not in parts:
             raise SystemExit(f"partition not found: {name}")
@@ -149,7 +159,7 @@ def main():
             elif op_type in (0, 8):
                 if data_offset + data_length > 4_000_000_000:
                     raise SystemExit("bad data range")
-                raw = range_fetch(data_base + data_offset,
+                raw = range_fetch(url, data_base + data_offset,
                                   data_base + data_offset + data_length - 1)
                 if data_hash is not None:
                     actual = hashlib.sha256(raw).digest()
@@ -176,9 +186,27 @@ def main():
         actual = hashlib.sha256(image).hexdigest()
         if digest is not None and bytes.fromhex(actual) != digest:
             raise SystemExit(f"{name}: full image hash mismatch {actual} != {digest.hex()}")
-        out = OUT_DIR / f"{name}.img"
+        out = out_dir / f"{name}.img"
         out.write_bytes(image)
         print(f"wrote {out} sha256={actual}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--url", default=URL)
+    parser.add_argument("--payload-offset", type=int, default=PAYLOAD_OFFSET)
+    parser.add_argument("--manifest-file", default=str(MANIFEST_FILE))
+    parser.add_argument("--out-dir", default=str(OUT_DIR))
+    parser.add_argument("--manifest-size", type=int)
+    parser.add_argument("--manifest-sha256")
+    parser.add_argument("parts", nargs="+")
+    args = parser.parse_args()
+    fetch_images(args.parts, url=args.url,
+                 payload_offset=args.payload_offset,
+                 manifest_file=Path(args.manifest_file),
+                 out_dir=Path(args.out_dir),
+                 manifest_size_expected=args.manifest_size,
+                 manifest_sha256=args.manifest_sha256)
 
 
 if __name__ == "__main__":
