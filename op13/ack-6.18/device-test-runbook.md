@@ -12,12 +12,12 @@ ayrı açık onay ve tam yedek ister. AVB/imza doğrulaması kapatılmaz; ana
 |---|---|---|
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/` | aosp-boot run `50657632135`, commit `a8624a1e5` | `.freebuff/verify_test_package.py` → `VERIFY OK` |
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/` | dlkm-fec run `50681262232`, commit `a8624a1e5`; girdiler `inputs.lock.json` (sha256 `4cc7ebfc...`) | CI `--require-fec-parity` → `VERIFY DLKM OK`; yerel doğrulama geçti (yerel `fec` yok, parite byte kontrolü CI'da) |
-| `OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/` | stok 6.6 OTA `lineage-24.0-20261215-nightly-dodge-signed.zip`; OTA manifest sha256 `0948d86f...` | 10/10 imaj hash + AVB kapsamı geçti; `verify-rollback-set.py` OK; manifest sha256 `f8b2703548396a8e3d08b3dcce776631e97c82d4b6a046d886977cc53222134b` |
+| `OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/` | stok 6.6 OTA `lineage-24.0-20261215-nightly-dodge-signed.zip`; OTA manifest sha256 `0948d86f...` | 10/10 imaj hash + AVB kapsamı geçti; `verify-rollback-set.py --rom-zip ...` OK; manifest sha256 `4d2e97db57c6a5f62647db5a99ed15bfc3f96e3c59e571ce2a824042a65a8ff1` |
 
 Cihaza yazmadan önce çalışma kökünde host doğrulamasını tekrar çalıştır:
 
 ```bash
-py -3 -B op13/ack-6.18/verify-rollback-set.py
+py -3 -B op13/ack-6.18/verify-rollback-set.py --rom-zip lineage-24.0-20261215-nightly-dodge-signed.zip
 py -3 -B .freebuff/verify_test_package.py
 py -3 -B .freebuff/verify_dlkm_package.py
 sha256sum OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/{boot,vendor_boot,dtbo}.img
@@ -27,8 +27,10 @@ sha256sum OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/{system_dlkm,vendor_dl
 `verify-rollback-set.py` paket dosya kümesini, boyut/SHA256 değerlerini,
 AVB footer/hashtree kontrollerini, `vbmeta*` RSA imzalarını, chain
 anahtarlarını, `init_boot` descriptor'ını ve stok DLKM descriptor eşleşmesini
-kontrol eder. `avbtool.py`/`testkey_rsa4096.pem` farklı yerdeyse
-`--avbtool` ve `--key` ver. `verify_dlkm_package.py` yerelde `fec` yoksa
+kontrol eder. `--rom-zip` verilince tam ROM ZIP'inin boyut/SHA256 değerini,
+payload manifest hash'ini ve payload metadata hash'ini de doğrular.
+`avbtool.py`/`testkey_rsa4096.pem` farklı yerdeyse `--avbtool` ve `--key` ver.
+`verify_dlkm_package.py` yerelde `fec` yoksa
 parite byte kontrolünü atlar; CI logunda `FEC parity bytes verified` ve
 `VERIFY DLKM OK` vardır.
 
@@ -75,8 +77,8 @@ birebir eşleşti.
 AVB doğrulama kapsamı ve durum:
 
 - **Host seti tamam:** 10/10 stok imaj OTA manifest hash'i ile eşleşti;
-  `verify-rollback-set.py` geçti. `manifest.json` sha256
-  `f8b2703548396a8e3d08b3dcce776631e97c82d4b6a046d886977cc53222134b`.
+  `verify-rollback-set.py --rom-zip ...` geçti. `manifest.json` sha256
+  `4d2e97db57c6a5f62647db5a99ed15bfc3f96e3c59e571ce2a824042a65a8ff1`.
   Paket cihaza yüklenmedi.
 - **Yapılan AVB kontrolleri:** `boot`, `vendor_boot`, `dtbo`, `recovery`
   için `avbtool verify_image --key testkey`; `init_boot` için `verify_image`
@@ -97,12 +99,13 @@ AVB doğrulama kapsamı ve durum:
   alınmalı; beklenen boyut 13,329,498,112 bayt. Yöntem ve geri yükleme
   aşağıda. Bu yedek alınmadan `device_test_ready=false`; aşama D'ye
   başlanmaz.
-- **Eksik: tam 6.6 ROM ZIP'i.** URL HEAD `200`, boyut 3,191,272,844 bayt;
-  resmi LineageOS API (`https://download.lineageos.org/api/v2/devices/dodge/builds`)
-  bu dosya için sha256
-  `8125d5094d7ac3aff34b01ac3872660d6031239b9f21ee82d322a19a46e037ad`
-  verir. ZIP indirilmedi; yerel SHA256 doğrulanmadı ve geri yükleme yolu
-  cihazda denenmedi.
+- **Tam 6.6 ROM ZIP'i yerel ve doğrulandı:** çalışma kökündeki
+  `lineage-24.0-20261215-nightly-dodge-signed.zip` 3,191,272,844 bayt ve
+  sha256 `8125d5094d7ac3aff34b01ac3872660d6031239b9f21ee82d322a19a46e037ad`;
+  bu değer resmi LineageOS API (`https://download.lineageos.org/api/v2/devices/dodge/builds`)
+  ile eşleşir. `payload.bin` manifest sha256 `0948d86f...`, payload metadata
+  hash'i doğrulandı; `unzip -t` temiz. Cihazda `super` yedeği dışında zorunlu
+  bir dosya eksiği yok; ROM geri yükleme yolu cihazda henüz denenmedi.
 - **`userdata`:** Paketler `userdata`'ya dokunmaz; yine de cihaz testi
   öncesinde kişisel veriler ayrıca yedeklenir.
 
@@ -149,19 +152,23 @@ Boyut veya hash uyuşmazsa yedeği silip tekrar al; iki yöntem de çalışmazsa
 dur, aşama D'ye başlama. `super.img`'yi depoya ekleme; cihaz dışında salt
 okunur sakla ve hash'ini kanıt listesine yaz.
 
-### 2.2 Tam 6.6 ROM yedeği
+### 2.2 Tam 6.6 ROM yedeği (yerel, doğrulandı)
+
+ZIP çalışma kökünde: `lineage-24.0-20261215-nightly-dodge-signed.zip`.
+Yerel doğrulama:
 
 ```bash
-curl -fL -o lineage-24.0-20261215-nightly-dodge-signed.zip \
-  https://mirrorbits.lineageos.org/full/dodge/20261215/lineage-24.0-20261215-nightly-dodge-signed.zip
 stat -c %s lineage-24.0-20261215-nightly-dodge-signed.zip   # 3191272844
 sha256sum lineage-24.0-20261215-nightly-dodge-signed.zip     # 8125d509...037ad
+py -3 -B op13/ack-6.18/verify-rollback-set.py --rom-zip lineage-24.0-20261215-nightly-dodge-signed.zip
+unzip -t lineage-24.0-20261215-nightly-dodge-signed.zip      # No errors detected
 ```
 
-Bu ZIP indirilmedi; yukarıdaki hash resmi API'den pinlendi, yerel doğrulama
-ve cihazda geri yükleme testi aşama D öncesi tamamlanmalıdır. Geri yükleme
-için resmi LineageOS dodge recovery/OTA yöntemini kullan; yöntem cihazda
-denenmeden aşama D'ye girilmez.
+Beklenen: boyut 3,191,272,844; sha256 `8125d509...037ad` (resmi LineageOS
+API ile aynı); payload manifest sha256 `0948d86f...`; payload metadata hash
+OK; `unzip -t` temiz. Arşiv tamamdır. Geri yükleme için resmi LineageOS
+dodge recovery/OTA yöntemini kullan; bu geri yükleme yolu cihazda henüz
+denenmedi ve açık risk olarak kayıtlıdır (`restore_path_tested_on_device=false`).
 
 ## 3. `system_dlkm` resize planı
 
@@ -202,8 +209,9 @@ fastbootd'de mevcut partition boyutlarını oku.
    (modül check-only) başarıyla tamamlanmış olmalı. `init_boot`, ana `vbmeta`,
    `vbmeta_system`, `vbmeta_vendor`, DLKM ve `super` bu aşamalarda stok kalır.
 3. Cihazdan salt-okunur `super` yedeği alınmış, SHA256'sı kaydedilmiş ve
-   cihaz dışına kopyalanmış olmalı. Tam 6.6 ROM indirilmiş/doğrulanmış ve
-   geri yükleme yolu yazılı olmalı. Bu kapı kapanmadan D'ye girilmez.
+   cihaz dışına kopyalanmış olmalı. Tam 6.6 ROM kökte ve SHA256'sı
+   doğrulanmış olmalı; geri yükleme adımları yazılı olmalı. Bu kapı
+   kapanmadan D'ye girilmez.
 4. Ayrı açık onay, yeterli batarya ve güvenilir USB bağlantısı olmalı.
    Bilinmeyen imza veya boyut uyuşmazlığında flaşlama durur.
 
@@ -361,7 +369,7 @@ Hash uyuşmazsa cihazı boot etme; tekrar yaz veya 3'e geç. Bu blok yazma
 komutudur, ayrı açık onay ve doğrulanmış yedek ister.
 
 3. Tam 6.6 ROM'u resmi LineageOS dodge recovery/OTA yöntemiyle yeniden yükle.
-   ZIP'i 2.2'deki sha256 ile doğrula; bu yol henüz cihazda test edilmedi.
+   Kökteki ZIP 2.2'de doğrulandı; geri yükleme yolu cihazda henüz test edilmedi.
 
 Geri dönüş doğrulaması: `current-slot` başlangıçtaki `SLOT` ile aynı,
 `partition-size` değerleri `system_dlkm=7561216` ve `vendor_dlkm=60719104`,
@@ -379,7 +387,8 @@ kanıt dosyasına ekle.
 | D | `system_dlkm` resize + DLKM/vbmeta flaş | AVB kabul, mount, `/proc/modules`, FEC testi; hata halinde geri dönüş |
 
 Her aşamada kaydet: komut çıktıları, `getvar`/slot/slot adı seçimi, paket imaj
-SHA256, `super.img` boyut/SHA256 ve harici kopya yolu, tam ROM SHA256 (indirildiyse),
-`uname -r`, `/proc/modules`, `dmesg`, `pstore`/ramoops, `avbtool` çıktıları.
+SHA256, `super.img` boyut/SHA256 ve harici kopya yolu, tam ROM yerel SHA256 +
+payload manifest doğrulaması, `uname -r`, `/proc/modules`, `dmesg`,
+`pstore`/ramoops, `avbtool` çıktıları.
 Aynı başarısız imajı tekrar tekrar deneme; hata kanıtını alıp dur. Bu runbook
 hazırlanırken cihaza hiçbir komut gönderilmedi ve hiçbir partition yazılmadı.

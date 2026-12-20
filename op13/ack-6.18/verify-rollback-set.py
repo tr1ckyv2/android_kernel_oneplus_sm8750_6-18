@@ -7,12 +7,14 @@ init_boot hash descriptor, and stock DLKM hashtree descriptor parity.
 Read-only; never touches a device.
 """
 import argparse
+import base64
 import hashlib
 import importlib.util
 import json
 import struct
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -45,6 +47,8 @@ EXPECTED_IMAGES = {
 }
 EXPECTED_FULL_ROM_SHA256 = (
     "8125d5094d7ac3aff34b01ac3872660d6031239b9f21ee82d322a19a46e037ad")
+EXPECTED_FULL_ROM_SIZE = 3191272844
+EXPECTED_FULL_ROM_NAME = "lineage-24.0-20261215-nightly-dodge-signed.zip"
 EXPECTED_STOCK_ROLLBACK = 1796083200
 
 
@@ -123,11 +127,58 @@ def hashtree_for(descs, mod, partition):
     return matches[0]
 
 
+def verify_rom_zip(path):
+    check(path.is_file(), f"ROM ZIP missing: {path}")
+    size = path.stat().st_size
+    check(size == EXPECTED_FULL_ROM_SIZE,
+          f"ROM ZIP size {size} != {EXPECTED_FULL_ROM_SIZE}")
+    digest = sha256_file(path)
+    check(digest == EXPECTED_FULL_ROM_SHA256,
+          f"ROM ZIP sha256 {digest} != pinned official digest")
+    with zipfile.ZipFile(path) as z:
+        names = set(z.namelist())
+        for req in ("payload.bin", "payload_properties.txt",
+                    "META-INF/com/android/metadata"):
+            check(req in names, f"ROM ZIP missing entry: {req}")
+        props = dict(line.split("=", 1) for line in
+                     z.read("payload_properties.txt").decode().splitlines())
+        metadata = z.read("META-INF/com/android/metadata").decode()
+        check("ota-type=AB" in metadata, "OTA metadata is not AB")
+        check("pre-device=OP5D0DL1,OP5D55L1" in metadata,
+              "OTA metadata pre-device mismatch")
+        zi = z.getinfo("payload.bin")
+        check(zi.file_size == 3191264314, f"payload.bin size {zi.file_size} mismatch")
+        with open(path, "rb") as f:
+            f.seek(zi.header_offset)
+            local = f.read(30)
+            check(local[:4] == b"PK\x03\x04", "payload.bin local header missing")
+            nlen, elen = struct.unpack_from("<HH", local, 26)
+            f.seek(zi.header_offset + 30 + nlen + elen)
+            hdr = f.read(24)
+            magic, version, msize, msig = struct.unpack(">4sQQI", hdr)
+            check(magic == b"CrAU" and version == 2,
+                  f"payload header magic/version unexpected: {magic}/{version}")
+            check(msize == 217828 and msig == 267,
+                  f"payload manifest/meta_sig size unexpected: {msize}/{msig}")
+            rom_manifest = f.read(msize)
+    check(hashlib.sha256(rom_manifest).hexdigest() == EXPECTED_OTA_MANIFEST_SHA256,
+          "local ROM payload manifest sha256 mismatch")
+    meta_hash = base64.b64encode(
+        hashlib.sha256(hdr + rom_manifest).digest()).decode()
+    check(meta_hash == props.get("METADATA_HASH"),
+          "payload metadata hash != payload_properties.txt")
+    check(len(hdr) + len(rom_manifest) == int(props.get("METADATA_SIZE", "0")),
+          "payload metadata size != payload_properties.txt")
+    print(f"ROM ZIP OK local={path} size={size} sha256={digest} "
+          f"payload_manifest={EXPECTED_OTA_MANIFEST_SHA256} metadata_hash=OK")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", default=str(DEFAULT_PKG))
     parser.add_argument("--avbtool", default=str(DEFAULT_AVBTOOL))
     parser.add_argument("--key", default=str(DEFAULT_KEY))
+    parser.add_argument("--rom-zip", help="optional local full 6.6 ROM ZIP to hash and verify")
     args = parser.parse_args()
 
     pkg = Path(args.package)
@@ -244,26 +295,51 @@ def main():
         check(ht.fec_num_roots == 2, f"{part}: FEC roots {ht.fec_num_roots} != 2")
         print(f"AVB OK   {part:14s} NONE footer + hashtree + FEC roots=2")
 
-    # Open backup requirements pinned in manifest.
-    missing = manifest.get("missing_before_device_write", {})
-    super_missing = missing.get("super.img", {})
+    # Pre-device requirements pinned in manifest.
+    reqs = manifest.get("pre_device_write_requirements", {})
+    super_missing = reqs.get("super.img", {})
     check(super_missing.get("expected_size") == 13329498112,
           "super.img expected_size mismatch")
-    rom = missing.get("full_6.6_rom_zip", {})
+    rom = reqs.get("full_6.6_rom_zip", {})
+    check(rom.get("status") == "local_zip_verified_restore_untested",
+          "full ROM status mismatch")
+    check(rom.get("local_path") == EXPECTED_FULL_ROM_NAME,
+          "full ROM local_path mismatch")
+    check(rom.get("local_size") == EXPECTED_FULL_ROM_SIZE,
+          "full ROM local_size mismatch")
+    check(rom.get("local_sha256") == EXPECTED_FULL_ROM_SHA256,
+          "full ROM local_sha256 mismatch")
     check(rom.get("expected_sha256") == EXPECTED_FULL_ROM_SHA256,
           "full ROM expected sha256 mismatch")
-    check(rom.get("local_sha256_verified") is False,
-          "full ROM local_sha256_verified must stay false until ZIP is hashed locally")
+    check(rom.get("local_sha256_verified") is True,
+          "full ROM local_sha256_verified must be true after local hash match")
+    check(rom.get("payload_manifest_sha256") == EXPECTED_OTA_MANIFEST_SHA256,
+          "full ROM payload manifest sha256 mismatch")
+    check(rom.get("payload_metadata_hash_verified") is True,
+          "full ROM payload metadata hash flag not true")
+    check(rom.get("restore_path_tested_on_device") is False,
+          "full ROM restore path must stay marked untested until exercised on device")
     check(manifest.get("verification", {}).get("device_test_ready") is False,
-          "device_test_ready must stay false before device-side backups")
+          "device_test_ready must stay false before device-side super backup")
     resize = manifest.get("system_dlkm_resize", {})
     check(resize.get("fits") is True, "resize geometry does not fit")
     check(resize.get("system_dlkm_new_size") == 16777216, "new system_dlkm size mismatch")
     check(resize.get("free_after_resize") == 6098665472, "free_after_resize mismatch")
 
+    rom_verified = False
+    if args.rom_zip:
+        rom_path = Path(args.rom_zip)
+        if not rom_path.is_absolute():
+            cwd_path = Path.cwd() / rom_path
+            rom_path = cwd_path if cwd_path.is_file() else ROOT / rom_path
+        verify_rom_zip(rom_path)
+        rom_verified = True
+
     print(f"MANIFEST OK sha256={sha256_file(manifest_path)}")
-    print("ROLLBACK SET VERIFY OK: 10 images; full ROM digest pinned, "
-          "local ZIP not downloaded; device-side super backup still required")
+    print("ROLLBACK SET VERIFY OK: 10 images; full ROM local ZIP verified; "
+          "device-side super backup still required" if rom_verified else
+          "ROLLBACK SET VERIFY OK: 10 images; full ROM manifest pinned "
+          "(pass --rom-zip to verify local ZIP); device-side super backup still required")
 
 
 if __name__ == "__main__":

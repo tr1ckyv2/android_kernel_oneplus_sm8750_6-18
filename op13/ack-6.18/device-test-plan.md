@@ -249,7 +249,7 @@ FEC, resize ve cihaz öncesi koşullar:
 | Eşleşen 6.18 tam ROM (system/product/system_ext/odm/vendor vb.) | Host-only `system_dlkm`/`vendor_dlkm` test imajları üretildi; kalan 6.18 Android kullanıcı alanı yoktur. Mevcut ROM 6.6 DLKM içeriyor; 6.18 ile karıştırılamaz |
 | Ana `vbmeta` zinciri / yeni `vbmeta_system` ve `vbmeta_vendor` | Ana vbmeta stok doğrulandı ve değiştirilmedi. DLKM test `vbmeta_system`/`vbmeta_vendor` stok tabandan testkey ile üretildi; cihaz kabulü doğrulanmadı |
 | Aynı imza zinciriyle üretilmiş test ROM/imajları | AVB kapatılmadan açılış için gerekli; imza uyuşmazsa plan durur |
-| Bilinen iyi 6.6 LineageOS ROM ZIP'i ve boot/vendor_boot/dtbo/init_boot kopyaları | Geri dönüş için önceden doğrulanacak |
+| Bilinen iyi 6.6 LineageOS ROM ZIP'i ve boot/vendor_boot/dtbo/init_boot kopyaları | ROM ZIP kökte mevcut; sha256 `8125d509...037ad` resmi API ile doğrulandı. Geri yükleme yolu cihazda henüz denenmedi; boot/vendor_boot/dtbo/init_boot kopyaları `rollback-package` içinde |
 | Cihazda root ADB kabuğu, `sha256sum`, `modinfo` veya `strings`, `insmod`/`rmmod` | `device-module-check.sh` ve kontrollü yükleme için |
 
 ### İlk-stage durumu
@@ -519,8 +519,9 @@ bilinmeyen/eksik imzayla flaşlama yapma.
 
 ## Geri dönüş planı
 
-- **Flaş öncesi:** Bilinen iyi 6.6 LineageOS ROM ZIP'ini ve ilgili
-  boot/init_boot/vendor_boot/dtbo/vbmeta/DLKM/super yedeklerini doğrula.
+- **Flaş öncesi:** Kökteki bilinen iyi 6.6 LineageOS ROM ZIP'inin sha256'sını
+  (`8125d509...037ad`) doğrula; ilgili boot/init_boot/vendor_boot/dtbo/
+  vbmeta/DLKM/super yedeklerini doğrula.
   Hangi slotun aktif olduğunu kaydet; slot değiştirme veya bootloader açma
   işlemi yapma.
 - **AVB/imza hatası:** Doğrulamayı kapatma. Dur ve aynı imza zinciriyle
