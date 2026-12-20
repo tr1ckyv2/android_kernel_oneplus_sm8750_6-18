@@ -30,9 +30,9 @@
 	#phy-cells = <0>;
 	clocks = <&tcsrcc TCSR_USB2_CLKREF_EN>;
 	clock-names = "ref";
-	vdd-supply = <&dodge_l2d>;
-	vdda12-supply = <&dodge_l3g>;
-	vdd_refgen-supply = <&dodge_l1f>;
+	vdd-supply = <&pm_v8d_l2>;
+	vdda12-supply = <&pm_v8g_l3>;
+	vdd_refgen-supply = <&pm_v6f_l1>;
 };
 
 &usb_qmp_dp_phy {
@@ -43,8 +43,8 @@
 	/delete-property/ qcom,qmp-phy-init-seq;
 	/delete-property/ qcom,qmp-phy-reg-offset;
 	power-domains = <&gcc GCC_USB3_PHY_GDSC>;
-	vdda-phy-supply = <&dodge_l2d>;
-	vdda-pll-supply = <&dodge_l3g>;
+	vdda-phy-supply = <&pm_v8d_l2>;
+	vdda-pll-supply = <&pm_v8g_l3>;
 	clocks = <&gcc GCC_USB3_PRIM_PHY_AUX_CLK>, <&tcsrcc TCSR_USB3_CLKREF_EN>,
 		 <&gcc GCC_USB3_PRIM_PHY_COM_AUX_CLK>, <&gcc GCC_USB3_PRIM_PHY_PIPE_CLK>;
 	clock-names = "aux", "ref", "com_aux", "usb3_pipe";

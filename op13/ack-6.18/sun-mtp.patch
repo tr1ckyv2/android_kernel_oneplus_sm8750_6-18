@@ -8,7 +8,7 @@
 -
  	/* VDDA_UFS_CORE */
 -	vdda-phy-supply = <&pm_v6j_l1>;
-+	vdda-phy-supply = <&dodge_l1j>;
++	vdda-phy-supply = <&pm_v6j_l1>;
  	vdda-phy-max-microamp = <213000>;
  	/*
  	 * Platforms supporting Gear 5 && Rate B require a different
@@ -17,7 +17,7 @@
  
  	/* VDDA_UFS_0_1P2 */
 -	vdda-pll-supply = <&pm_v8g_l3>;
-+	vdda-pll-supply = <&dodge_l3g>;
++	vdda-pll-supply = <&pm_v8g_l3>;
  	vdda-pll-max-microamp = <18300>;
  
 -	/* Phy GDSC for VDD_MX, always on */
@@ -25,7 +25,7 @@
 -
  	/* Qref power supply, Refer Qref diagram */
 -	vdda-qref-supply = <&pm_v8i_l3>;
-+	vdda-qref-supply = <&dodge_l3i>;
++	vdda-qref-supply = <&pm_v8i_l3>;
  	vdda-qref-max-microamp = <64500>;
  
  	/*
@@ -33,7 +33,7 @@
  	 * Add vote for REFGEN_VDD_A_0P9/VDD_A_PCIE_0_0P9 regulator.
  	 */
 -	vdda-refgen-supply = <&pm_v6f_l1>;
-+	vdda-refgen-supply = <&dodge_l1f>;
++	vdda-refgen-supply = <&pm_v6f_l1>;
  	vdda-refgen-max-microamp = <206000>;
  
  	status = "ok";
@@ -43,24 +43,24 @@
 -	vdd-hba-supply = <&gcc_ufs_phy_gdsc>;
 -
 -	vcc-supply = <&pm_humu_l17>;
-+	vcc-supply = <&dodge_l17b>;
++	vcc-supply = <&pm_humu_l17>;
  	vcc-max-microamp = <1300000>;
  
 -	vccq-supply = <&pm_v8d_l1>;
-+	vccq-supply = <&dodge_l1d>;
++	vccq-supply = <&pm_v8d_l1>;
  	vccq-max-microamp = <1200000>;
  
 -	qcom,vccq-proxy-vote-supply = <&pm_v8d_l1>;
-+	qcom,vccq-proxy-vote-supply = <&dodge_l1d>;
++	qcom,vccq-proxy-vote-supply = <&pm_v8d_l1>;
  	qcom,vccq-proxy-vote-max-microamp = <1200000>;
  
  	/* UFS Rst pin is always on. It is shared with VDD_PX14 */
 -	qcom,vddp-ref-clk-supply = <&pm_v8i_l2>;
-+	qcom,vddp-ref-clk-supply = <&dodge_l2i>;
++	qcom,vddp-ref-clk-supply = <&pm_v8i_l2>;
  	qcom,vddp-ref-clk-max-microamp = <100>;
  
 -	qcom,vccq-parent-supply = <&pm_v8i_s7>;
-+	qcom,vccq-parent-supply = <&dodge_s7i>;
++	qcom,vccq-parent-supply = <&pm_v8i_s7>;
  	qcom,vccq-parent-max-microamp = <210000>;
  
  	reset-gpios = <&tlmm 215 GPIO_ACTIVE_LOW>;
@@ -84,8 +84,8 @@
 -	vdd3-supply = <&pm_humu_l5>;
 +	compatible = "qcom,pmih010x-eusb2-repeater";
 +	#phy-cells = <0>;
-+	vdd18-supply = <&dodge_l15b>;
-+	vdd3-supply = <&dodge_l5b>;
++	vdd18-supply = <&pm_humu_l15>;
++	vdd3-supply = <&pm_humu_l5>;
  };
  
  &pmih010x_haptics {
@@ -96,7 +96,7 @@
  		//vcc-supply = <&L16B>;
  		//synaptics,avdd-name = "vcc";
 -		vdd-supply = <&L4B>;
-+		vdd-supply = <&dodge_l4b>;
++		vdd-supply = <&L4B>;
  		synaptics,vdd-name = "vdd";
  
  		/* Other HW Resource */

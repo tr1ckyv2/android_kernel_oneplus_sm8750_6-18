@@ -359,6 +359,21 @@ class TestBundle(unittest.TestCase):
         self.assertIn("REGULATOR_QCOM_RPMH drivers/regulator/qcom-rpmh-regulator-legacy.o", objects)
         self.assertIn("qcom-rpmh-regulator-legacy", collector.FIRST_STAGE_ROOTS)
 
+    def test_legacy_power_labels(self):
+        power = (HERE / "dodge-power.dtsi").read_text()
+        usb = (HERE / "dodge-usb.dtsi").read_text()
+        patch = (HERE / "sun-mtp.patch").read_text()
+        check = (HERE / "check-dt.py").read_text()
+        for text in (power, usb, check):
+            for stale in ("dodge_l", "dodge_s", "dodge_bob", "dodge_vph"):
+                self.assertNotIn(stale, text)
+        self.assertNotIn("regulators-b", power)
+        self.assertNotIn("qcom,pm8550", power)
+        self.assertIn("vdd-supply = <&L4B>;", patch)
+        self.assertIn("vccq-supply = <&pm_v8d_l1>;", patch)
+        self.assertIn("vdd-supply = <&pm_v8d_l2>;", usb)
+        self.assertIn("vdd18-supply = <&pm_humu_l15>;", patch)
+
     def test_native_source_report_ignores_uncommitted_ports(self):
         repo = self.root / "ack"
         repo.mkdir()

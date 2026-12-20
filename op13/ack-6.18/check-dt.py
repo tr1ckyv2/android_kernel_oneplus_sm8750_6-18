@@ -124,6 +124,28 @@ def check(tree):
     for node in ("apps_bcm_voter", "rpmhcc", "rpmhpd"):
         if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
             raise SystemExit(f"RSC cannot populate {node}")
+    reg_parent = "/soc/rsc@16500000/drv@2"
+    reg_nodes = subprocess.check_output(
+        ["fdtget", "-l", str(tree), reg_parent], text=True).split()
+    if any(name.startswith("regulators-") for name in reg_nodes):
+        raise SystemExit(f"{tree.name} still has overlapping ACK regulator parents")
+    for name, compatible in (
+            ("rpmh-regulator-cxlvl", "qcom,rpmh-arc-regulator"),
+            ("rpmh-regulator-mmcxlvl", "qcom,rpmh-arc-regulator"),
+            ("rpmh-regulator-mxclvl", "qcom,rpmh-arc-regulator"),
+            ("rpmh-regulator-gmxclvl", "qcom,rpmh-arc-regulator"),
+            ("rpmh-regulator-mxlvl", "qcom,rpmh-arc-regulator"),
+            ("rpmh-regulator-ldof1", "qcom,rpmh-vrm-regulator"),
+            ("rpmh-regulator-ldog3", "qcom,rpmh-vrm-regulator"),
+            ("rpmh-regulator-ldob9", "qcom,rpmh-vrm-regulator"),
+            ("rpmh-regulator-vrm-wcal", "qcom,rpmh-pbs-regulator")):
+        if name not in reg_nodes:
+            raise SystemExit(f"{tree.name} missing legacy regulator node {name}")
+        node = reg_parent + "/" + name
+        actual = subprocess.check_output(
+            ["fdtget", str(tree), node, "compatible"], text=True).strip()
+        if actual != compatible:
+            raise SystemExit(f"{tree.name} wrong compatible at {node}: {actual}")
     for dma in ("gpi_dma1", "gpi_dma2"):
         expect(dma, "#dma-cells", 3)
         expect(dma, "dma-channel-mask", 0x1e)
@@ -134,10 +156,10 @@ def check(tree):
     expect("qupv3_se4_spi", "clocks", "gcc", 96)
     touch = path("qupv3_se4_spi") + "/synaptics_tcm_hbp@0"
     if (read(touch, "compatible") != "synaptics,tcm-spi-hbp" or
-            int(read(touch, "vdd-supply", "u")) != ph("dodge_l4b") or
+            int(read(touch, "vdd-supply", "u")) != ph("L4B") or
             read(touch, "spi-max-frequency", "u") != "19000000"):
         raise SystemExit(f"Touchscreen connection mismatch in {tree.name}")
-    expect("dodge_l4b", "regulator-min-microvolt", 1800000)
+    expect("L4B", "regulator-min-microvolt", 1800000)
     strings("qupv3_se0_i2c", "compatible", ["qcom,geni-i2c"])
     expect("qupv3_se0_i2c", "clock-frequency", 400000)
     if read(path("qupv3_se0_i2c") + "/nq@28", "compatible") != "qcom,sn-nci":
@@ -225,35 +247,14 @@ def check(tree):
     expect("ufsphy_mem", "resets", "ufshc_mem", 0)
     expect("ufsphy_mem", "power-domains", "gcc", 2)
     expect("ufsphy_mem", "clocks", "rpmhcc", 0, "gcc", 144, "tcsrcc", 1)
-    expect("ufshc_mem", "vcc-supply", "dodge_l17b")
-    expect("ufshc_mem", "vccq-supply", "dodge_l1d")
-    expect("ufsphy_mem", "vdda-phy-supply", "dodge_l1j")
-    expect("ufsphy_mem", "vdda-pll-supply", "dodge_l3g")
-    expect("ufshc_mem", "qcom,vddp-ref-clk-supply", "dodge_l2i")
-    expect("ufshc_mem", "qcom,vccq-parent-supply", "dodge_s7i")
-    expect("ufsphy_mem", "vdda-qref-supply", "dodge_l3i")
-    expect("ufsphy_mem", "vdda-refgen-supply", "dodge_l1f")
-    for label, low, high in (("l1j", 912000, 920000), ("l3g", 1200000, 1256000),
-                             ("l1d", 1200000, 1200000), ("l17b", 2504000, 2504000),
-                             ("l1f", 880000, 920000), ("l3i", 880000, 912000),
-                             ("l2i", 1200000, 1200000), ("s1d", 880000, 1100000),
-                             ("s7i", 1224000, 1340000), ("s3g", 1856000, 2000000),
-                             ("bob1", 3008000, 4000000), ("bob2", 2704000, 3008000)):
-        expect("dodge_" + label, "regulator-min-microvolt", low)
-        expect("dodge_" + label, "regulator-max-microvolt", high)
-    for pmic, supplies in {
-            "b": {"l17": "bob2", "l1-l4-l10": "s3g", "l5-l16": "bob1", "l15": "s3g",
-                  "bob1": "vph", "bob2": "vph"},
-            "d": {"l1": "s7i", "l2": "s1d", "s1": "vph"},
-            "f": {"l1": "s1d"}, "g": {"l3": "s7i", "s3": "vph"},
-            "i": {"l2": "s7i", "l3": "s1d", "s7": "vph"}, "j": {"l1": "s1d"}
-    }.items():
-        parent = path("apps_rsc") + "/regulators-" + pmic
-        if read(parent, "qcom,pmic-id") != pmic:
-            raise SystemExit(f"{tree.name} invalid PMIC ID at {parent}")
-        for name, source in supplies.items():
-            if int(read(parent, f"vdd-{name}-supply", "u")) != ph("dodge_" + source):
-                raise SystemExit(f"{tree.name} {parent} wrong supply for {name}")
+    expect("ufshc_mem", "vcc-supply", "pm_humu_l17")
+    expect("ufshc_mem", "vccq-supply", "pm_v8d_l1")
+    expect("ufsphy_mem", "vdda-phy-supply", "pm_v6j_l1")
+    expect("ufsphy_mem", "vdda-pll-supply", "pm_v8g_l3")
+    expect("ufshc_mem", "qcom,vddp-ref-clk-supply", "pm_v8i_l2")
+    expect("ufshc_mem", "qcom,vccq-parent-supply", "pm_v8i_s7")
+    expect("ufsphy_mem", "vdda-qref-supply", "pm_v8i_l3")
+    expect("ufsphy_mem", "vdda-refgen-supply", "pm_v6f_l1")
     strings("usb0", "compatible", ["qcom,dwc3"])
     expect("usb0", "resets", "gcc", 22)
     expect("usb0", "power-domains", "gcc", 4)
@@ -265,8 +266,8 @@ def check(tree):
     expect("usb_qmp_dp_phy", "resets", "gcc", 25, "gcc", 23)
     expect("usb_qmp_dp_phy", "power-domains", "gcc", 5)
     strings("pmih010x_eusb2_repeater", "compatible", ["qcom,pmih010x-eusb2-repeater"])
-    expect("pmih010x_eusb2_repeater", "vdd18-supply", "dodge_l15b")
-    expect("pmih010x_eusb2_repeater", "vdd3-supply", "dodge_l5b")
+    expect("pmih010x_eusb2_repeater", "vdd18-supply", "pm_humu_l15")
+    expect("pmih010x_eusb2_repeater", "vdd3-supply", "pm_humu_l5")
     strings("gpucc", "compatible", ["qcom,sun-gpucc syscon"])
     expect("gpucc", "#clock-cells", 1)
     expect("gpucc", "#reset-cells", 1)
