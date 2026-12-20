@@ -1,7 +1,9 @@
 # OnePlus 13 (dodge) 6.18 cihaz testi güvenli planı
 
-Bu belge yalnızca plan ve ön koşul çıkarımıdır. Cihaza bir şey yüklenmedi,
-flaşlanmadı veya bağlanmadı. Güncel kaynak: `.freebuff/aosp-boot-50657632135`
+Bu belge yalnızca plan ve ön koşul çıkarımıdır. Tek uygulama runbook'u:
+`op13/ack-6.18/device-test-runbook.md` (dönüş seti doğrulaması ve
+`system_dlkm` resize planı dahil). Cihaza bir şey yüklenmedi, flaşlanmadı
+veya bağlanmadı. Güncel kaynak: `.freebuff/aosp-boot-50657632135`
 artifact'ı (CI run `50657632135`, commit `a8624a1e5`, ACK `17b650a4e41b`).
 Hazır boot test paketi:
 `OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/` (eski `d56cd19a5` paketi

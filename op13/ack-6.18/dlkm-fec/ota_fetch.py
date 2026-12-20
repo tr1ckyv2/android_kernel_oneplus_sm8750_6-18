@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Extract selected partition images from the OTA payload using range requests."""
 import argparse
+import bz2
 import hashlib
 import lzma
 import struct
@@ -156,7 +157,7 @@ def fetch_images(wanted, url=URL, payload_offset=PAYLOAD_OFFSET,
             print(f" op {index}: type={op_type} offset={data_offset} length={data_length} dst={dst}")
             if op_type == 6:  # ZERO
                 payload = bytes(data_length)
-            elif op_type in (0, 8):
+            elif op_type in (0, 1, 8):
                 if data_offset + data_length > 4_000_000_000:
                     raise SystemExit("bad data range")
                 raw = range_fetch(url, data_base + data_offset,
@@ -166,7 +167,9 @@ def fetch_images(wanted, url=URL, payload_offset=PAYLOAD_OFFSET,
                     if actual != data_hash:
                         raise SystemExit(f"{name} op {index}: data hash mismatch "
                                          f"{actual.hex()} != {data_hash.hex()}")
-                if op_type == 8:
+                if op_type == 1:
+                    payload = bz2.decompress(raw)
+                elif op_type == 8:
                     payload = lzma.decompress(raw)
                 else:
                     payload = raw
