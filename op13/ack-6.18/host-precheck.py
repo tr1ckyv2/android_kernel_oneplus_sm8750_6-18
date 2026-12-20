@@ -109,12 +109,12 @@ def verify_image_set(pkg_name, images):
 
 def find_tool(name, override=None):
     exe_names = [name, name + ".exe"] if os.name == "nt" else [name]
+    which = shutil.which(name) or (os.name == "nt" and shutil.which(name + ".exe"))
     if override:
         path = Path(override).expanduser()
         if not path.is_absolute():
             path = Path.cwd() / path
-        return (path, True) if path.is_file() else (None, False)
-    which = shutil.which(name) or (os.name == "nt" and shutil.which(name + ".exe"))
+        return (path, bool(which)) if path.is_file() else (None, False)
     if which:
         return Path(which), True
     candidates = []
@@ -166,7 +166,9 @@ def check_tool(name, override=None):
     version = (out.strip().splitlines() or ["?"])[:2]
     summary = f"{path} | {' / '.join(version)}"
     if not in_path:
-        summary += " | UYARI: PATH dışında"
+        summary += (" | FAIL: PATH dışında; oturumda dizini PATH'e ekle: "
+                    f"{path.parent}")
+        return "FAIL", summary, output
     return "PASS", summary, output
 
 
@@ -235,12 +237,21 @@ def main():
     try:
         # Git provenance (information only; not a gate).
         git_info = ""
+        git_dirty = "bilinmiyor"
         try:
             rc, out, err = run_cmd(
                 ["git", "-C", str(ROOT / "kernel"), "rev-parse", "--short", "HEAD"],
                 timeout=20)
             if rc == 0:
                 git_info = out.strip()
+            rc, out, err = run_cmd(
+                ["git", "-C", str(ROOT / "kernel"), "status", "--porcelain"],
+                timeout=20)
+            if rc == 0:
+                changed = [line for line in out.splitlines() if line.strip()]
+                git_dirty = f"evet ({len(changed)} dosya)" if changed else "hayır"
+            elif rc != 0:
+                git_dirty = f"okunamadı (rc={rc})"
         except Exception:
             pass
 
@@ -325,10 +336,6 @@ def main():
         for tool_name, override in (("adb", args.adb), ("fastboot", args.fastboot)):
             status, detail, output = check_tool(tool_name, override)
             add(f"{tool_name} aracı", status, detail, output)
-            if status == "PASS" and "PATH dışında" in detail:
-                tool_dir = Path(detail.split(" | ")[0]).parent
-                warnings.append(
-                    f"{tool_name} PATH dışında; cihaz komutlarından önce dizini PATH'e ekle: {tool_dir}")
             print(f"  {output.splitlines()[0] if output else ''}", flush=True)
 
     except Exception as exc:
@@ -348,7 +355,17 @@ def main():
     evidence.append(f"Python: {sys.version.splitlines()[0]}")
     evidence.append(f"Çalışma kökü: {ROOT}")
     evidence.append(f"Komut: {' '.join(sys.argv)}")
+    try:
+        script_sha = sha256_file(Path(__file__).resolve())
+    except Exception:
+        script_sha = "hesaplanamadı"
+    evidence.append(f"Betik: {Path(__file__).resolve()}")
+    evidence.append(f"Betik SHA256: {script_sha}")
+    evidence.append(
+        f"Yorumlayıcı komutu: {sys.executable} {' '.join([str(Path(__file__).resolve()), *sys.argv[1:]])}")
+    evidence.append(f"Çalışma dizini: {Path.cwd()}")
     evidence.append(f"Git HEAD (kernel): {git_info or 'bilinmiyor'}")
+    evidence.append(f"Git worktree kirli mi: {git_dirty}")
     evidence.append(f"Yedek alanı hedefi: {backup_dir}")
     evidence.append(f"adet: {len(results)} kontrol; FAIL={len(failed)}; WARN={len(warnings)}")
     evidence.append(f"SONUÇ: {overall}")

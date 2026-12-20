@@ -168,7 +168,7 @@ Yerel doğrulama:
 ```bash
 stat -c %s lineage-24.0-20261215-nightly-dodge-signed.zip   # 3191272844
 sha256sum lineage-24.0-20261215-nightly-dodge-signed.zip     # 8125d509...037ad
-py -3 -B op13/ack-6.18/verify-rollback-set.py --rom-zip lineage-24.0-20261215-nightly-dodge-signed.zip
+py -3 -B kernel/op13/ack-6.18/verify-rollback-set.py --rom-zip lineage-24.0-20261215-nightly-dodge-signed.zip
 unzip -t lineage-24.0-20261215-nightly-dodge-signed.zip      # No errors detected
 ```
 
@@ -583,9 +583,11 @@ Kontroller:
   manifest ve metadata hash doğrulaması.
 - Boş alan: varsayılan olarak çalışma kökünün diski; en az 14 GiB
   (15,032,385,536 bayt). Yedek başka diske alınacaksa `--backup-dir` ver.
-- Araçlar: `adb` ve `fastboot` dosyası + `--version` (PATH, Android SDK veya
-  ortak `platform-tools` klasörlerinde aranır). PATH dışında bulunursa PASS
-  verir ama uyarı yazar; cihaz komutlarından önce dizini PATH'e ekle.
+- Araçlar: `adb` ve `fastboot` PATH'te bulunmalı ve `--version` başarılı
+  olmalı. PATH dışında bir kopya (Android SDK veya ortak `platform-tools`
+  klasöründe) bulunursa FAIL verir ve dizini PATH'e eklemeyi söyler; çünkü
+  runbook komutları `adb`/`fastboot` adını kullanır. Git Bash'te örneğin:
+  `export PATH="$PATH:/c/platform-tools"`.
 - Kanıt: varsayılan
   `host-precheck-evidence/host-precheck-<UTC-zaman>.txt`. İstenirse:
 
@@ -596,7 +598,7 @@ py -3 -B kernel/op13/ack-6.18/host-precheck.py \
 ```
 
 Çıkış kodu: tüm kontroller geçerse `0` (uyarı olabilir), herhangi bir kontrol
-FAIL olursa `1`; kanıt dosyası hata durumunda da yazılır. `adb`/`fastboot`
-PATH dışındaysa Git Bash oturumunda örneğin
-`export PATH="$PATH:/c/platform-tools"` ile dizini ekle; `--adb` ve
-`--fastboot` ile tam yol da verilebilir.
+FAIL olursa `1`; kanıt dosyası hata durumunda da yazılır. `/c/platform-tools`
+Git Bash oturumunda PATH'te değilse önce `export PATH="$PATH:/c/platform-tools"`
+çalıştır; kalıcı Windows PATH ayarı da yapılabilir. `--adb` ve `--fastboot`
+yalnızca tam yol istendiğinde kullanılır; araç yine PATH'te olmalıdır.
