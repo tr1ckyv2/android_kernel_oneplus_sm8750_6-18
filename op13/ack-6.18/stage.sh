@@ -52,6 +52,7 @@ git -C "$tmp" apply --whitespace=error "$here/tcsrcc-sun.patch" "$here/pinctrl-s
     "$here/camcc-sun.patch" "$here/cambistmclkcc-sun.patch" \
     "$here/videocc-sun.patch" "$here/evacc-sun.patch" \
     "$here/clk-alpha-pll-sun.patch"
+git -C "$tmp" apply --whitespace=error "$here/clock-pm-sun.patch"
 mkdir -p "$tmp/drivers/mailbox"
 cp "$here/qcom_cpucp.c" "$tmp/drivers/mailbox/"
 for path in drivers/Kconfig "$clk/Makefile" "$pins/Makefile" drivers/mailbox/Makefile; do

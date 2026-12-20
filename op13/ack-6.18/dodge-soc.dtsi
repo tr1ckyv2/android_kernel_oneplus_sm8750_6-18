@@ -29,6 +29,77 @@
 	power-domains = <&rpmhpd RPMHPD_CX>, <&rpmhpd RPMHPD_MX>;
 };
 
+
+/*
+ * The Sun clock controllers normally use vendor qcom,rpmh-arc-regulator
+ * VDD_*_LEVEL supplies. ACK's qcom-rpmh-regulator does not implement those
+ * ARC regulators, so the supplier device never exists and ACK GDSC probe
+ * returns -EPROBE_DEFER while a supply property is present. Remove those
+ * supply phandles and attach the matching ACK RPMh power domains instead.
+ * The staged drivers use .use_rpm so PLL, fixup and always-on register writes
+ * run after the domain is powered on.
+ */
+&gpucc {
+	/* Replaces vdd_cx-supply (VDD_CX_LEVEL) and vdd_mx-supply (VDD_MX_LEVEL). */
+	/delete-property/ vdd_cx-supply;
+	/delete-property/ vdd_mx-supply;
+};
+
+&gxclkctl {
+	/* Replaces vdd_gx-supply (VDD_GFX_GFX_MXC_VOTER_LEVEL). */
+	/delete-property/ vdd_gx-supply;
+};
+
+&dispcc {
+	/* Replaces vdd_mm-supply (VDD_MM_LEVEL -> MMCX) and vdd_mx-supply. */
+	/delete-property/ vdd_mm-supply;
+	/delete-property/ vdd_mx-supply;
+	power-domains = <&rpmhpd RPMHPD_MMCX>;
+	required-opps = <&rpmhpd_opp_low_svs>;
+};
+
+&videocc {
+	/* Replaces vdd_mm/vdd_mxc/vdd_mm_mxc_voter supplies. */
+	/delete-property/ vdd_mm-supply;
+	/delete-property/ vdd_mxc-supply;
+	/delete-property/ vdd_mm_mxc_voter-supply;
+	power-domains = <&rpmhpd RPMHPD_MMCX>, <&rpmhpd RPMHPD_MXC>;
+};
+
+&camcc {
+	/* Replaces vdd_mm (MMCX), vdd_mx (MX) and vdd_mxc (MXC) supplies. */
+	/delete-property/ vdd_mm-supply;
+	/delete-property/ vdd_mx-supply;
+	/delete-property/ vdd_mxc-supply;
+	power-domains = <&rpmhpd RPMHPD_MMCX>, <&rpmhpd RPMHPD_MXC>;
+};
+
+&evacc {
+	/* Replaces vdd_mm (MMCX) and vdd_mxc (MXC) supplies. */
+	/delete-property/ vdd_mm-supply;
+	/delete-property/ vdd_mxc-supply;
+	power-domains = <&rpmhpd RPMHPD_MMCX>, <&rpmhpd RPMHPD_MXC>;
+};
+
+&cambistmclkcc {
+	/* vdd_mx-supply is VDD_MX_LEVEL (mx.lvl), so this controller uses MX. */
+	/delete-property/ vdd_mx-supply;
+	power-domains = <&rpmhpd RPMHPD_MX>;
+};
+
+/*
+ * The ACK rpmh-rsc driver cannot probe these downstream camera/display RSC
+ * children (error -22). They are unused without the vendor display/camera
+ * RSC clients, so keep them disabled.
+ */
+&cam_rsc {
+	status = "disabled";
+};
+
+&disp_rsc {
+	status = "disabled";
+};
+
 /* ACK's RSC driver reads TCS data and populates children on the RSC itself. */
 &apps_rsc_drv2 {
 	/delete-node/ bcm_voter;
@@ -117,6 +188,17 @@
 	qcom_ramoops {
 		status = "disabled";
 	};
+};
+
+/*
+ * sun.dtsi's merged AOP/TME/UEFI dump region covers 0x81c80000..0x81cf4000.
+ * The OPLUS overlay reserves the last 0x10000 as botloader_mem for the
+ * UEFI/bootloader log at 0x81ce4000..0x81cf4000. Trim the merged region
+ * to end at 0x81ce4000 so the two reserved-memory nodes do not overlap;
+ * the overlap checker only warns and cannot fix the duplicate range.
+ */
+&aop_tme_uefi_merged_mem {
+	reg = <0x0 0x81c80000 0x0 0x64000>;
 };
 
 &reserved_memory {

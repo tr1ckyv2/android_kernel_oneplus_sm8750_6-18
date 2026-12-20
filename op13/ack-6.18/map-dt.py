@@ -36,7 +36,7 @@ for vendor, upstream in [
     print(f'{vendor}: checked {len(shared)} AP IDs, translated {changes}')
 # Include only the domain indices. The vendor level header remains in use.
 domains = (ack / root / "power/qcom,rpmhpd.h").read_text()
-for key in ("RPMHPD_CX", "RPMHPD_MX"):
+for key in ("RPMHPD_CX", "RPMHPD_MX", "RPMHPD_MMCX", "RPMHPD_MXC"):
     match = re.search(rf"^#define\s+{key}\s+(\d+)$", domains, re.M)
     if not match:
         raise SystemExit(f"Missing ACK power domain {key}")

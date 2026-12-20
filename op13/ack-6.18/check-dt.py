@@ -70,6 +70,13 @@ def check(tree):
     if read(path("soc") + "/qcom_ramoops", "status") != "disabled":
         raise SystemExit(f"{tree.name} duplicate legacy ramoops device")
 
+    # ACK nvmem rejects bits = <5 5> on a one-byte cell. The vendor nvmem
+    # code read two bytes, so keep two bytes for sm1510_present.
+    sdam = (path("soc") + "/qcom,spmi@c42d000/qcom,pmk8550@0/"
+            "sdam@7000/sm1510_present@5d")
+    if [int(n) for n in read(sdam, "reg", "u").split()] != [0x5d, 2]:
+        raise SystemExit(f"{tree.name} wrong sm1510_present reg")
+
     # CPUCP AP mailbox and SCMI buffers must translate to the documented
     # physical window using /soc's actual cell widths, not vendor guesses.
     expect("soc", "#address-cells", 1)
@@ -138,6 +145,8 @@ def check(tree):
         expect(label, "#qcom,sensors", count)
     strings("aop_cmd_db_mem", "compatible", ["qcom,cmd-db"])
     expect("aop_cmd_db_mem", "reg", 0, 0x81c60000, 0, 0x20000)
+    # Stop the merged AOP/TME/UEFI dump before the OPLUS UEFI log region.
+    expect("aop_tme_uefi_merged_mem", "reg", 0, 0x81c80000, 0, 0x64000)
     strings("apps_rsc", "reg-names", ["drv-0 drv-1 drv-2"])
     expect("apps_rsc", "qcom,tcs-offset", 0xd00)
     expect("apps_rsc", "qcom,drv-id", 2)

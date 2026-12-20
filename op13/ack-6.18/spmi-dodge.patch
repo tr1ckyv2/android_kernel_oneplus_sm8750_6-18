@@ -115,7 +115,7 @@
  	if (ret)
 --- a/arch/arm64/boot/dts/dodge/oplus/dodge_overlay_common.dtsi
 +++ b/arch/arm64/boot/dts/dodge/oplus/dodge_overlay_common.dtsi
-@@ -58,6 +58,31 @@
+@@ -58,6 +58,39 @@
  	qcom,ires-ua = <5000>;
  };
  
@@ -142,6 +142,14 @@
 +	pm8010n_tz {
 +		status = "disabled";
 +	};
++};
++
++/*
++ * bits = <5 5> needs two bytes (5-bit offset plus 5 bits). The vendor
++ * nvmem code also read two bytes, so widen the cell to match.
++ */
++&sm1510_present {
++	reg = <0x5d 0x2>;
 +};
 +
  &soc {

@@ -113,6 +113,11 @@ The console uses write-combined memory as in the reference diagnostic
 approach. `DODGE-STAGE` checkpoints use printk, avoiding direct writes
 through a guessed linear mapping. The four PSTORE options must be built in.
 The merged-DT checker verifies the reservation, no-map and layout.
+The base DT trims the merged AOP/TME/UEFI dump region to end at 0x81ce4000 so
+it does not overlap the OPLUS `botloader_mem` UEFI log region. The overlap
+warning reported by `of_reserved_mem` is only a diagnostic and does not
+cancel the ramoops reservation; the source of the bit errors seen in the
+persistent console log is still unverified.
 The address was observed on one device; validate memory on other boards.
 This requires the adapted DT to be used at boot. A working recovery with
 the same address does not prove that the failed kernel reached ramoops
@@ -172,11 +177,13 @@ Run the inventory independently with
 ACK 6.18 has no SM8750 GPU clock controller. The port stages the downstream
 Sun `gpucc-sun` driver with its original register, clock, reset and GDSC
 tables. The stage removes the downstream VDD voting fields that the ACK
-clock framework no longer provides, so CX and MX votes must come from
-elsewhere. The two RCGs use ACK shared ops with hardware clock control, and
-the PLL setup uses the ACK configuration path without the vendor calibration
-field. The driver registers the GPU_CC controller and the GX_CLKCTL power
-domain provider. Clock rates, GDSC power-on and power collapse need device
+clock framework no longer provides, deletes the vendor VDD supply
+phandles from the GPU clock nodes, and registers the GPU_CC controller
+and the GX_CLKCTL power domain provider. GX_CLKCTL uses `.use_rpm` and
+the GX_CLKCTL supply is removed so ACK attaches its parent GPU_CC GDSC.
+The two RCGs use ACK shared ops with hardware clock control, and the PLL
+setup uses the ACK configuration path without the vendor calibration
+field. Clock rates, GDSC power-on and power collapse still need device
 testing before a GPU driver is enabled.
 
 ## Display clocks
@@ -185,17 +192,40 @@ ACK 6.18 has no SM8750 display clock controller. The port stages the
 downstream Sun `dispcc-sun` driver with its original clock, reset and GDSC
 tables and the vendor display clock binding. The stage removes downstream
 VDD voting, the display CRM performance control and the `DISABLE_TO_OFF`
-PLL flag, then uses the ACK runtime PM helpers. Hardware-clocked RCGs use
-shared ops. `dispcc_mx` is populated as a child device from the same
-binding. DSI and DP PHY parent clocks, GDSC power transitions and clock
-rates need device testing with the display stack before enabling a panel.
+PLL flag. The DTS removes the vendor VDD supplies, attaches the MMCX
+RPMh power domain and runs the staged driver with `.use_rpm`; PLL and
+always-on register setup runs from the ACK driver data callback after
+the domain is powered on. Hardware-clocked RCGs use shared ops.
+`dispcc_mx` is populated as a child device while the parent runtime PM
+reference is held. DSI and DP PHY parent clocks, GDSC power transitions
+and clock rates need device testing with the display stack before
+enabling a panel.
+
+## Display and DRM status
+
+ACK 6.18 contains upstream `qcom,sm8750-mdss`, `qcom,sm8750-dpu` and
+`qcom,sm8750-dsi-phy-3nm` driver support and an upstream SM8750 `dispcc`
+driver, but this port does not stage the upstream SM8750 MDSS/DPU/DSI
+and panel device tree nodes or a OnePlus dodge panel driver. The boot
+config keeps `CONFIG_DRM_MSM` disabled, and the vendor 6.6 `msm_drm.ko`
+cannot load on 6.18. The clock, RSC and power-domain changes in this
+patch are intended to let the display clock controllers register and keep
+their hardware powered, but they do not by themselves bring up the panel;
+clock probe, register access and display output still need a kernel build
+and device test. A working display still needs the MDSS/DPU/DSI/panel DT, a
+compatible panel driver and the vendor display techpack ported to 6.18.
 
 ## Camera clocks
 
 The port stages the downstream `camcc-sun` and `cambistmclkcc-sun` drivers
 with their original clock and reset tables and vendor bindings. The stage
-removes VDD voting and CRM performance hooks, uses shared RCG ops with
-hardware clock control and the ACK runtime PM helpers. CAMCC PLLs use the
+removes VDD voting and CRM performance hooks, attaches the MMCX/MXC RPMh
+power domains to CAMCC, attaches MX to CAMBISTMCLKCC to match its
+`vdd_mx-supply`, removes the vendor VDD supplies and uses shared RCG ops
+with hardware clock control. Both drivers use `.use_rpm` and the ACK driver
+data callback so PLL and always-on setup runs after the power domain is
+enabled; whether this avoids unpowered register access and the shared RCG
+parking warnings in probe still needs device testing. CAMCC PLLs use the
 ACK Taycan ELU path. The camera BIST MCLK PLL uses true RIVIAN ELU
 support added to the staged ACK `clk-alpha-pll` files: the extra
 CONFIG_CTL_U2 register at 0x28 and TEST_CTL/TEST_CTL_U at 0x2c/0x30 match
@@ -207,9 +237,12 @@ image sensors.
 
 The port stages the downstream `videocc-sun` and `evacc-sun` drivers with
 their original clock, reset and GDSC tables and vendor bindings. The stage
-removes VDD voting, uses shared RCG ops with hardware clock control and the
-ACK runtime PM helpers. The sunv1 video divider fixup and the v2 register
-updates stay in the probe. Video GDSCs need device testing.
+removes VDD voting, attaches the MMCX/MXC RPMh power domains, removes the
+vendor VDD supplies and uses shared RCG ops with hardware clock control.
+Both drivers use `.use_rpm` and the ACK driver data callback, which runs
+the PLL, the sunv1 video divider fixup, the v2 register updates and the
+always-on writes after the power domain is enabled. Video GDSCs need
+device testing.
 
 ## Debug clocks
 

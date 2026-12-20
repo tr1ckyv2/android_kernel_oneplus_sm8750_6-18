@@ -1,0 +1,589 @@
+diff --git a/drivers/clk/qcom/cambistmclkcc-sun.c b/drivers/clk/qcom/cambistmclkcc-sun.c
+index aa68282..20dcb89 100644
+--- a/drivers/clk/qcom/cambistmclkcc-sun.c
++++ b/drivers/clk/qcom/cambistmclkcc-sun.c
+@@ -12,7 +12,6 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
+-#include <linux/pm_runtime.h>
+ 
+ #include <dt-bindings/clock/qcom,cambistmclkcc-sun.h>
+ 
+@@ -416,10 +415,18 @@ static const struct regmap_config cam_bist_mclk_cc_sun_regmap_config = {
+ 	.fast_io = true,
+ };
+ 
++static void cam_bist_mclk_cc_sun_configure(struct device *dev, struct regmap *regmap);
++
++static struct qcom_cc_driver_data cam_bist_mclk_cc_sun_driver_data = {
++	.clk_regs_configure = cam_bist_mclk_cc_sun_configure,
++};
++
+ static struct qcom_cc_desc cam_bist_mclk_cc_sun_desc = {
+ 	.config = &cam_bist_mclk_cc_sun_regmap_config,
+ 	.clks = cam_bist_mclk_cc_sun_clocks,
+ 	.num_clks = ARRAY_SIZE(cam_bist_mclk_cc_sun_clocks),
++	.use_rpm = true,
++	.driver_data = &cam_bist_mclk_cc_sun_driver_data,
+ };
+ 
+ static const struct of_device_id cam_bist_mclk_cc_sun_match_table[] = {
+@@ -444,48 +451,38 @@ static int cam_bist_mclk_cc_sun_fixup(struct platform_device *pdev, struct regma
+ 	return 0;
+ }
+ 
+-static int cam_bist_mclk_cc_sun_probe(struct platform_device *pdev)
++static void cam_bist_mclk_cc_sun_configure(struct device *dev,
++					   struct regmap *regmap)
+ {
+-	struct regmap *regmap;
+-	int ret;
+-
+-	ret = devm_pm_runtime_enable(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	ret = pm_runtime_resume_and_get(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	regmap = qcom_cc_map(pdev, &cam_bist_mclk_cc_sun_desc);
+-	if (IS_ERR(regmap)) {
+-		ret = PTR_ERR(regmap);
+-		goto err_put_rpm;
+-	}
++	struct platform_device *pdev = to_platform_device(dev);
+ 
+-	ret = cam_bist_mclk_cc_sun_fixup(pdev, regmap);
+-	if (ret)
+-		goto err_put_rpm;
++	if (cam_bist_mclk_cc_sun_fixup(pdev, regmap))
++		dev_err(dev, "cam_bist_mclk_cc_sun fixup failed\n");
+ 
+-	clk_rivian_elu_pll_configure(&cam_bist_mclk_cc_pll0, regmap, &cam_bist_mclk_cc_pll0_config);
++	clk_rivian_elu_pll_configure(&cam_bist_mclk_cc_pll0, regmap,
++				     &cam_bist_mclk_cc_pll0_config);
+ 
+ 	/* Keep clocks always enabled: cam_bist_mclk_cc_sleep_clk */
+ 	regmap_update_bits(regmap, 0x40f8, BIT(0), BIT(0));
++}
++
++static int cam_bist_mclk_cc_sun_probe(struct platform_device *pdev)
++{
++	struct regmap *regmap;
++	int ret;
++
++	regmap = qcom_cc_map(pdev, &cam_bist_mclk_cc_sun_desc);
++	if (IS_ERR(regmap))
++		return PTR_ERR(regmap);
+ 
+ 	ret = qcom_cc_really_probe(&pdev->dev, &cam_bist_mclk_cc_sun_desc, regmap);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to register CAM BIST MCLK CC clocks\n");
+-		goto err_put_rpm;
++		return ret;
+ 	}
+ 
+-	pm_runtime_put(&pdev->dev);
+ 	dev_info(&pdev->dev, "Registered CAM BIST MCLK CC clocks\n");
+-
+ 	return 0;
+-
+-err_put_rpm:
+-	pm_runtime_put_sync(&pdev->dev);
+-	return ret;
+ }
+ 
+ static struct platform_driver cam_bist_mclk_cc_sun_driver = {
+diff --git a/drivers/clk/qcom/camcc-sun.c b/drivers/clk/qcom/camcc-sun.c
+index 8c21126..59c9bfa 100644
+--- a/drivers/clk/qcom/camcc-sun.c
++++ b/drivers/clk/qcom/camcc-sun.c
+@@ -12,7 +12,6 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
+-#include <linux/pm_runtime.h>
+ 
+ #include <dt-bindings/clock/qcom,camcc-sun.h>
+ 
+@@ -2585,39 +2584,8 @@ static const struct regmap_config cam_cc_sun_regmap_config = {
+ 	.fast_io = true,
+ };
+ 
+-static struct qcom_cc_desc cam_cc_sun_desc = {
+-	.config = &cam_cc_sun_regmap_config,
+-	.clks = cam_cc_sun_clocks,
+-	.num_clks = ARRAY_SIZE(cam_cc_sun_clocks),
+-	.resets = cam_cc_sun_resets,
+-	.num_resets = ARRAY_SIZE(cam_cc_sun_resets),
+-};
+-
+-static const struct of_device_id cam_cc_sun_match_table[] = {
+-	{ .compatible = "qcom,sun-camcc" },
+-	{ }
+-};
+-MODULE_DEVICE_TABLE(of, cam_cc_sun_match_table);
+-
+-static int cam_cc_sun_probe(struct platform_device *pdev)
++static void cam_cc_sun_configure(struct device *dev, struct regmap *regmap)
+ {
+-	struct regmap *regmap;
+-	int ret;
+-
+-	ret = devm_pm_runtime_enable(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	ret = pm_runtime_resume_and_get(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	regmap = qcom_cc_map(pdev, &cam_cc_sun_desc);
+-	if (IS_ERR(regmap)) {
+-		ret = PTR_ERR(regmap);
+-		goto err_put_rpm;
+-	}
+-
+ 	clk_taycan_elu_pll_configure(&cam_cc_pll0, regmap, &cam_cc_pll0_config);
+ 	clk_taycan_elu_pll_configure(&cam_cc_pll1, regmap, &cam_cc_pll1_config);
+ 	clk_taycan_elu_pll_configure(&cam_cc_pll2, regmap, &cam_cc_pll2_config);
+@@ -2637,21 +2605,45 @@ static int cam_cc_sun_probe(struct platform_device *pdev)
+ 	regmap_update_bits(regmap, 0x113c0, BIT(0), BIT(0));
+ 	regmap_update_bits(regmap, 0x1137c, BIT(0), BIT(0));
+ 	regmap_update_bits(regmap, 0x11398, BIT(0), BIT(0));
++}
++
++static struct qcom_cc_driver_data cam_cc_sun_driver_data = {
++	.clk_regs_configure = cam_cc_sun_configure,
++};
++
++static struct qcom_cc_desc cam_cc_sun_desc = {
++	.config = &cam_cc_sun_regmap_config,
++	.clks = cam_cc_sun_clocks,
++	.num_clks = ARRAY_SIZE(cam_cc_sun_clocks),
++	.resets = cam_cc_sun_resets,
++	.num_resets = ARRAY_SIZE(cam_cc_sun_resets),
++	.use_rpm = true,
++	.driver_data = &cam_cc_sun_driver_data,
++};
++
++static const struct of_device_id cam_cc_sun_match_table[] = {
++	{ .compatible = "qcom,sun-camcc" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, cam_cc_sun_match_table);
++
++static int cam_cc_sun_probe(struct platform_device *pdev)
++{
++	struct regmap *regmap;
++	int ret;
++
++	regmap = qcom_cc_map(pdev, &cam_cc_sun_desc);
++	if (IS_ERR(regmap))
++		return PTR_ERR(regmap);
+ 
+ 	ret = qcom_cc_really_probe(&pdev->dev, &cam_cc_sun_desc, regmap);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to register CAM CC clocks\n");
+-		goto err_put_rpm;
++		return ret;
+ 	}
+ 
+-	pm_runtime_put(&pdev->dev);
+ 	dev_info(&pdev->dev, "Registered CAM CC clocks\n");
+-
+ 	return 0;
+-
+-err_put_rpm:
+-	pm_runtime_put_sync(&pdev->dev);
+-	return ret;
+ }
+ 
+ static struct platform_driver cam_cc_sun_driver = {
+diff --git a/drivers/clk/qcom/dispcc-sun.c b/drivers/clk/qcom/dispcc-sun.c
+index 1a4a5d6..3e724eb 100644
+--- a/drivers/clk/qcom/dispcc-sun.c
++++ b/drivers/clk/qcom/dispcc-sun.c
+@@ -1876,6 +1876,31 @@ static const struct regmap_config disp_cc_sun_regmap_config = {
+ 	.fast_io = true,
+ };
+ 
++static void disp_cc_sun_configure(struct device *dev, struct regmap *regmap)
++{
++	clk_taycan_elu_pll_configure(&disp_cc_pll0, regmap, &disp_cc_pll0_config);
++	clk_taycan_elu_pll_configure(&disp_cc_pll1, regmap, &disp_cc_pll1_config);
++
++	/* Enable clock gating for MDP clocks */
++	regmap_update_bits(regmap, DISP_CC_MISC_CMD, 0x10, 0x10);
++
++	/*
++	 * Keep clocks always enabled:
++	 *	disp_cc_sleep_clk
++	 *	disp_cc_xo_clk
++	 *	disp_cc_mdss_rscc_ahb_clk
++	 *	disp_cc_mdss_rscc_vsync_clk
++	 */
++	regmap_update_bits(regmap, 0xe07c, BIT(0), BIT(0));
++	regmap_update_bits(regmap, 0xe05c, BIT(0), BIT(0));
++	regmap_update_bits(regmap, 0xc00c, BIT(0), BIT(0));
++	regmap_update_bits(regmap, 0xc008, BIT(0), BIT(0));
++}
++
++static struct qcom_cc_driver_data disp_cc_sun_driver_data = {
++	.clk_regs_configure = disp_cc_sun_configure,
++};
++
+ static struct qcom_cc_desc disp_cc_sun_desc = {
+ 	.config = &disp_cc_sun_regmap_config,
+ 	.clks = disp_cc_sun_clocks,
+@@ -1884,6 +1909,8 @@ static struct qcom_cc_desc disp_cc_sun_desc = {
+ 	.num_resets = ARRAY_SIZE(disp_cc_sun_resets),
+ 	.gdscs = disp_cc_sun_gdscs,
+ 	.num_gdscs = ARRAY_SIZE(disp_cc_sun_gdscs),
++	.use_rpm = true,
++	.driver_data = &disp_cc_sun_driver_data,
+ };
+ 
+ static struct qcom_cc_desc disp_cc_mx_sun_desc = {
+@@ -1902,56 +1929,34 @@ static int disp_cc_sun_probe(struct platform_device *pdev)
+ 	struct regmap *regmap;
+ 	int ret;
+ 
+-	ret = devm_pm_runtime_enable(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	ret = pm_runtime_resume_and_get(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+ 	regmap = qcom_cc_map(pdev, &disp_cc_sun_desc);
+-	if (IS_ERR(regmap)) {
+-		ret = PTR_ERR(regmap);
+-		goto err_put_rpm;
+-	}
+-
+-	clk_taycan_elu_pll_configure(&disp_cc_pll0, regmap, &disp_cc_pll0_config);
+-	clk_taycan_elu_pll_configure(&disp_cc_pll1, regmap, &disp_cc_pll1_config);
+-
+-	/* Enable clock gating for MDP clocks */
+-	regmap_update_bits(regmap, DISP_CC_MISC_CMD, 0x10, 0x10);
+-
+-	/*
+-	 * Keep clocks always enabled:
+-	 *	disp_cc_sleep_clk
+-	 *	disp_cc_xo_clk
+-	 *	disp_cc_mdss_rscc_ahb_clk
+-	 *	disp_cc_mdss_rscc_vsync_clk
+-	 */
+-	regmap_update_bits(regmap, 0xe07c, BIT(0), BIT(0));
+-	regmap_update_bits(regmap, 0xe05c, BIT(0), BIT(0));
+-	regmap_update_bits(regmap, 0xc00c, BIT(0), BIT(0));
+-	regmap_update_bits(regmap, 0xc008, BIT(0), BIT(0));
++	if (IS_ERR(regmap))
++		return PTR_ERR(regmap);
+ 
+ 	ret = qcom_cc_really_probe(&pdev->dev, &disp_cc_sun_desc, regmap);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to register DISP CC clocks\n");
+-		goto err_put_rpm;
++		return ret;
+ 	}
+ 
+-	ret = devm_of_platform_populate(&pdev->dev);
++	/*
++	 * The child dispcc_mx device uses this controller's regmap. Keep the
++	 * parent runtime-active while devm_of_platform_populate() probes the
++	 * child; qcom_cc_really_probe() enabled runtime PM via use_rpm.
++	 */
++	ret = pm_runtime_resume_and_get(&pdev->dev);
+ 	if (ret)
+-		goto err_put_rpm;
++		return ret;
+ 
++	ret = devm_of_platform_populate(&pdev->dev);
+ 	pm_runtime_put(&pdev->dev);
+-	dev_info(&pdev->dev, "Registered DISP CC clocks\n");
++	if (ret) {
++		dev_err(&pdev->dev, "Failed to populate DISP CC MX clocks\n");
++		return ret;
++	}
+ 
++	dev_info(&pdev->dev, "Registered DISP CC clocks\n");
+ 	return 0;
+-
+-err_put_rpm:
+-	pm_runtime_put_sync(&pdev->dev);
+-	return ret;
+ }
+ 
+ static struct platform_driver disp_cc_sun_driver = {
+diff --git a/drivers/clk/qcom/evacc-sun.c b/drivers/clk/qcom/evacc-sun.c
+index ad6cf22..bd65f46 100644
+--- a/drivers/clk/qcom/evacc-sun.c
++++ b/drivers/clk/qcom/evacc-sun.c
+@@ -12,7 +12,6 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
+-#include <linux/pm_runtime.h>
+ 
+ #include <dt-bindings/clock/qcom,evacc-sun.h>
+ 
+@@ -358,12 +357,20 @@ static const struct regmap_config eva_cc_sun_regmap_config = {
+ 	.fast_io = true,
+ };
+ 
++static void eva_cc_sun_configure(struct device *dev, struct regmap *regmap);
++
++static struct qcom_cc_driver_data eva_cc_sun_driver_data = {
++	.clk_regs_configure = eva_cc_sun_configure,
++};
++
+ static struct qcom_cc_desc eva_cc_sun_desc = {
+ 	.config = &eva_cc_sun_regmap_config,
+ 	.clks = eva_cc_sun_clocks,
+ 	.num_clks = ARRAY_SIZE(eva_cc_sun_clocks),
+ 	.resets = eva_cc_sun_resets,
+ 	.num_resets = ARRAY_SIZE(eva_cc_sun_resets),
++	.use_rpm = true,
++	.driver_data = &eva_cc_sun_driver_data,
+ };
+ 
+ static const struct of_device_id eva_cc_sun_match_table[] = {
+@@ -388,25 +395,10 @@ static int eva_cc_sun_fixup(struct platform_device *pdev, struct regmap *regmap)
+ 	return 0;
+ }
+ 
+-static int eva_cc_sun_probe(struct platform_device *pdev)
++static void eva_cc_sun_configure(struct device *dev, struct regmap *regmap)
+ {
++	struct platform_device *pdev = to_platform_device(dev);
+ 	unsigned int dly_accu_mask = 0x1f << 21;
+-	struct regmap *regmap;
+-	int ret;
+-
+-	ret = devm_pm_runtime_enable(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	ret = pm_runtime_resume_and_get(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	regmap = qcom_cc_map(pdev, &eva_cc_sun_desc);
+-	if (IS_ERR(regmap)) {
+-		ret = PTR_ERR(regmap);
+-		goto err_put_rpm;
+-	}
+ 
+ 	clk_taycan_elu_pll_configure(&eva_cc_pll0, regmap, &eva_cc_pll0_config);
+ 
+@@ -418,9 +410,8 @@ static int eva_cc_sun_probe(struct platform_device *pdev)
+ 	regmap_update_bits(regmap, 0x8040, dly_accu_mask, dly_accu_mask);
+ 	regmap_update_bits(regmap, 0x8074, dly_accu_mask, dly_accu_mask);
+ 
+-	ret = eva_cc_sun_fixup(pdev, regmap);
+-	if (ret)
+-		goto err_put_rpm;
++	if (eva_cc_sun_fixup(pdev, regmap))
++		dev_err(dev, "eva_cc_sun fixup failed\n");
+ 
+ 	/*
+ 	 * Keep clocks always enabled:
+@@ -431,21 +422,25 @@ static int eva_cc_sun_probe(struct platform_device *pdev)
+ 	regmap_update_bits(regmap, 0x80a4, BIT(0), BIT(0));
+ 	regmap_update_bits(regmap, 0x80f8, BIT(0), BIT(0));
+ 	regmap_update_bits(regmap, 0x80d4, BIT(0), BIT(0));
++}
++
++static int eva_cc_sun_probe(struct platform_device *pdev)
++{
++	struct regmap *regmap;
++	int ret;
++
++	regmap = qcom_cc_map(pdev, &eva_cc_sun_desc);
++	if (IS_ERR(regmap))
++		return PTR_ERR(regmap);
+ 
+ 	ret = qcom_cc_really_probe(&pdev->dev, &eva_cc_sun_desc, regmap);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to register EVA CC clocks\n");
+-		goto err_put_rpm;
++		return ret;
+ 	}
+ 
+-	pm_runtime_put(&pdev->dev);
+ 	dev_info(&pdev->dev, "Registered EVA CC clocks\n");
+-
+ 	return 0;
+-
+-err_put_rpm:
+-	pm_runtime_put_sync(&pdev->dev);
+-	return ret;
+ }
+ 
+ static struct platform_driver eva_cc_sun_driver = {
+diff --git a/drivers/clk/qcom/gpucc-sun.c b/drivers/clk/qcom/gpucc-sun.c
+index 4f5f84a..0762191 100644
+--- a/drivers/clk/qcom/gpucc-sun.c
++++ b/drivers/clk/qcom/gpucc-sun.c
+@@ -11,7 +11,6 @@
+ #include <linux/of_device.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+-#include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
+ 
+ #include <dt-bindings/clock/qcom,gpucc-sun.h>
+@@ -501,6 +500,7 @@ static const struct qcom_cc_desc gx_clkctl_sun_desc = {
+ 	.config = &gx_clkctl_regmap_config,
+ 	.gdscs = gx_clkctl_gdscs,
+ 	.num_gdscs = ARRAY_SIZE(gx_clkctl_gdscs),
++	.use_rpm = true,
+ };
+ 
+ static const struct of_device_id gpu_cc_sun_match_table[] = {
+@@ -563,27 +563,20 @@ MODULE_DEVICE_TABLE(of, gx_clkctl_sun_match_table);
+ 
+ static int gx_clkctl_sun_probe(struct platform_device *pdev)
+ {
+-
+ 	struct regmap *regmap;
+ 	int ret;
+ 
+-	pm_runtime_enable(&pdev->dev);
+-
+-	ret = pm_runtime_resume_and_get(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+ 	regmap = qcom_cc_map(pdev, &gx_clkctl_sun_desc);
+-	if (IS_ERR(regmap)) {
+-		pm_runtime_put(&pdev->dev);
++	if (IS_ERR(regmap))
+ 		return PTR_ERR(regmap);
+-	}
+ 
+ 	ret = qcom_cc_really_probe(&pdev->dev, &gx_clkctl_sun_desc, regmap);
++	if (ret) {
++		dev_err(&pdev->dev, "Failed to register GX CLKCTL GDSCs\n");
++		return ret;
++	}
+ 
+-	pm_runtime_put(&pdev->dev);
+-
+-	return ret;
++	return 0;
+ }
+ 
+ static struct platform_driver gx_clkctl_sun_driver = {
+diff --git a/drivers/clk/qcom/videocc-sun.c b/drivers/clk/qcom/videocc-sun.c
+index 78536ba..370b57a 100644
+--- a/drivers/clk/qcom/videocc-sun.c
++++ b/drivers/clk/qcom/videocc-sun.c
+@@ -12,7 +12,6 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
+-#include <linux/pm_runtime.h>
+ 
+ #include <dt-bindings/clock/qcom,videocc-sun.h>
+ 
+@@ -391,6 +390,12 @@ static const struct regmap_config video_cc_sun_regmap_config = {
+ 	.fast_io = true,
+ };
+ 
++static void video_cc_sun_configure(struct device *dev, struct regmap *regmap);
++
++static struct qcom_cc_driver_data video_cc_sun_driver_data = {
++	.clk_regs_configure = video_cc_sun_configure,
++};
++
+ static struct qcom_cc_desc video_cc_sun_desc = {
+ 	.config = &video_cc_sun_regmap_config,
+ 	.clks = video_cc_sun_clocks,
+@@ -399,6 +404,8 @@ static struct qcom_cc_desc video_cc_sun_desc = {
+ 	.num_resets = ARRAY_SIZE(video_cc_sun_resets),
+ 	.gdscs = video_cc_sun_gdscs,
+ 	.num_gdscs = ARRAY_SIZE(video_cc_sun_gdscs),
++	.use_rpm = true,
++	.driver_data = &video_cc_sun_driver_data,
+ };
+ 
+ static const struct of_device_id video_cc_sun_match_table[] = {
+@@ -435,25 +442,10 @@ static int video_cc_sun_fixup(struct platform_device *pdev, struct regmap *regma
+ 	return 0;
+ }
+ 
+-static int video_cc_sun_probe(struct platform_device *pdev)
++static void video_cc_sun_configure(struct device *dev, struct regmap *regmap)
+ {
++	struct platform_device *pdev = to_platform_device(dev);
+ 	unsigned int dly_accu_mask = 0x1f << 21;
+-	struct regmap *regmap;
+-	int ret;
+-
+-	ret = devm_pm_runtime_enable(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	ret = pm_runtime_resume_and_get(&pdev->dev);
+-	if (ret)
+-		return ret;
+-
+-	regmap = qcom_cc_map(pdev, &video_cc_sun_desc);
+-	if (IS_ERR(regmap)) {
+-		ret = PTR_ERR(regmap);
+-		goto err_put_rpm;
+-	}
+ 
+ 	clk_taycan_elu_pll_configure(&video_cc_pll0, regmap, &video_cc_pll0_config);
+ 
+@@ -465,9 +457,8 @@ static int video_cc_sun_probe(struct platform_device *pdev)
+ 	regmap_update_bits(regmap, 0x8040, dly_accu_mask, dly_accu_mask);
+ 	regmap_update_bits(regmap, 0x8074, dly_accu_mask, dly_accu_mask);
+ 
+-	ret = video_cc_sun_fixup(pdev, regmap);
+-	if (ret)
+-		goto err_put_rpm;
++	if (video_cc_sun_fixup(pdev, regmap))
++		dev_err(dev, "video_cc_sun fixup failed\n");
+ 
+ 	/*
+ 	 * Keep clocks always enabled:
+@@ -478,21 +469,25 @@ static int video_cc_sun_probe(struct platform_device *pdev)
+ 	regmap_update_bits(regmap, 0x80a4, BIT(0), BIT(0));
+ 	regmap_update_bits(regmap, 0x80f8, BIT(0), BIT(0));
+ 	regmap_update_bits(regmap, 0x80d4, BIT(0), BIT(0));
++}
++
++static int video_cc_sun_probe(struct platform_device *pdev)
++{
++	struct regmap *regmap;
++	int ret;
++
++	regmap = qcom_cc_map(pdev, &video_cc_sun_desc);
++	if (IS_ERR(regmap))
++		return PTR_ERR(regmap);
+ 
+ 	ret = qcom_cc_really_probe(&pdev->dev, &video_cc_sun_desc, regmap);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "Failed to register VIDEO CC clocks\n");
+-		goto err_put_rpm;
++		return ret;
+ 	}
+ 
+-	pm_runtime_put(&pdev->dev);
+ 	dev_info(&pdev->dev, "Registered VIDEO CC clocks\n");
+-
+ 	return 0;
+-
+-err_put_rpm:
+-	pm_runtime_put_sync(&pdev->dev);
+-	return ret;
+ }
+ 
+ static struct platform_driver video_cc_sun_driver = {
