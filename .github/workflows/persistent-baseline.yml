@@ -7,7 +7,7 @@ on:
       target:
         description: Build target (experimental, no flashable packages)
         type: choice
-        options: [ack-probe, ack-image, aosp-boot, baseline-6.6]
+        options: [ack-probe, ack-image, aosp-boot, baseline-6.6, dlkm-fec]
         default: ack-probe
       build_jobs:
         description: Parallel make jobs (default 6; auto uses 8 on 6 vCPUs with sufficient RAM)
@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: op13-local-kernel
@@ -32,7 +33,7 @@ concurrency:
 
 jobs:
   baseline:
-    if: github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18'
+    if: github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18' && inputs.target != 'dlkm-fec'
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 240
     defaults:
@@ -227,5 +228,136 @@ jobs:
           name: op13-${{ env.TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.DIST_DIR }}/
           include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+
+  dlkm-fec:
+    if: github.repository == 'tr1ckyv2/android_kernel_oneplus_sm8750_6-18' && github.actor == 'tr1ckyv2' && github.triggering_actor == 'tr1ckyv2' && github.ref == 'refs/heads/port-6.18' && inputs.target == 'dlkm-fec'
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      FEC_PIN: 105feceb38e156f3b529322d85217b65437aa480
+      AOSP_BOOT_ARTIFACT_ID: '17379580089'
+    steps:
+      - name: Verify runner and prerequisite tools
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = actions-618 || { echo "::error::This job requires the actions-618 runner"; exit 1; }
+          for tool in git python3 curl readelf base64 sha256sum; do
+            command -v "$tool" >/dev/null || { echo "::error::Missing host prerequisite: $tool"; exit 1; }
+          done
+          python3 --version
+          df -h "$HOME"
+
+      - name: Checkout kernel repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: kernel
+          fetch-depth: 1
+          persist-credentials: false
+          clean: true
+
+      - name: Stage DLKM builder tools to .freebuff layout
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/kernel/op13/ack-6.18/dlkm-fec"
+          mkdir -p .freebuff/tools .freebuff/ota_stock
+          cp "$src/build_dlkm_images.py" "$src/verify_dlkm_package.py" \
+             "$src/erofs_lib.py" "$src/ota_fetch.py" .freebuff/
+          cp "$src/tools/avbtool.py" .freebuff/tools/avbtool.py
+          chmod 755 .freebuff/build_dlkm_images.py .freebuff/verify_dlkm_package.py \
+                    .freebuff/tools/avbtool.py
+          curl -fsSL \
+            "https://android.googlesource.com/platform/external/avb/+/refs/heads/main/test/data/testkey_rsa4096.pem?format=TEXT" \
+            | base64 -d > .freebuff/tools/testkey_rsa4096.pem
+          echo "6a224754880a57ab9cbd308267cd157d94cf05a1c8cb851aec4090e045d24121  .freebuff/tools/testkey_rsa4096.pem" | sha256sum -c -
+
+      - name: Install pinned AOSP libfec 'fec' tool
+        run: |
+          set -euo pipefail
+          cache="$HOME/.cache/op13-618"
+          fec_root="$cache/toolchains/fec-$FEC_PIN"
+          mkdir -p "$cache/toolchains"
+          if [[ ! -x "$fec_root/linux_musl-x86/bin/fec" ]]; then
+            rm -rf -- "$fec_root"
+            temp="$(mktemp -d "$cache/toolchains/.fec.XXXXXXXX")"
+            trap 'rm -rf -- "$temp"' EXIT
+            git -C "$temp" init -q
+            git -C "$temp" remote add origin https://android.googlesource.com/kernel/prebuilts/build-tools
+            git -C "$temp" config remote.origin.promisor true
+            git -C "$temp" config remote.origin.partialclonefilter blob:none
+            git -C "$temp" sparse-checkout init --cone
+            git -C "$temp" sparse-checkout set linux_musl-x86/bin linux_musl-x86/lib64 sysroots/x86_64-unknown-linux-musl/lib
+            git -C "$temp" -c http.version=HTTP/1.1 fetch --depth=1 --filter=blob:none origin "$FEC_PIN"
+            git -C "$temp" -c http.version=HTTP/1.1 checkout -q --detach FETCH_HEAD
+            test "$(git -C "$temp" rev-parse HEAD)" = "$FEC_PIN"
+            test -x "$temp/linux_musl-x86/bin/fec"
+            mv -T "$temp" "$fec_root"
+            trap - EXIT
+          fi
+          test "$(git -C "$fec_root" rev-parse HEAD)" = "$FEC_PIN"
+          fec_bin="$fec_root/fec"
+          cat > "$fec_bin" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          root="$(dirname "$(realpath "$0")")"
+          bin="$root/linux_musl-x86/bin/fec"
+          if [[ -n "$(readelf -l "$bin" | grep 'Requesting program interpreter' || true)" ]]; then
+              exec "$root/sysroots/x86_64-unknown-linux-musl/lib/libc_musl.so" \
+                  --library-path "$root/linux_musl-x86/lib64:$root/sysroots/x86_64-unknown-linux-musl/lib" "$bin" "$@"
+          fi
+          exec "$bin" "$@"
+          EOF
+          chmod 755 "$fec_bin"
+          echo "$fec_root" >> "$GITHUB_PATH"
+          export PATH="$fec_root:$PATH"
+          command -v fec
+          fec --print-fec-size 16777216 --roots 2
+          fec --print-fec-size 60719104 --roots 2
+
+      - name: Download aosp-boot artifact and stock OTA references
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/op13-aosp-boot-artifact.zip"
+          curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$AOSP_BOOT_ARTIFACT_ID/zip" \
+            -o "$zip"
+          python3 -m zipfile -e "$zip" .freebuff/aosp-boot-50657632135
+          test -f .freebuff/aosp-boot-50657632135/kernel.release
+          grep -q . .freebuff/aosp-boot-50657632135/kernel.release
+          python3 -B .freebuff/ota_fetch.py vbmeta_system vbmeta_vendor system_dlkm vendor_dlkm
+          sha256sum .freebuff/ota_stock/*.img
+
+      - name: Build DLKM images with FEC
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cache/op13-618/toolchains/fec-$FEC_PIN:$PATH"
+          command -v fec
+          python3 -B .freebuff/build_dlkm_images.py --artifact .freebuff/aosp-boot-50657632135
+          python3 -B .freebuff/verify_dlkm_package.py --require-fec-parity | tee "$RUNNER_TEMP/dlkm-verify.log"
+          grep -q "system_dlkm: FEC parity bytes verified" "$RUNNER_TEMP/dlkm-verify.log"
+          grep -q "vendor_dlkm: FEC parity bytes verified" "$RUNNER_TEMP/dlkm-verify.log"
+          grep -q "VERIFY DLKM OK" "$RUNNER_TEMP/dlkm-verify.log"
+
+      - name: Upload DLKM FEC package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: op13-dlkm-fec-${{ github.run_id }}-${{ github.run_attempt }}
+          path: OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload DLKM FEC verification log
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: op13-dlkm-fec-verify-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dlkm-verify.log
           retention-days: 7
           if-no-files-found: error
