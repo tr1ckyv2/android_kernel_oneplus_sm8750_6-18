@@ -264,6 +264,7 @@ if [[ -d "$vendor_src" ]]; then
     cp "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_monitor/"*.c \
        "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_monitor/"*.h \
        "$modules/fpga_monitor/"
+    find "$modules" -type f \( -name '*.c' -o -name '*.h' \) -exec sed -i 's/\r$//' {} +
     git -C "$modules" apply --whitespace=error "$here/oplus-vendor.patch"
 
     # Keep each cmdline provider as its own module so the buildvariant.*,
