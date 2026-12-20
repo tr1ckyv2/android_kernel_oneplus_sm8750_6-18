@@ -1,14 +1,13 @@
 # OnePlus 13 (dodge) 6.18 cihaz testi güvenli planı
 
 Bu belge yalnızca plan ve ön koşul çıkarımıdır. Cihaza bir şey yüklenmedi,
-flaşlanmadı veya bağlanmadı. Kaynak: `origin/port-6.18` `d56cd19a5` ve
-`.freebuff/aosp-boot-50640503014` artifact'ı (CI run `50640503014`, commit
-`a38c436c3`). DLKM ilk dalga ilerlemesi `.freebuff/aosp-boot-50657632135`
-artifact'ı (CI run `50657632135`, commit `a8624a1e5`) ile doğrulandı.
-Hazır test paketi:
-`OnePlus13-dodge-ACK-6.18-d56cd19a5-test-package/`. Cihaz testi için paketi
-veya `origin/port-6.18` üzerinden yeniden üretilen artifact'ı aynı commit/SHA
-ile doğrula.
+flaşlanmadı veya bağlanmadı. Güncel kaynak: `.freebuff/aosp-boot-50657632135`
+artifact'ı (CI run `50657632135`, commit `a8624a1e5`, ACK `17b650a4e41b`).
+Hazır boot test paketi:
+`OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/` (eski `d56cd19a5` paketi
+ilk DLKM dalgasından öncedir ve güncel değildir). Host-only DLKM/vbmeta test
+paketi: `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/`. Cihaz testi için
+paketleri `origin/port-6.18` üzerindeki ilgili commit/SHA ile doğrula.
 
 ## Değişmeyen güvenlik kuralları
 
@@ -22,17 +21,19 @@ ile doğrula.
 
 ## Gerekli dosyalar
 
-### Hazır test paketi (`d56cd19a5`)
+### Hazır test paketi (`a8624a1e5`)
 
-`OnePlus13-dodge-ACK-6.18-d56cd19a5-test-package/` CI artifact'ı
-`50640503014` kullanılarak hazırlandı. Cihaza yüklenmedi. Paket içinde
+`OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/` CI artifact'ı
+`50657632135` (commit `a8624a1e5`) kullanılarak yeniden üretildi; eski
+`d56cd19a5` paketinin yerini alır. Cihaza yüklenmedi. Paket içinde
 `boot.img`, `vendor_boot.img`, `dtbo.img`, `manifest.json` ve `README.txt`
 vardır; stok yedekler kök dizinde değiştirilmedi.
+`.freebuff/verify_test_package.py` bağımsız doğrulaması `VERIFY OK` verdi.
 
 | İmaj | Boyut (bayt) | SHA256 | İçerik |
 |---|---:|---|---|
-| `boot.img` | 100663296 | `949b1e63eea565ded40d53efe3b4632803f7f8fe31dbb38eff18f01cdbb29138` | 6.18 kernel (`aosp-boot-50640503014/Image`), cmdline boş, header v4 |
-| `vendor_boot.img` | 100663296 | `c3a09911c270e2ca5dec5654284c1777fd1fac2a8b48874e795373633aa4cf5a` | 84 first-stage modül, 8 staged DTB, 5 stok DTB, LZ4 legacy ramdisk, header v4 |
+| `boot.img` | 100663296 | `7113ac6a3ac18832fa5091a5c5096707fc7287521be62731e982fdef4fd35e26` | 6.18 kernel (`aosp-boot-50657632135/Image`, SHA256 `de7172c8c6321892ca11e3010fe8e9c6eb297b8d2c633e44de76478729517c15`), cmdline boş, header v4 |
+| `vendor_boot.img` | 100663296 | `bc172716baebc9febc349c263d4c548e8704ab52ef9663e70b5dc2b9e07ee12b` | 84 first-stage modül (98 yeni dosya, 14 metadata dahil), 8 staged DTB, 5 stok DTB, LZ4 legacy ramdisk, header v4 |
 | `dtbo.img` | 25165824 | `cb31b50eb0f1a654f9d131cb70c1f37ff760551e6c95811fedb4b9410935ad00` | 4 adet dodge 6.18 overlay (23821/23893, T0/standart) |
 
 First-stage paketi 84 modül içerir: stok 399 flat 6.6 modülü ve recovery
@@ -53,14 +54,15 @@ altına eklenir (`qcom-rpmh-regulator-legacy.ko` ve `proxy-consumer.ko` dahil).
 
 | İmaj | AVB original image size | Hash descriptor digest | Doğrulama |
 |---|---:|---|---|
-| `boot.img` | 43274240 | `6baa293b2c01be7acc84b96706fa36336f91120dfa3adc202a28cc609b2e6cd1` | `avbtool verify_image`: imza ve hash geçti |
-| `vendor_boot.img` | 30171136 | `da8101eba5267fd29501e243b5ee73a4705e0610df10ae29eacc03ab9bc9f21c` | `avbtool verify_image`: imza ve hash geçti |
+| `boot.img` | 43274240 | `649e4cb734d9b5b9793d0c3dc446cceb9c061516b7779346904f5f0574c36117` | `avbtool verify_image`: imza ve hash geçti |
+| `vendor_boot.img` | 30171136 | `6e70263da9727f01c3597768956dbc746ebf5e44f4ed5cba8975840f4bde40fb` | `avbtool verify_image`: imza ve hash geçti |
 | `dtbo.img` | 2600960 | `ba5db3769de8ff52cf36befdee0d915a7c08312a1ddd061fca20653578b7b592` | `avbtool verify_image`: imza ve hash geçti |
 
 Üç imaj da AVB footer içerir; doğrulama açıktır. Ana vbmeta zincirinin ve
 bootloader kabulünün cihazda doğrulanması gerekir; bu doğrulama kapatılmaz.
-Paket `.freebuff/build_avb_package.py` ve `.freebuff/tools/avbtool.py` ile
-yeniden üretilebilir.
+Paket `.freebuff/build_avb_package.py` (`--artifact
+.freebuff/aosp-boot-50657632135`), `.freebuff/tools/avbtool.py` ve
+`.freebuff/verify_test_package.py` ile yeniden üretilip doğrulanabilir.
 
 #### Stok vbmeta zinciri ve testkey uyum riski
 
@@ -100,9 +102,9 @@ Risk değerlendirmesi:
   `0`; ana vbmeta flags `3` stok durumudur ve tarafımızca değiştirilmedi.
   Gizli doğrudan hash descriptor yoktur.
 - **`vbmeta_system` / `vbmeta_vendor`: düşük risk.** İkisi de testkey chain
-  partition (location 2 ve 5). İleride DLKM imajları kendi
-  `vbmeta_system`/`vbmeta_vendor` imajlarıyla testkey kullanılarak imzalanmalı;
-  ana vbmeta'ya dokunulmamalıdır.
+  partition (location 2 ve 5). DLKM imajları için yeni `vbmeta_system` ve
+  `vbmeta_vendor` stok imajdan testkey ile host'ta üretildi (aşağıda); ana
+  vbmeta'ya dokunulmadı, cihaz kabulü henüz test edilmedi.
 - **`init_boot`: yüksek risk.** Ana vbmeta'da doğrudan hash descriptor var.
   Yeni `init_boot.img` ana vbmeta'yı değiştirmeden kullanılamaz. Bu pakette
   init_boot yoktur; stok init_boot korunmalıdır.
@@ -114,6 +116,71 @@ chain partition ve rollback uyumu kesinleşti. Kalan tek belirsizlik
 bootloader'ın cihazdaki çalışma zamanı kabulüdür; cihaza dokunulmadı.
 AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
 
+### DLKM test paketi (`a8624a1e5`, host-only)
+
+`OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/` artifact
+`50657632135` ve stok OTA'dan çıkarılan `.freebuff/ota_stock/` referansları
+kullanılarak host'ta üretildi. Cihaza yüklenmedi. Paket
+`.freebuff/build_dlkm_images.py` ile üretilip `.freebuff/verify_dlkm_package.py` ve
+`avbtool verify_image` ile doğrulandı (`VERIFY DLKM OK`).
+
+| İmaj | Boyut (bayt) | SHA256 | İçerik |
+|---|---:|---|---|
+| `system_dlkm.img` | 16777216 | `92953ff5c120093151b35d570d1aa326356c76a73dde82962f9e6de83871427c` | 13,217,792 bayt sıkıştırılmamış EROFS + AVB hashtree; 95 modül, 79 `modules.load`; root digest `14ec582b76678e13f4270e43398894a2f5a817ea54ddb03b5269d7a2df823499` |
+| `vendor_dlkm.img` | 60719104 | `df8eccb35717b9d9931193ed522c8269e3d2008d7042744b1eec06773ca4ce4b` | 44,834,816 bayt sıkıştırılmamış EROFS + AVB hashtree; 84 modül, stok düzeni (modules.load/dep yok); root digest `b6793cbeb69ffae85ed8f56fa1d81f3b3338c6c9993fbfa3faf471962c3be6a7` |
+| `vbmeta_system.img` | 8192 | `fd040ad6f23264c4b7f145d80a5e4c1f960d3adca747d042ef1bbc9e38beff60` | stok vbmeta_system tabanlı; yalnız `system_dlkm` hashtree descriptor'ı değişti; diğer 16 descriptor stokla bayt bayt aynı; testkey, rollback `1796083200`, location 0, flags 0 |
+| `vbmeta_vendor.img` | 4096 | `05791a61268bf3ded53779c6c36c36c37dc2a77dc8f436536340d08b8e08c130` | stok vbmeta_vendor tabanlı; yalnız `vendor_dlkm` hashtree descriptor'ı değişti; diğer 9 descriptor stokla bayt bayt aynı; testkey, rollback `1796083200`, location 0, flags 0 |
+
+Seçilen modüller ve bağımlılık kapanışı:
+
+- `system_dlkm`: referans 76 derlenmiş modül + 16 derlenmiş KUnit modülü
+  (`lib_test.ko`, `clk_test.ko` derlenmedi) + kapanış için eklenen 3 modül
+  (`crc-ccitt.ko`, `netfs.ko`, `pwrseq-core.ko`). `diag.ko` yoktur.
+  `modules.load` KUnit modüllerini içermez, 79 adı `.ko`'suz ve bağımlılık
+  sırasındadır. `modules.dep` stok libmodprobe biçimindedir: hem modül hem
+  bağımlılık yolları `/system_dlkm/lib/modules/<ad>.ko` tam yoludur.
+  `modules.alias`, `modules.softdep`, `etc/build.prop`,
+  `etc/fs_config_dirs`, `etc/fs_config_files` vardır; boş fs_config
+  dosyaları stok gibi layout 0 / raw 0'dır. `NOTICE.xml.gz` bu test imajına
+  eklenmedi.
+- `vendor_dlkm`: referans 69 derlenmiş + 2 aday eşleşme
+  (`qcom_stats` -> `qcom_rpmh_stats_v4.ko`, `rproc_qcom_common` ->
+  `qcom_common.ko`) + `crm-v2.ko` + referans 4 harici (`msm_drm.ko`,
+  `oplus_trackpoint_report.ko`, `oplus_bsp_tp_notify.ko`,
+  `oplus_bsp_fpga_notify.ko`) + bağımlılık kapanışı için `clk-debug.ko`
+  (referans `debugcc-sun.ko` için) ve 7 servis modülü (`boot_mode.ko`,
+  `buildvariant.ko`, `oplusboot.ko`, `oplus_charger_present.ko`,
+  `oplus_ftm_mode.ko`, `oplus_bsp_boot_projectinfo.ko`,
+  `oplus_bsp_fpga_monitor.ko`, `msm_drm.ko` zinciri için). Toplam 84 modül.
+  `cdt_integrity.ko` imajda yoktur. `cfg80211.ko`/`mac80211.ko` için
+  `rfkill.ko`/`libarc4.ko` bağımlılıkları `system_dlkm` imajında karşılanır.
+- Her iki imajda `/lib/modules` düzdür, blok 4096, EROFS compat `0x7`,
+  incompat `0x1`, superblock CRC32C, SELinux xattr'ları
+  `u:object_r:system_dlkm_file:s0` (system) ve
+  `u:object_r:vendor_configs_file:s0` / `u:object_r:vendor_file:s0`
+  (vendor) stokla uyumludur.
+
+Kritik farklar ve cihaz öncesi koşullar:
+
+- **FEC yok.** Host'ta libfec `fec` aracı olmadığı için hashtree footer'ları
+  `--do_not_generate_fec` ile üretildi: `FEC num roots 0`, FEC offset/size 0.
+  AVB hashtree/dm-verity doğrulaması açıktır (root digest ve tree
+  `avbtool verify_image` ile geçti); yalnız FEC hata düzeltmesi yoktur.
+  Stoktaki `fec_roots=2` ile birebir aynı olması gerekiyorsa CI runner'da
+  `fec` ile yeniden üretilmelidir.
+- **system_dlkm resize gerekir.** Sıkıştırılmamış EROFS 13,217,792 bayt;
+  stok logical partition 7,561,216 bayttır. İmaj 16 MiB partition için
+  üretildi; fastbootd'de `resize-logical-partition system_dlkm 16777216`
+  (veya eşdeğeri) yapılmadan stok boyuta sığmaz. Bu cihaz değişikliği ayrı
+  onay ve super/DLKM yedeği ister. `vendor_dlkm` stok 60,719,104 bayta sığar.
+- vbmeta dosyalarında `pvmfw`, `product`, `system`, `system_ext`, `odm`,
+  `vendor` descriptor'ları ve tüm property'lar stokla bayt bayt aynı kaldı;
+  yalnız `system_dlkm`/`vendor_dlkm` hashtree descriptor'ları yenilendi.
+  İmzalar AOSP testkey (`2597c218...`), ana vbmeta değiştirilmedi.
+- Cihazda doğrulanmayan yüzeyler: fastbootd resize ve flaşlama, bootloader
+  AVB kabulü, sıkıştırılmamış EROFS'un dm-verity ile mount'u, DLKM
+  partition'larından modül yükleme ve yeni dosyaların SELinux etiketleri.
+
 ### Mevcut artifact içeriği
 
 | Dosya / dizin | Durum | Amaç |
@@ -122,7 +189,7 @@ AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
 | `sun*.dtb` (8 adet) | var | Sun/SunP ve thermal/v2 taban DTB'leri |
 | `dodge-23821-*.dtbo`, `dodge-23893-*.dtbo` (4 adet) | var | dodge overlay DTBO'ları; 23821/23893 ve T0/standart varyantları |
 | `aosp-first-stage/lib/modules/` | var | 84 modül, `modules.load`/`modules.dep`/`modules.builtin`; düz `/lib/modules` düzeni |
-| `aosp-kernel/lib/modules/6.18.39-.../` | var | 230 in-tree modül; DLKM imajı değil, dizin |
+| `aosp-kernel/lib/modules/6.18.39-.../` | var | 262 in-tree modül; DLKM imajı değil, dizin |
 | `vendor-modules/*.ko` | var | 11 OnePlus servis modülü; ilk açılışta ramdisk'e konmaz |
 | `msm_drm.ko` | var | 33 MB display modülü; display testi ayrı aşama |
 | `vendor-modules/device-manifest.tsv`, `load-order.txt`, `service-modules.json` | var | SHA, vermagic, CRC, sıra ve cihaz kontrolü |
@@ -133,8 +200,8 @@ AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
 | Gereken | Neden |
 |---|---|
 | `init_boot.img` | Header v4, 4096 sayfa boyutu; boot zinciri parçası (paket dışında ayrıca gerekli) |
-| Eşleşen 6.18 `system_dlkm` ve `vendor_dlkm` imajları veya tam ROM | Mevcut ROM 6.6 DLKM içeriyor; 6.18 ile karıştırılamaz. Android kullanıcı alanı ve `msm_drm.ko` için gerekli. Eksik analizi aşağıdaki bölümdedir |
-| Ana `vbmeta` zinciri / `vbmeta_system` ve `vbmeta_vendor` | Tam stok vbmeta doğrulandı: boot/vendor_boot/dtbo testkey chain partition. Yeni DLKM zincirleri testkey ile imzalanıp ayrıca doğrulanır |
+| Eşleşen 6.18 tam ROM (system/product/system_ext/odm/vendor vb.) | Host-only `system_dlkm`/`vendor_dlkm` test imajları üretildi; kalan 6.18 Android kullanıcı alanı yoktur. Mevcut ROM 6.6 DLKM içeriyor; 6.18 ile karıştırılamaz |
+| Ana `vbmeta` zinciri / yeni `vbmeta_system` ve `vbmeta_vendor` | Ana vbmeta stok doğrulandı ve değiştirilmedi. DLKM test `vbmeta_system`/`vbmeta_vendor` stok tabandan testkey ile üretildi; cihaz kabulü doğrulanmadı |
 | Aynı imza zinciriyle üretilmiş test ROM/imajları | AVB kapatılmadan açılış için gerekli; imza uyuşmazsa plan durur |
 | Bilinen iyi 6.6 LineageOS ROM ZIP'i ve boot/vendor_boot/dtbo/init_boot kopyaları | Geri dönüş için önceden doğrulanacak |
 | Cihazda root ADB kabuğu, `sha256sum`, `modinfo` veya `strings`, `insmod`/`rmmod` | `device-module-check.sh` ve kontrollü yükleme için |
@@ -254,12 +321,13 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
 - `aosp-kernel/lib/modules/6.18.39-.../` 262 `.ko` içerir. First-stage
   paketi 84, `storage-modules` 116, `vendor-modules` 11 modül (önceki
   artifact ile aynı).
-- Hazır test paketi (`d56cd19a5` / artifact `50640503014`) ilk dalgadan
-  öncedir; `5d555d7fd` bu commit'in içinde değildir. Cihaz testi öncesi
-  paket en son artifact'tan (`50657632135`, commit `a8624a1e5`) yeniden
-  üretilip SHA256 ve AVB doğrulaması yapılmalıdır.
-- `system_dlkm` ve `vendor_dlkm` imajları henüz üretilmedi; paketleme ve AVB
-  imzalama ayrı adımdır.
+- Hazır test paketi `OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/`
+  olarak en son artifact'tan (`50657632135`, commit `a8624a1e5`) yeniden
+  üretildi ve doğrulandı; eski `d56cd19a5` paketi güncel değildir.
+- `system_dlkm` ve `vendor_dlkm` imajları ile yeni `vbmeta_system`/
+  `vbmeta_vendor` host'ta üretildi ve doğrulandı (`a8624a1e5-dlkm-package`).
+  FEC eksikliği ve `system_dlkm` 16 MiB resize gereksinimi cihaz testi
+  öncesi ayrıca ele alınmalıdır.
 
 ### Cihaza dokunmadan uygulanabilir hazırlık adımları
 
@@ -288,18 +356,21 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    sm8850-vendor `5ab2a689...`, sm8750-vendor `d50b305...`) `stage.sh` ile
    sahnele. `dwc3-msm` ve `pci-msm-drv` ADB/USB ve PCIe için yüksek öncelikli;
    iki ayrı `dwc3` sürücüsünü karıştırma.
-3. `system_dlkm` için 76 hazır modülü (run `50657632135`; tek eksik
-   `diag.ko`) düz `/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/`
-   düzeninde paketle; `depmod` ve `modules.load` üret; erofs imajını AVB
-   testkey ile imzala ve `avbtool verify_image` ile doğrula. `diag.ko` ilk
-   imajı bloke etmesin.
-4. `vendor_dlkm` için 69 hazır modül, 2 aday eşleşme, 4 harici modül
-   (`msm_drm.ko` ve üç servis modülü) ve referans listede olmayan
-   `crm-v2.ko`'yu tek partition'da mükerrer olmadan topla. Aday
-   eşleşmelerin adlarını ve bağımlılıklarını doğrula. İmajı `vbmeta_vendor`
-   (location 5) testkey zinciriyle imzala; rollback index `1796083200`
-   kalsın, AVB kapatılmasın. P2-P4 modülleri ilk vendor_dlkm imajına zorla
-   eklenmesin.
+3. **(Tamamlandı, host-only; `a8624a1e5-dlkm-package`.)** `system_dlkm`
+   için 76 hazır modül (tek eksik `diag.ko`) + 16 KUnit modülü + bağımlılık
+   kapanışı (`crc-ccitt`, `netfs`, `pwrseq-core`) düz `/lib/modules`
+   düzeninde paketlendi; `modules.load/dep/alias/softdep` üretildi; EROFS
+   AVB hashtree footer ile imzalandı ve doğrulandı. FEC host'ta `fec` aracı
+   olmadığı için eklenmedi; EROFS sıkıştırılmadığı için 16 MiB partition
+   resize gerektirir.
+4. **(Tamamlandı, host-only; `a8624a1e5-dlkm-package`.)** `vendor_dlkm`
+   için 69 hazır modül, 2 aday eşleşme (`qcom_stats` ->
+   `qcom_rpmh_stats_v4.ko`, `rproc_qcom_common` -> `qcom_common.ko`), 4
+   referans harici (`msm_drm.ko` ve üç servis modülü), `crm-v2.ko` ve
+   bağımlılık kapanışı (`clk-debug.ko` + 7 servis modülü) mükerrer olmadan
+   toplandı; adlar ve bağımlılıklar doğrulandı. `vbmeta_vendor` (location 5,
+   rollback `1796083200`, flags 0, testkey) ve `vbmeta_system` stok
+   descriptor'ları korunarak üretildi; P2-P4 modülleri zorla eklenmedi.
 5. Değişiklikleri `port-6.18` üzerinde commit edip CI'da
    `persistent-baseline.yml target=aosp-boot` çalıştır (ilk dalga: run
    `50657632135`, başarılı). Yeni artifact'ta `system-dlkm-coverage.tsv`
@@ -323,18 +394,14 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
 2. Paketleme girdileri için `python3 op13/ack-6.18/device-package.py
    <aosp-boot-output> --out <staging>` çalıştır. Bu araç staging ağacı,
    `packaging-manifest.json` ve `packaging-readiness.tsv` üretir; imaj
-   oluşturmaz. Tercih edilen yol, paketi en son artifact'tan (`50657632135`,
-   commit `a8624a1e5`) üretip `boot`, `vendor_boot` ve `dtbo` imajlarını
-   yeniden paketlemek ve AVB ile yeniden imzalamaktır; eski `d56cd19a5`
-   paketi ilk dalgadan öncedir. Yine de hazır `d56cd19a5` paketi kullanılırsa
-   boot/vendor_boot/dtbo yeniden üretilmez; yalnız eksik `init_boot` ve
-   eşleşen 6.18 DLKM imajlarını aynı ROM kaynağı ve imza zinciriyle üret;
-   DLKM hazırlığı için aşağıdaki bölümü izle. `vendor_boot` ramdiskine yalnız
-   84 first-stage modülünü, `modules.load` ve depmod dosyalarını koy.
-   Servis modüllerini ve
-   `msm_drm.ko`'yu ramdisk'e koyma. Header/ramdisk/sayfa ayarlarını
-   `lineage-24-dodge.json` ile doğrula. Üretilen her imajın SHA256 değerini
-   kaydet.
+   oluşturmaz. Bu hazırlıkta `boot`, `vendor_boot` ve `dtbo` paketi en son
+   artifact'tan (`50657632135`, commit `a8624a1e5`) yeniden üretilip AVB ile
+   imzalandı; `system_dlkm`, `vendor_dlkm`, `vbmeta_system` ve `vbmeta_vendor`
+   host-only DLKM paketinde üretildi. `vendor_boot` ramdiskine yalnız 84
+   first-stage modülü, `modules.load` ve depmod dosyaları kondu; servis
+   modülleri ve `msm_drm.ko` ramdisk'e konmadı. Header/ramdisk/sayfa
+   ayarları `lineage-24-dodge.json` ile doğrulandı; tüm imaj SHA256
+   değerleri paket manifestlerinde kayıtlıdır.
 3. Cihazdan yalnız okuma ile mevcut durumu kaydet: çalışan kernel, build
    parmak izi, varsa aktif slot, `/proc/device-tree/model` ve `compatible`,
    `/proc/modules` listesi. Hangi dodge varyantı olduğunu (23821/23893,
@@ -342,8 +409,12 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    ROM'a dönüş yolunu doğrula.
 4. Hazır paketi kullanmadan önce `sha256sum` ile üç imajın hash'ini yukarıdaki
 tabloyla karşılaştır ve `avbtool verify_image --key testkey_rsa4096.pem`
-ile AVB imzasını doğrula. Batarya ve USB bağlantısını kontrol et;
-bilinmeyen/eksik imzayla flaşlama yapma.
+ile AVB imzasını doğrula. `.freebuff/verify_test_package.py` ve
+`.freebuff/verify_dlkm_package.py` bağımsız doğrulamalarını çalıştır. DLKM
+paketini flaşlama yalnız bu doğrulamalar ve `system_dlkm` 16 MiB resize
+onayı + yedek sonrası ayrı cihaz adımıdır; FEC'siz imajların AVB hashtree
+kontrolü açıktır. Batarya ve USB bağlantısını kontrol et; bilinmeyen/eksik
+imzayla flaşlama yapma.
 
 ### B. İlk 6.18 açılışı (modül yüklemeden)
 
@@ -366,6 +437,36 @@ bilinmeyen/eksik imzayla flaşlama yapma.
 8. Burada dur. Sonraki ayrı onayla: önce 11 servis modülünü `msm_drm.ko`
    olmadan sırayla yükle ve `dmesg`/`/proc/modules` kontrol et; display
    modülü en son, kendi saat/güç/DT kontrolünden sonra ayrı test edilir.
+
+### D. DLKM imaj testi (ayrı onay; temel açılıştan sonra)
+
+9. Bu aşama B ve C adımlarından bağımsız, açık onay ve tam yedek ister.
+   B/C sırasında `system_dlkm`, `vendor_dlkm`, `vbmeta_system` ve
+   `vbmeta_vendor` stokta kalır; DLKM paketi ilk 6.18 açılışına dahil edilmez.
+   Çünkü `vendor_dlkm` paketi 10 OnePlus servis modülü ve `msm_drm.ko`
+   içerir; Android init bu partition'ı otomatik yüklerse ilk açılış
+   koşulunu bozabilir.
+10. Flaş öncesi host'ta `sha256sum` ve `.freebuff/verify_dlkm_package.py`
+    doğrulamalarını yinele; `avbtool verify_image --key testkey_rsa4096.pem`
+    çıktılarını kaydet. Cihazda stok `super`/DLKM/vbmeta yedeklerini ve
+    bilinen iyi 6.6 ROM dönüşünü doğrula. Cihazda `fastbootd`'de mevcut
+    partition boyutlarını oku: `system_dlkm` stok 7,561,216 bayt, yeni imaj
+    16,777,216 bayt. FEC'siz imaj kabul edilecekse onay kaydına yaz; stok
+    FEC paritesi zorunluysa CI'da `fec` ile yeniden üretilene kadar D'yi
+    başlatma.
+11. Yalnız ayrı onayla, `fastbootd` üzerinden `resize-logical-partition
+    system_dlkm 16777216` çalıştır; ardından `vbmeta_system`, `vbmeta_vendor`,
+    `system_dlkm` ve `vendor_dlkm` imajlarını sırayla flaşla. `boot`,
+    `vendor_boot`, `dtbo`, `init_boot` ve ana `vbmeta` bu aşamada değişmez.
+    Her flaş sonrası `fastboot getvar`/slot durumunu kaydet; doğrulama veya
+    imza hatasında dur.
+12. Başarı kapısı: cihaz yeniden başlar, `uname -r` aynı 6.18 release'ini
+    gösterir, `dmesg` içinde dm-verity/AVB hatası yoktur, `system_dlkm` ve
+    `vendor_dlkm` mount edilir, `/proc/modules` içinde `system_dlkm`
+    modülleri (ör. `zram`, `rfkill`, `bluetooth`) yüklenir, `vendor_dlkm`
+    modülleri için `dmesg`'de vermagic/CRC hatası yoktur. Başarısızsa dur;
+    pstore/dmesg kaydını al ve stok DLKM/vbmeta imajlarına geri dön. Bu
+    adımlar cihaza dokunmadan önce ayrıca onaylanmalıdır.
 
 ## Geri dönüş planı
 
