@@ -62,60 +62,55 @@ yeniden üretilebilir.
 
 #### Stok vbmeta zinciri ve testkey uyum riski
 
-İnceleme kaynağı: `.freebuff/devdump/vbmeta_a.bin` (stok ana vbmeta'nın
-4096 baytlık baş kısmı) ve pinli
-`LineageOS/android_device_oneplus_sm8750-common@847d6619`
-`BoardConfigCommon.mk` satır 232-265. Stok ana vbmeta `avbtool 1.4.0`,
-`SHA256_RSA4096`, rollback index `0`, location `0`, flags `3`. Toplam imaj
-boyutu 9216 bayt; 4096 baytlık dump kesildiği için son descriptor'lar
-görünmüyor.
+İnceleme kaynakları: tam stok `vbmeta` imajı ve `.freebuff/devdump/vbmeta_a.bin`
+(4096 baytlık baş kısım). Tam imaj, `lineage-24.0-20261215-nightly-dodge-signed.zip`
+OTA'sındaki `payload.bin` içinden çıkarıldı; manifest hash'i
+`590dc2eb5daa6b3f4625ccff7c953bfa721e2612fabb6506c154062a8c114f28`
+ile eşleşti. Boyut 12288 bayt; vbmeta yapısı 9216 bayt (header 256 +
+auth 576 + aux 8384). Stok ana vbmeta `avbtool 1.4.0`, `SHA256_RSA4096`,
+rollback index `0`, location `0`, flags `3`. Ana vbmeta public key SHA1'i de
+`2597c218aae470a130f61162feaae70afd97f011`.
 
 | Partition | Stok ana vbmeta'da kayıt | Kanıt | Anahtar SHA1 | Rollback location |
 |---|---|---|---|---:|
-| `boot` | Chain partition descriptor | `vbmeta_a.bin` baş kısmında doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 4 |
-| `dtbo` | Chain partition descriptor | `vbmeta_a.bin` baş kısmında doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 3 |
-| `vendor_boot` | Chain partition descriptor | BoardConfig `BOARD_AVB_VENDOR_BOOT_KEY_PATH`; descriptor kuyruğu dump'ta yok | `2597c218aae470a130f61162feaae70afd97f011` | 6 |
-| `recovery` | Chain partition descriptor | `vbmeta_a.bin` baş kısmında doğrudan okundu | `a3a134f0796a3e63093d8063f7eee7564d6ed0e3` | 1 |
+| `boot` | Chain partition descriptor | Tam stok vbmeta'da doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 4 |
+| `dtbo` | Chain partition descriptor | Tam stok vbmeta'da doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 3 |
+| `vendor_boot` | Chain partition descriptor | Tam stok vbmeta'da doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 6 |
+| `recovery` | Chain partition descriptor | Tam stok vbmeta'da doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 1 |
+| `vbmeta_system` | Chain partition descriptor | Tam stok vbmeta'da doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 2 |
+| `vbmeta_vendor` | Chain partition descriptor | Tam stok vbmeta'da doğrudan okundu | `2597c218aae470a130f61162feaae70afd97f011` | 5 |
+| `init_boot` | Doğrudan hash descriptor | Tam stok vbmeta'da doğrudan okundu; boyut 2867200, digest `1c31bf27...58c7f`, flags 0 | - | - |
 
-Yani `boot`, `dtbo` ve `vendor_boot` doğrudan ana vbmeta hash descriptor'u
-değil, **chain partition** olarak kayıtlıdır. BoardConfig ayrıca
-`vbmeta_system` (location 2) ve `vbmeta_vendor` (location 5) için testkey
-chain'i tanımlar. Üç imajımızın public key SHA1'i
-`2597c218aae470a130f61162feaae70afd97f011`; stok boot/vendor_boot/dtbo
-footer'ları ile ana vbmeta'daki boot/dtbo chain anahtarı aynıdır.
+Sonuç kesindir: `boot`, `vendor_boot` ve `dtbo` doğrudan hash descriptor'u
+değil, **chain partition** olarak kayıtlıdır. Tam vbmeta'daki tüm chain
+partition descriptor'ları aynı testkey SHA1'ini (`2597c218...`) ve flags `0`
+kullanır. Doğrudan hash descriptor yalnızca `init_boot` içindir. Önceki
+4096 baytlık dump kesildiği için görülen "recovery anahtarı farklı" değeri
+yanlıştı; tam imajda recovery de testkey'dir. BoardConfig
+(`LineageOS/android_device_oneplus_sm8750-common@847d6619`,
+`BoardConfigCommon.mk` satır 232-265) bu düzenle uyumludur.
 
 Risk değerlendirmesi:
 
-- **boot / dtbo: düşük risk.** Ana vbmeta'daki chain descriptor doğrudan
-  okundu. Anahtar, rollback location ve imajın kendi rollback index'i
-  (`1796083200`) stokla aynı. İmaj flags değeri `0`; ana vbmeta flags `3`
-  stok durumudur ve tarafımızca değiştirilmedi.
-- **vendor_boot: düşük-orta risk.** BoardConfig bunu testkey chain'i ve
-  location 6 olarak tanımlıyor. Stok `vendor_boot` footer'ı da aynı testkey
-  SHA1'ine sahip. Ancak 4096 baytlık dump ana vbmeta'nın son chain
-  descriptor'larını içermiyor. Tam dump veya stock ROM ile kuyruk doğrulanmadan
-  bu maddede kesinlik yoktur; gizli bir doğrudan hash descriptor varsa yeni
-  `vendor_boot.img` reddedilir. Cihaza dokunmadan tam dump alınana kadar bu
-  risk açık kalır.
-- **Rollback ve flags: düşük risk.** Üç imajın rollback index'i stok
-  değerle aynı (`1796083200`); boot location 4, dtbo location 3,
-  vendor_boot location 6 board config ile uyumlu. İmajlarda verification veya
-  hashtree disable flag'i yok.
+- **boot / dtbo / vendor_boot: düşük risk.** Üçü de tam stok vbmeta'da
+  testkey chain partition olarak doğrulandı. Anahtar, rollback location ve
+  imajların rollback index'i (`1796083200`) stokla aynı. İmaj flags değeri
+  `0`; ana vbmeta flags `3` stok durumudur ve tarafımızca değiştirilmedi.
+  Gizli doğrudan hash descriptor yoktur.
+- **`vbmeta_system` / `vbmeta_vendor`: düşük risk.** İkisi de testkey chain
+  partition (location 2 ve 5). İleride DLKM imajları kendi
+  `vbmeta_system`/`vbmeta_vendor` imajlarıyla testkey kullanılarak imzalanmalı;
+  ana vbmeta'ya dokunulmamalıdır.
+- **`init_boot`: yüksek risk.** Ana vbmeta'da doğrudan hash descriptor var.
+  Yeni `init_boot.img` ana vbmeta'yı değiştirmeden kullanılamaz. Bu pakette
+  init_boot yoktur; stok init_boot korunmalıdır.
 - **Ana vbmeta: değiştirilmemeli.** `vbmeta.img` paketine dokunulmadı.
-  Bootloader kabulü cihazda test edilmedi. İleride `system_dlkm` ve
-  `vendor_dlkm` için `vbmeta_system` (location 2) ve `vbmeta_vendor`
-  (location 5) testkey ile yeniden üretilmeli; ana vbmeta'ya dokunmadan
-  mevcut testkey chain'ine bağlanmalıdır.
-- **`init_boot`: ayrı risk.** BoardConfig `BOARD_AVB_INIT_BOOT_*` chain'i
-  tanımlamıyor. AOSP derlemesi init_boot'u ana vbmeta'ya descriptor olarak
-  ekler. Bu yüzden yeni `init_boot.img` ana vbmeta'yı değiştirmeden
-  kullanılamaz; bu pakette init_boot yoktur.
+  Bootloader kabulü cihazda test edilmedi.
 
-Sonuç: Üç imaj mevcut stok ana vbmeta ile anahtar ve rollback açısından
-uyumlu görünüyor. `boot` ve `dtbo` için kanıt doğrudan; `vendor_boot` için
-kanıt güçlü ama dump kesintisi nedeniyle tam değil. AVB doğrulaması açık
-kalır; ana vbmeta değiştirilmez. Cihaz testinden önce tam stok vbmeta dump'ı
-veya stok ROM ile chain descriptor kuyruğu doğrulanmalıdır.
+Sonuç: Test paketindeki üç imajın stok ana vbmeta zinciriyle anahtar,
+chain partition ve rollback uyumu kesinleşti. Kalan tek belirsizlik
+bootloader'ın cihazdaki çalışma zamanı kabulüdür; cihaza dokunulmadı.
+AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
 
 ### Mevcut artifact içeriği
 
@@ -137,7 +132,7 @@ veya stok ROM ile chain descriptor kuyruğu doğrulanmalıdır.
 |---|---|
 | `init_boot.img` | Header v4, 4096 sayfa boyutu; boot zinciri parçası (paket dışında ayrıca gerekli) |
 | Eşleşen 6.18 `system_dlkm` ve `vendor_dlkm` imajları veya tam ROM | Mevcut ROM 6.6 DLKM içeriyor; 6.18 ile karıştırılamaz. Android kullanıcı alanı ve `msm_drm.ko` için gerekli. Eksik analizi aşağıdaki bölümdedir |
-| Ana `vbmeta` zinciri / `vbmeta_system` ve `vbmeta_vendor` | Paketteki üç imaj stok chain partition'larla aynı testkey'i kullanır; tam stok vbmeta kuyruğu ve yeni DLKM zincirleri ayrıca doğrulanır |
+| Ana `vbmeta` zinciri / `vbmeta_system` ve `vbmeta_vendor` | Tam stok vbmeta doğrulandı: boot/vendor_boot/dtbo testkey chain partition. Yeni DLKM zincirleri testkey ile imzalanıp ayrıca doğrulanır |
 | Aynı imza zinciriyle üretilmiş test ROM/imajları | AVB kapatılmadan açılış için gerekli; imza uyuşmazsa plan durur |
 | Bilinen iyi 6.6 LineageOS ROM ZIP'i ve boot/vendor_boot/dtbo/init_boot kopyaları | Geri dönüş için önceden doğrulanacak |
 | Cihazda root ADB kabuğu, `sha256sum`, `modinfo` veya `strings`, `insmod`/`rmmod` | `device-module-check.sh` ve kontrollü yükleme için |
@@ -254,16 +249,17 @@ bu yüzden DLKM imajının tamamlanmasını beklemeden ayrı yapılabilir.
    `vendor-dlkm-coverage.tsv` (P1 kapanışı) sayılarını karşılaştır. CI
    artifact'ından yeni staging üret; tüm `ko` dosyalarında release/vermagic,
    SHA256, bağımlılık sırası ve AVB footer kontrolü yap.
-6. Cihaz testi kapısı: tam stok `vbmeta_a` chain descriptor kuyruğu (özellikle
-   `vendor_boot`) doğrulanmadan ve DLKM imajları AVB doğrulamasından geçmeden
-   flash yapma. Bu adımların hiçbiri cihaza dokunmaz; cihaz testi ayrı onay
+6. Cihaz testi kapısı: DLKM imajları AVB doğrulamasından geçmeden flash
+   yapma. Tam stok vbmeta zinciri doğrulandı; bootloader kabulü cihazda test
+   edilmedi. Bu adımların hiçbiri cihaza dokunmaz; cihaz testi ayrı onay
    ister.
 
 ## Güvenli test sırası
 
 ### A. Cihaza dokunmadan hazırlık
 
-1. `origin/port-6.18` `a38c436c3` üzerinden yeni `aosp-boot` artifact'ı üret.
+1. `origin/port-6.18` üzerinden yeni `aosp-boot` artifact'ı üret (DLKM ilk
+   dalgası `5d555d7fd` sonrası commit ile).
    `kernel.release`, `revisions.txt`, `aosp-first-stage-modules.tsv` ve
    `service-modules.json` değerlerini bu plandaki değerlerle karşılaştır.
 2. Paketleme girdileri için `python3 op13/ack-6.18/device-package.py
