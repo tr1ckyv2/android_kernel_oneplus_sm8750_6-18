@@ -8,7 +8,7 @@ import subprocess
 
 # Explicit DT suppliers, even if no ELF module imports their symbols.
 FIRST_STAGE_ROOTS = (
-    "cmd-db", "qcom_rpmh", "rpmhpd", "qcom-rpmh-regulator", "clk-qcom",
+    "cmd-db", "qcom_rpmh", "rpmhpd", "qcom-rpmh-regulator", "proxy-consumer", "clk-qcom",
     "clk-rpmh", "gcc-sm8750", "tcsrcc-sun", "icc-bcm-voter", "icc-rpmh",
     "qnoc-sm8750", "pinctrl-msm", "pinctrl-sun", "qcom-pdc", "arm_smmu",
     "qcom-scm", "qcom_tzmem", "qcom_ice", "phy-qcom-qmp-ufs", "ufs-qcom",

@@ -117,6 +117,38 @@ printf 'obj-$(CONFIG_DODGE_SMP2P_SLEEPSTATE) += smp2p_sleepstate.o\n' >> "$tmp/$
 cp "$here/secure-buffer.c" "$tmp/$socq/secure_buffer.c"
 cp "$here/trace-secure-buffer.h" "$tmp/$socq/trace_secure_buffer.h"
 printf 'obj-$(CONFIG_QCOM_SECURE_BUFFER) += secure_buffer.o\n' >> "$tmp/$socq/Makefile"
+# Legacy RPMh proxy consumer support used by the Sun regulator bindings.
+reg=drivers/regulator
+mkdir -p "$tmp/$reg" "$tmp/include/linux/regulator"
+cp "$lineage/$reg/proxy-consumer.c" "$tmp/$reg/proxy-consumer.c"
+cp "$lineage/include/linux/regulator/proxy-consumer.h" "$tmp/include/linux/regulator/proxy-consumer.h"
+for path in "$reg/Kconfig" "$reg/Makefile"; do
+    git -C "$ack" show "HEAD:$path" > "$tmp/$path"
+done
+cat >> "$tmp/$reg/Kconfig" <<'EOF'
+
+config REGULATOR_PROXY_CONSUMER
+	tristate "Boot time regulator proxy consumer support"
+	help
+	  This library provides support for boot time regulator proxy requests.
+	  It can enforce a specified voltage range, set a minimum current,
+	  and/or keep a regulator enabled.  It is needed in circumstances where
+	  reducing one or more of these three quantities will cause hardware to
+	  stop working if performed before the driver managing the hardware has
+	  probed.
+
+config REGULATOR_PROXY_CONSUMER_LEGACY
+	bool "Legacy proxy consumer unvoting support"
+	depends on REGULATOR_PROXY_CONSUMER
+	help
+	  By default, the proxy consumer library unvotes the proxy requests made
+	  for a given device when the sync_state() callback of the device is
+	  called after all of its consumers have probed.  When this legacy
+	  unvoting feature is enabled, unvoting happens unconditionally at
+	  late_initcall_sync() instead of per-device via sync_state()
+	  callback calls.
+EOF
+printf '\nobj-$(CONFIG_REGULATOR_PROXY_CONSUMER) += proxy-consumer.o\n' >> "$tmp/$reg/Makefile"
 # Downstream mem_buf sharing and message queue drivers adapted to ACK 6.18.
 mb=drivers/soc/qcom/mem_buf
 mkdir -p "$tmp/$mb" "$tmp/include/linux" "$tmp/include/uapi/linux"

@@ -326,6 +326,18 @@ class TestBundle(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid FDT bounds"):
             list(port_inputs.fdt_nodes(tree))
 
+    def test_proxy_consumer_packaging_contract(self):
+        config = (HERE / "dodge.config").read_text()
+        objects = (HERE / "objects.list").read_text().splitlines()
+        stage = (HERE / "stage.sh").read_text()
+        self.assertIn("CONFIG_REGULATOR_PROXY_CONSUMER=m", config.splitlines())
+        self.assertIn("REGULATOR_PROXY_CONSUMER drivers/regulator/proxy-consumer.o", objects)
+        self.assertIn("proxy-consumer", collector.FIRST_STAGE_ROOTS)
+        self.assertIn('cp "$lineage/$reg/proxy-consumer.c" "$tmp/$reg/proxy-consumer.c"', stage)
+        self.assertIn('cp "$lineage/include/linux/regulator/proxy-consumer.h" "$tmp/include/linux/regulator/proxy-consumer.h"', stage)
+        self.assertIn("obj-$(CONFIG_REGULATOR_PROXY_CONSUMER) += proxy-consumer.o", stage)
+        self.assertIn("config REGULATOR_PROXY_CONSUMER", stage)
+
     def test_native_source_report_ignores_uncommitted_ports(self):
         repo = self.root / "ack"
         repo.mkdir()
