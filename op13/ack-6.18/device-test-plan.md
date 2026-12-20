@@ -122,13 +122,18 @@ AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
 `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/` artifact
 `50657632135` ve stok OTA'dan çıkarılan referanslar kullanılarak CI runner'da
 (`actions-618`) `dlkm-fec` hedefi ve AOSP libfec `fec` aracıyla (pin
-`105feceb...`, AOSP önceden derlenmiş `fec`) üretildi (run `50678205993`,
-sonuç `success`). Cihaza yüklenmedi. Paket `op13/ack-6.18/dlkm-fec/`
-kopyasıyla üretilip `.freebuff/verify_dlkm_package.py --require-fec-parity`
-ve `avbtool verify_image` ile doğrulandı (`VERIFY DLKM OK`). FEC parite
-baytları CI'da `fec --encode` ile yeniden hesaplanıp imaj baytlarıyla
-birebir karşılaştırıldı. İki bağımsız CI koşusu (run `50676369388` ve
-`50678205993`) aynı dört imaj SHA256 değerini ve aynı manifesti üretti.
+`105feceb...`, AOSP önceden derlenmiş `fec`) üretildi (run `50681262232`,
+sonuç `success`). Cihaza yüklenmedi. Girdiler
+`op13/ack-6.18/dlkm-fec/inputs.lock.json` ile sabitlendi (lock sha256
+`4cc7ebfc6ce29664f6fc318c435b4f4bca4eef482c960ce42e6a38bf6c5f3043`).
+Paket `op13/ack-6.18/dlkm-fec/` kopyasıyla üretilip
+`.freebuff/verify_dlkm_package.py --require-fec-parity` ve `avbtool
+verify_image` ile doğrulandı (`VERIFY DLKM OK`). FEC parite baytları CI'da
+`fec --encode` ile yeniden hesaplanıp imaj baytlarıyla birebir
+karşılaştırıldı. İki bağımsız koşu (run `50680659929` önbelleği doldurdu,
+run `50681262232` yalnız kalıcı önbellekten çalıştı) aynı dört imaj SHA256
+değerini, aynı manifesti ve aynı README'yi üretti; önceki koşular
+(`50676369388`, `50678205993`) da aynı imaj hash'lerini vermişti.
 
 | İmaj | Boyut (bayt) | SHA256 | İçerik |
 |---|---:|---|---|
@@ -176,6 +181,22 @@ FEC, resize ve cihaz öncesi koşullar:
   doğrulaması açıktır; FEC'in cihaz tarafında hata düzeltirken çalışması
   henüz test edilmedi. Paket komutu:
   `gh workflow run persistent-baseline.yml --ref port-6.18 -f target=dlkm-fec`.
+- **Girdiler kalıcı sabit ve doğrulanır.** `inputs.lock.json` şunları pinler:
+  aosp-boot run/artifact `50657632135` / `op13-aosp-boot-50657632135-1`,
+  artifact zip sha256 `d17ff654db290449b78986c033ffdc7e26d8aa8129e12d7764ac28b762da5c10`,
+  aosp-boot ağaç sha256 `226e678897e6224b35028550fdb50fcd53bb55e397e9b75def567c7ec8644830`,
+  OTA URL/offset, OTA manifest sha256
+  `0948d86f775ab4470ce6e414cdae87c968f3f8384df9eb9c99bb53a778e0dd3b`
+  ve dört stok imajın sha256 değerleri. Workflow girdileri
+  `~/.cache/op13-618/dlkm-fec-inputs/4cc7ebfc6ce29664` kalıcı önbelleğine
+  arar; her dosyayı SHA256 ile doğrular, önbellek yoksa artifact ve OTA'dan
+  indirip aynı lock'a göre doğrularak doldurur. İlk koşu (run
+  `50680659929`) önbelleği doldurdu; ikinci koşu (run `50681262232`)
+  artifact/OTA ağına erişmeden yalnız önbellekten üretti. Artifact
+  2026-12-27'de süresi dolduktan sonra da önbellekli yeniden üretim
+  çalışır; önbellek silinmişse ve artifact süresi dolmuşsa hedef,
+  "pinned aosp-boot artifact ... unavailable" hatası verir ve girdilerin
+  ayrı bir kopyadan geri gelmesi gerekir.
 - **system_dlkm resize gerekir.** Sıkıştırılmamış EROFS 13,217,792 bayt;
   stok logical partition 7,561,216 bayttır. İmaj 16 MiB partition için
   üretildi; fastbootd'de `resize-logical-partition system_dlkm 16777216`
@@ -334,7 +355,7 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
   üretildi ve doğrulandı; eski `d56cd19a5` paketi güncel değildir.
 - `system_dlkm` ve `vendor_dlkm` imajları ile yeni `vbmeta_system`/
   `vbmeta_vendor` CI runner'da libfec `fec` ile (2 FEC root) üretildi ve
-  doğrulandı (`a8624a1e5-dlkm-package`, run `50678205993`). FEC parite
+  doğrulandı (`a8624a1e5-dlkm-package`, run `50681262232`). FEC parite
   baytları birebir doğrulandı; `system_dlkm` 16 MiB resize gereksinimi
   cihaz testi öncesi ayrıca ele alınmalıdır.
 
@@ -365,14 +386,14 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    sm8850-vendor `5ab2a689...`, sm8750-vendor `d50b305...`) `stage.sh` ile
    sahnele. `dwc3-msm` ve `pci-msm-drv` ADB/USB ve PCIe için yüksek öncelikli;
    iki ayrı `dwc3` sürücüsünü karıştırma.
-3. **(Tamamlandı, CI FEC; `a8624a1e5-dlkm-package`, run `50678205993`.)**
+3. **(Tamamlandı, CI FEC; `a8624a1e5-dlkm-package`, run `50681262232`.)**
    `system_dlkm` için 76 hazır modül (tek eksik `diag.ko`) + 16 KUnit modülü
    + bağımlılık kapanışı (`crc-ccitt`, `netfs`, `pwrseq-core`) düz
    `/lib/modules` düzeninde paketlendi; `modules.load/dep/alias/softdep`
    üretildi; EROFS AVB hashtree + FEC (roots 2) footer ile imzalandı ve
    doğrulandı. FEC paritesi CI'da `fec` ile birebir kontrol edildi; EROFS
    sıkıştırılmadığı için 16 MiB partition resize gerektirir.
-4. **(Tamamlandı, CI FEC; `a8624a1e5-dlkm-package`, run `50678205993`.)**
+4. **(Tamamlandı, CI FEC; `a8624a1e5-dlkm-package`, run `50681262232`.)**
    `vendor_dlkm`
    için 69 hazır modül, 2 aday eşleşme (`qcom_stats` ->
    `qcom_rpmh_stats_v4.ko`, `rproc_qcom_common` -> `qcom_common.ko`), 4
@@ -407,7 +428,7 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    oluşturmaz. Bu hazırlıkta `boot`, `vendor_boot` ve `dtbo` paketi en son
    artifact'tan (`50657632135`, commit `a8624a1e5`) yeniden üretilip AVB ile
    imzalandı; `system_dlkm`, `vendor_dlkm`, `vbmeta_system` ve `vbmeta_vendor`
-   CI FEC DLKM paketinde üretildi (run `50678205993`). `vendor_boot`
+   CI FEC DLKM paketinde üretildi (run `50681262232`). `vendor_boot`
    ramdiskine yalnız 84
    first-stage modülü, `modules.load` ve depmod dosyaları kondu; servis
    modülleri ve `msm_drm.ko` ramdisk'e konmadı. Header/ramdisk/sayfa
