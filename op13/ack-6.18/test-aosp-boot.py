@@ -338,6 +338,27 @@ class TestBundle(unittest.TestCase):
         self.assertIn("obj-$(CONFIG_REGULATOR_PROXY_CONSUMER) += proxy-consumer.o", stage)
         self.assertIn("config REGULATOR_PROXY_CONSUMER", stage)
 
+    def test_rpmh_legacy_driver_contract(self):
+        source = (HERE / "qcom-rpmh-regulator-legacy.c").read_text()
+        for text in ("qcom,rpmh-vrm-regulator", "qcom,rpmh-arc-regulator",
+                     "qcom,rpmh-xob-regulator", "qcom,rpmh-pbs-regulator",
+                     "rpmh_regulator_probe", "aggregate_requests",
+                     "handle_arc_enable", "reorder_cmds",
+                     "send_aggregate_requests", "RPMH_SLEEP_STATE",
+                     "RPMH_WAKE_ONLY_STATE", "devm_regulator_proxy_consumer_register",
+                     "regulator_proxy_consumer_sync_state", ".sync_state",
+                     "cmd_db_read_addr", "cmd_db_read_aux_data", "cmd_db_read_slave_id"):
+            self.assertIn(text, source)
+        self.assertNotIn("devm_regulator_debug_register", source)
+        self.assertNotIn("ipc_log", source)
+        stage = (HERE / "stage.sh").read_text()
+        self.assertIn('cp "$here/qcom-rpmh-regulator-legacy.c" "$tmp/$reg/qcom-rpmh-regulator-legacy.c"', stage)
+        self.assertIn('cp "$lineage/include/dt-bindings/regulator/qcom,rpmh-regulator-levels.h" "$tmp/include/dt-bindings/regulator/qcom,rpmh-regulator-levels.h"', stage)
+        self.assertIn("obj-$(CONFIG_REGULATOR_QCOM_RPMH) += qcom-rpmh-regulator-legacy.o", stage)
+        objects = (HERE / "objects.list").read_text().splitlines()
+        self.assertIn("REGULATOR_QCOM_RPMH drivers/regulator/qcom-rpmh-regulator-legacy.o", objects)
+        self.assertIn("qcom-rpmh-regulator-legacy", collector.FIRST_STAGE_ROOTS)
+
     def test_native_source_report_ignores_uncommitted_ports(self):
         repo = self.root / "ack"
         repo.mkdir()

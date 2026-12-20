@@ -25,6 +25,7 @@ QCOM_SMP2P drivers/soc/qcom/smp2p.o
 ARM_SMMU_QCOM drivers/iommu/arm/arm-smmu/arm-smmu-qcom.o
 SPMI_MSM_PMIC_ARB drivers/spmi/spmi-pmic-arb.o
 REGULATOR_QCOM_RPMH drivers/regulator/qcom-rpmh-regulator.o
+REGULATOR_QCOM_RPMH drivers/regulator/qcom-rpmh-regulator-legacy.o
 REGULATOR_PROXY_CONSUMER drivers/regulator/proxy-consumer.o
 SCSI_UFS_QCOM drivers/ufs/host/ufs-qcom.o
 PHY_QCOM_QMP_UFS drivers/phy/qualcomm/phy-qcom-qmp-ufs.o

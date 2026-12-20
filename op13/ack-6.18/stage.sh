@@ -122,6 +122,9 @@ reg=drivers/regulator
 mkdir -p "$tmp/$reg" "$tmp/include/linux/regulator"
 cp "$lineage/$reg/proxy-consumer.c" "$tmp/$reg/proxy-consumer.c"
 cp "$lineage/include/linux/regulator/proxy-consumer.h" "$tmp/include/linux/regulator/proxy-consumer.h"
+mkdir -p "$tmp/include/dt-bindings/regulator"
+cp "$lineage/include/dt-bindings/regulator/qcom,rpmh-regulator-levels.h" "$tmp/include/dt-bindings/regulator/qcom,rpmh-regulator-levels.h"
+cp "$here/qcom-rpmh-regulator-legacy.c" "$tmp/$reg/qcom-rpmh-regulator-legacy.c"
 for path in "$reg/Kconfig" "$reg/Makefile"; do
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done
@@ -149,6 +152,7 @@ config REGULATOR_PROXY_CONSUMER_LEGACY
 	  callback calls.
 EOF
 printf '\nobj-$(CONFIG_REGULATOR_PROXY_CONSUMER) += proxy-consumer.o\n' >> "$tmp/$reg/Makefile"
+printf 'obj-$(CONFIG_REGULATOR_QCOM_RPMH) += qcom-rpmh-regulator-legacy.o\n' >> "$tmp/$reg/Makefile"
 # Downstream mem_buf sharing and message queue drivers adapted to ACK 6.18.
 mb=drivers/soc/qcom/mem_buf
 mkdir -p "$tmp/$mb" "$tmp/include/linux" "$tmp/include/uapi/linux"
