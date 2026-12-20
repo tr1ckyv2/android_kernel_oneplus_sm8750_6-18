@@ -248,6 +248,7 @@ wave1_src=(
     drivers/input/misc/qcom-hv-haptics.c
     drivers/input/misc/qcom-hv-haptics-debugfs.c
     drivers/iio/adc/qcom-spmi-adc5-gen3.c
+    drivers/iio/adc/qcom-vadc-common.c
     drivers/iio/adc/qti-glink-adc.c
     drivers/mfd/qcom-i2c-pmic.c
     drivers/tty/serial/msm_geni_serial.c
@@ -281,7 +282,10 @@ wave1_hdr=(
     drivers/soc/qcom/trace-crm.h
     drivers/spi/spi-qup-trace.h
     drivers/tty/serial/serial_trace.h
+    include/dt-bindings/iio/qcom,spmi-vadc.h
     include/dt-bindings/input/qcom,qpnp-power-on.h
+    include/linux/adc-tm-clients.h
+    include/linux/iio/adc/qcom-vadc-common.h
     include/linux/input/qpnp-power-on.h
     include/linux/ipc_logging.h
     include/linux/leds-qti-flash.h

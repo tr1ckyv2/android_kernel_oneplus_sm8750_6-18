@@ -131,6 +131,85 @@
  	if (ret)
  		return -EINVAL;
  
+--- a/drivers/iio/adc/qcom-spmi-adc5-gen3.c
++++ b/drivers/iio/adc/qcom-spmi-adc5-gen3.c
+@@ -935,10 +935,10 @@
+ };
+ 
+ /* Used by thermal clients to read ADC channel temperature */
+-int adc_tm_gen3_get_temp(struct thermal_zone_device *tz, int *temp)
++static int adc_tm_gen3_get_temp(struct thermal_zone_device *tz, int *temp)
+ {
+ 	int ret;
+-	struct adc5_channel_prop *prop = tz->devdata;
++	struct adc5_channel_prop *prop = thermal_zone_device_priv(tz);
+ 	struct adc5_chip *adc;
+ 	u16 adc_code_volt;
+ 
+@@ -1021,17 +1021,10 @@
+ 	return adc5_write(adc, prop->sdam_index, ADC5_GEN3_CONV_REQ, &conv_req, 1);
+ }
+ 
+-/* WA to add writable trip_temp_*_hyst sysfs node till core has proper fix */
+-static int adc_tm5_gen3_set_trip_hyst(struct thermal_zone_device *tz,
+-					int trip, int hysteresis)
+-{
+-	return 0;
+-}
+-
+ static int adc_tm5_gen3_set_trip_temp(struct thermal_zone_device *tz,
+ 					int low_temp, int high_temp)
+ {
+-	struct adc5_channel_prop *prop = tz->devdata;
++	struct adc5_channel_prop *prop = thermal_zone_device_priv(tz);
+ 	struct adc5_chip *adc;
+ 	struct adc_tm_config tm_config;
+ 	int ret;
+@@ -1241,7 +1234,7 @@
+ }
+ 
+ /* Used to notify non-thermal clients of threshold crossing */
+-void notify_adc_tm_fn(struct work_struct *work)
++static void notify_adc_tm_fn(struct work_struct *work)
+ {
+ 	struct adc5_channel_prop *prop = container_of(work,
+ 		struct adc5_channel_prop, work);
+@@ -1430,15 +1423,13 @@
+ }
+ EXPORT_SYMBOL_GPL(adc_tm_disable_chan_meas_gen3);
+ 
+-static struct thermal_zone_device_ops adc_tm_ops = {
++static const struct thermal_zone_device_ops adc_tm_ops = {
+ 	.get_temp = adc_tm_gen3_get_temp,
+ 	.set_trips = adc_tm5_gen3_set_trip_temp,
+-	.set_trip_hyst = adc_tm5_gen3_set_trip_hyst,
+ };
+ 
+-static struct thermal_zone_device_ops adc_tm_ops_iio = {
++static const struct thermal_zone_device_ops adc_tm_ops_iio = {
+ 	.get_temp = adc_tm_gen3_get_temp,
+-	.set_trip_hyst = adc_tm5_gen3_set_trip_hyst,
+ };
+ 
+ static int adc_tm_register_tzd(struct adc5_chip *adc)
+@@ -2010,7 +2001,7 @@
+ 	return ret;
+ }
+ 
+-static int adc5_gen3_exit(struct platform_device *pdev)
++static void adc5_gen3_exit(struct platform_device *pdev)
+ {
+ 	struct adc5_chip *adc = platform_get_drvdata(pdev);
+ 	u8 data = 0;
+@@ -2050,7 +2041,7 @@
+ 
+ 	ipc_log_context_destroy(adc->ipc_log);
+ 
+-	return 0;
++	return;
+ }
+ 
+ static int __maybe_unused adc5_gen3_freeze(struct device *dev)
 --- a/drivers/input/misc/qcom-hv-haptics.c
 +++ b/drivers/input/misc/qcom-hv-haptics.c
 @@ -28,6 +28,7 @@
@@ -1358,26 +1437,6 @@
  }
  
  #ifdef CONFIG_PM
---- a/drivers/iio/adc/qcom-spmi-adc5-gen3.c
-+++ b/drivers/iio/adc/qcom-spmi-adc5-gen3.c
-@@ -2010,7 +2010,7 @@
- 	return ret;
- }
- 
--static int adc5_gen3_exit(struct platform_device *pdev)
-+static void adc5_gen3_exit(struct platform_device *pdev)
- {
- 	struct adc5_chip *adc = platform_get_drvdata(pdev);
- 	u8 data = 0;
-@@ -2050,7 +2050,7 @@
- 
- 	ipc_log_context_destroy(adc->ipc_log);
- 
--	return 0;
-+	return;
- }
- 
- static int __maybe_unused adc5_gen3_freeze(struct device *dev)
 --- a/drivers/iio/adc/qti-glink-adc.c
 +++ b/drivers/iio/adc/qti-glink-adc.c
 @@ -332,13 +332,13 @@
