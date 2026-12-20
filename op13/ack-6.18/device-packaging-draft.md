@@ -1,7 +1,8 @@
-# dodge 6.18 paketleme parametreleri — taslak
+# dodge 6.18 paketleme parametreleri — doğrulanmış taslak
 
-Durum: **taslak**. Cihaza dokunulmadı; imaj üretilmedi. Kaynak, sabitlenmiş
-LineageOS cihaz ağaçlarıdır. Makine okunur kopya: `device-packaging-draft.json`.
+Durum: parametreler doğrulandı; paketleme hâlâ engelli. Cihaza dokunulmadı;
+imaj üretilmedi. `device-package.py` bu JSON'u okuyup doğrular ve engelleri
+raporuna bağlar. Makine okunur kopya: `device-packaging-draft.json`.
 
 ## Kaynaklar
 
@@ -9,44 +10,44 @@ LineageOS cihaz ağaçlarıdır. Makine okunur kopya: `device-packaging-draft.js
   `345fc3480fa10f7952735ffc3c608545c9710aaa`
 - `LineageOS/android_device_oneplus_sm8750-common` @
   `847d661973456e7d592959bbc0fc81397c57fe6c`
-- `lineage-24-dodge.json` (yerel kopya bu commitleri ve board boyutlarını doğrular)
-- Karşılaştırma için temiz artifact: `.freebuff/aosp-boot-50577095639`
-- `stock-vendor-boot.json`: stok `vendor_boot`/`dtbo` başlık kanıtı
+- `lineage-24-dodge.json`, `stock-vendor-boot.json`, `lineage-*.list`
+- Doğrulama kanıtı: LineageOS `android_build` `lineage-24.0` `core/Makefile`,
+  AOSP `avbtool.py` ve `dt_table` belgeleri, stok `vendor_boot_a.img` ve
+  `dtbo_a.img`.
 
 ## Önyükleme imajları
 
-| Alan | Değer | Kaynak |
+| Alan | Değer | Kaynak / doğrulama |
 |---|---|---|
 | Boot header version | `4` (`BOARD_MKBOOTIMG_ARGS += --header_version 4`) | `BoardConfigCommon.mk:51-52` |
 | Init boot header version | `4` (`BOARD_MKBOOTIMG_INIT_ARGS += --header_version 4`) | `BoardConfigCommon.mk:70-71` |
-| Vendor boot header | Ayrı `BOARD_VENDOR_BOOT_HEADER_VERSION` yok; `4` varsayımı `BOARD_BOOT_HEADER_VERSION=4` ve stok `vendor_boot_header.header_version=4` kanıtına dayanır | `BoardConfigCommon.mk` + `stock-vendor-boot.json` |
-| Ramdisk sıkıştırma | `lz4` (`BOARD_RAMDISK_USE_LZ4 := true`) | `BoardConfigCommon.mk:53` |
-| Kernel imaj adı | `Image` | `BoardConfigCommon.mk:94` |
-| Kernel base / pagesize | `0x00000000` / `4096` | `BoardConfigCommon.mk:92-93` |
+| Vendor boot header | `4` | `BOARD_MKBOOTIMG_ARGS` vendor_boot mkbootimg komutuna geçer; ayrı değişken yok. Stok `vendor_boot_header.header_version=4` |
+| Ramdisk sıkıştırma | `lz4` | `BoardConfigCommon.mk:53`; stok ramdisk `lz4_legacy` |
+| Kernel imaj adı / base / pagesize | `Image` / `0x00000000` / `4096` | `BoardConfigCommon.mk:92-94` |
 | Generic kernel image | `true` | `BoardConfigCommon.mk:91` |
 | Kernel cmdline | `console=ttynull log_buf_len=2M nohugevmalloc nosoftlockup qcom_geni_serial.con_enabled=0 sysctl.kernel.firmware_config.force_sysfs_fallback=1` | `BoardConfigCommon.mk:83-90` |
 | Bootconfig | `androidboot.hardware=qcom`, `androidboot.hypervisor.protected_vm.supported=true`, `androidboot.load_modules_parallel=true`, `androidboot.memcg=1`, `androidboot.serialconsole=0`, `androidboot.usbcontroller=a600000.dwc3`, `androidboot.vendor.qspa=true` | `BoardConfigCommon.mk:74-81` |
-| DTB bootimg'e dahil | `true` | `BoardConfigCommon.mk:56` |
-| QCOM merge DTBs | `true` | `BoardConfigCommon.mk:57` |
-| DTBO imajı | `TARGET_NEEDS_DTBOIMAGE := true` | `BoardConfigCommon.mk:58` |
+| DTB / QCOM merge / DTBO | `BOARD_INCLUDE_DTB_IN_BOOTIMG=true`, `BOARD_USES_QCOM_MERGE_DTBS_SCRIPT=true`, `TARGET_NEEDS_DTBOIMAGE=true` | `BoardConfigCommon.mk:56-58` |
 | Kernel DT ek bayrakları | `CONFIG_OPLUS_DEVICE_DTBS=y`, `CONFIG_DODGE_DTB=y` | `BoardConfigCommon.mk:98`, dodge `BoardConfig.mk:21` |
-| Recovery | Kernel recovery imajından hariç (`BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true`), fstab `TARGET_RECOVERY_FSTAB` | `BoardConfigCommon.mk:214-215` |
+| Recovery | Kernel recovery imajından hariç; fstab `TARGET_RECOVERY_FSTAB` | `BoardConfigCommon.mk:214-215` |
 
 ### vendor_boot ramdisk ve DLKM yükleme listeleri
 
-| Liste | Giriş sayısı | Board değişkeni / kaynak |
+| Liste | Giriş | Board değişkeni / kaynak |
 |---|---:|---|
-| İlk-stage vendor ramdisk | 123 | `modules.list.msm.sun` (122) + `qrtr-gunyah.ko` (`BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD`) |
-| Vendor DLKM (`modules.load`) | 362 | `BOARD_VENDOR_KERNEL_MODULES_LOAD` |
-| System DLKM (`modules.load.system_dlkm`) | 77 | `BOARD_SYSTEM_KERNEL_MODULES_LOAD` |
-| KUnit (`modules.kunit`) | 18 | `SYSTEM_KERNEL_MODULES` içinde ayrıca eklenir |
-| Recovery (`modules.load.recovery`) | 399 | `BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD`; `BOOT_KERNEL_MODULES` |
-| Vendor blocklist | 60 `blocklist` satırı | `modules.vendor_blocklist.msm.sun`; hem vendor DLKM hem vendor ramdisk için |
-| System DLKM blocklist | 5 `blocklist` satırı | `modules.systemdlkm_blocklist.msm.sun`; `vendor_dlkm/lib/modules/system_dlkm.modules.blocklist` olarak kopyalanır (`common.mk:280`) |
+| İlk-stage vendor ramdisk | 123 | `modules.list.msm.sun` (122) + `qrtr-gunyah.ko` |
+| Vendor DLKM | 362 | `BOARD_VENDOR_KERNEL_MODULES_LOAD` |
+| System DLKM | 77 | `BOARD_SYSTEM_KERNEL_MODULES_LOAD` |
+| KUnit | 18 | `SYSTEM_KERNEL_MODULES` içinde ayrıca |
+| Recovery | 399 | `BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD`; `BOOT_KERNEL_MODULES` |
+| Vendor blocklist | 60 `blocklist` satırı | `modules.vendor_blocklist.msm.sun`; vendor DLKM ve vendor ramdisk |
+| System DLKM blocklist | 5 `blocklist` satırı | `modules.systemdlkm_blocklist.msm.sun`; `vendor_dlkm/lib/modules/system_dlkm.modules.blocklist` (`common.mk:280`) |
 
-Not: Board dosyası vendor ramdisk modül dizinini açıkça yazmaz; artifact düz
-`/lib/modules` düzenini kullanır. Stok `vendor_boot` ramdiskinde 399 modül
-vardır; bizim ilk-stage paketimiz 82 modüldür.
+Stok `vendor_boot_a.img` ramdiski ayrıştırıldı (436 giriş, 399 modül):
+top-level dizinler `lib` ve `system`; modüller `lib/modules/` altında;
+`modules.load`, `modules.load.recovery`, `modules.blocklist`, `modules.dep`
+aynı dizinde; fstab `system/etc/fstab.default`. Artifact'in düz
+`lib/modules` yerleşimi bu düzenle uyumlu.
 
 ## Partition / dinamik partition taslağı
 
@@ -74,18 +75,20 @@ vardır; bizim ilk-stage paketimiz 82 modüldür.
 
 ## DT table taslağı
 
-Cihaz ağacında `dt_table`, `mkdtimg`, `BOARD_PREBUILT_DTBOIMAGE` veya
-`dtbo` overlay listesi yoktur. DTBO, kernel/merge script yolundan üretilir.
-Cihaz ağacından gelen parametreler:
+Cihaz ağacında `dt_table`, `mkdtimg`, `BOARD_PREBUILT_DTBOIMAGE` veya overlay
+listesi yoktur. DTBO kernel/merge script yolundan üretilir.
 
-- `TARGET_NEEDS_DTBOIMAGE := true`, `BOARD_USES_QCOM_MERGE_DTBS_SCRIPT := true`
-- `BOARD_INCLUDE_DTB_IN_BOOTIMG := true`
-- `BOARD_DTBOIMG_PARTITION_SIZE := 25165824`
-- `BOARD_KERNEL_PAGESIZE := 4096`, `BOARD_FLASH_BLOCK_SIZE := 262144`
-
-Stok kanıt (`stock-vendor-boot.json`): `dtbo` `version=0`, `header_size=32`,
-`entry_size=32`, `page_size=4096`, 6 giriş; girişlerde `id=0`, `rev=0`,
-`custom=[0,0,0,0]`. Temiz artifact'te 4 taslak giriş vardır:
+- **Tablo alanları doğrulandı:** AOSP `dt_table_entry` `id`, `rev`,
+  `custom[4]` alanları kullanılmıyorsa sıfır olmalıdır. Stok `dtbo_a.img`'de
+  6 girişin tümü `id=0`, `rev=0`, `custom=[0,0,0,0]`; header `version=0`,
+  `header_size=32`, `entry_size=32`, `page_size=4096`.
+- **Overlay özellikleri:** 4 DTBO'nun tümünde `qcom,board-id` hücreleri
+  `[0x08000400, 0x00000000]`; `qcom,msm-id` 16 hücre (Sun/SunP, rev
+  `0x100/0x200`, varyant `0/1`). Temel 8 DTB'nin `msm-id` değerleriyle
+  eşleşir.
+- **Kalan sınır:** Gerçek DTBO imajı üretimi ve bootloader/slot seçimi
+  cihaz olmadan sınanmaz. Cihazdaki 23821/23893 ve T0/standart seçimi
+  doğrulanmalıdır.
 
 | # | DTBO dosyası | Boyut | SHA256 (kısa) |
 |---:|---|---:|---|
@@ -94,49 +97,63 @@ Stok kanıt (`stock-vendor-boot.json`): `dtbo` `version=0`, `header_size=32`,
 | 2 | `dodge-23893-sun-overlay-T0.dtbo` | 649003 | `c8657284fc846e24...` |
 | 3 | `dodge-23893-sun-overlay.dtbo` | 650440 | `11381558c295a081...` |
 
-Taslak `dt_table` girişleri `id=0/rev=0/custom=[0,0,0,0]` ile bu 4 DTBO'dur;
-gerçek `qcom,msm-id`/`qcom,board-id` eşleşmesi ve slot seçimi AOSP
-`mkdtimg`/merge script çıktısıyla doğrulanmalıdır.
-
 ## DLKM yerleşimi taslağı
 
-| Partition | Kaynak liste | Artifact eşleşmesi | Not |
-|---|---|---|---|
-| `system_dlkm` | `modules.load.system_dlkm` (77) | 75 kurulu, 0 built-in, 2 eksik: `diag.ko`, `ptp_kvm.ko` | `erofs`, `avb=vbmeta_system`, logical |
-| `system_dlkm` KUnit | `modules.kunit` (18) | 17 kurulu, 1 eksik: `lib_test.ko` | `SYSTEM_KERNEL_MODULES` içinde ayrıca |
-| `vendor_dlkm` | `modules.load` (362) | 39 kurulu, 1 built-in (`hwmon.ko`), 322 eksik | `erofs`, `avb=vbmeta_vendor`, logical |
-| Vendor ramdisk | `modules.list.msm.sun` (122) + `qrtr-gunyah.ko` | 52 paketli, 5 aday eşleşme, 66 eksik | artifact first-stage 82 modül |
-| Recovery | `modules.load.recovery` (399) | 90 kurulu/built-in, 309 eksik | stok ramdisk 399 modül |
+| Partition / liste | Referans | Artifact eşleşmesi | Not |
+|---|---:|---|---|
+| `system_dlkm` | 77 | 75 kurulu, 0 built-in, 2 eksik: `diag.ko`, `ptp_kvm.ko` | `erofs`, `avb=vbmeta_system`, logical |
+| `system_dlkm` KUnit | 18 | 17 kurulu, 1 eksik: `lib_test.ko` | `SYSTEM_KERNEL_MODULES` içinde ayrıca |
+| `vendor_dlkm` | 362 | 39 kurulu, 1 built-in (`hwmon.ko`), 322 eksik | `erofs`, `avb=vbmeta_vendor`, logical |
+| Vendor ramdisk ilk-stage | 123 | 52 paketli, 5 aday eşleşme, 66 eksik | artifact first-stage 82 modül |
+| Recovery | 399 | 89 kurulu + `hwmon.ko` built-in, 309 eksik | stok ramdisk 399 modül |
 
-Kaynak listeler çoklu SoC (tuna/kera/sun) ve eski sürüm adları içerir.
-`lineage-vendor-dlkm.list`/`lineage-system-dlkm.list` bu commitlerdeki
-listelerle aynı kümededir; `lineage-first-stage.list` yalnız `qrtr-gunyah.ko`
-ekler. Blocklist dosyaları kernel kaynağındadır; cihaz ağacında yalnız yolu
-vardır.
+Bu sayılar temiz artifact temelidir. `device-package.py` referans
+listelerini doğrular; her artifact için kapsamı bu temele göre hesaplar,
+farkı raporlar ve engelleri günceller. Yeni artifact'te eski sayılara eşitlik
+aranmaz. Eksik modüller ve aday adlar paketleme engeli olarak kalır.
 
 ## AVB taslağı
 
 - `BOARD_AVB_ENABLE := true`, `BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3`
-- Anahtar yolu (tümü): `external/avb/test/data/testkey_rsa4096.pem`
+- Anahtar yolu (tüm chain'ler): `external/avb/test/data/testkey_rsa4096.pem`
 - Algoritma: `SHA256_RSA4096`; rollback index: `PLATFORM_SECURITY_PATCH_TIMESTAMP`
-- Rollback index konumları: boot `4`, dtbo `3`, recovery `1`,
-  vbmeta_system `2`, vbmeta_vendor `5`, vendor_boot `6`
+- Konumlar: boot `4`, dtbo `3`, recovery `1`, vbmeta_system `2`,
+  vbmeta_vendor `5`, vendor_boot `6`
 - `vbmeta_system`: `system system_dlkm system_ext product pvmfw`
 - `vbmeta_vendor`: `odm vendor vendor_dlkm`
 - Güvenlik yaması: `BOOT_SECURITY_PATCH := 2026-09-01`
+- **init_boot AVB doğrulandı:** cihaz ağacında `BOARD_AVB_INIT_BOOT_*` yok.
+  Lineage/AOSP `Makefile`, `BOARD_AVB_INIT_BOOT_KEY_PATH` boşken
+  `init_boot.img` hash footer'ını `avbtool` varsayılanı `algorithm NONE` ile
+  imzasız üretir ve `init_boot` descriptor'ını
+  `--include_descriptors_from_image` ile ana `vbmeta.img`'e dahil eder.
+  `fstab.default` da `init_boot` için `avb=vbmeta` kullanır. Ana vbmeta
+  anahtarı varsayılan `testkey_rsa4096.pem` / `SHA256_RSA4096`; cihazdaki
+  doğrulama anahtarıyla uyumu host'ta doğrulanamaz.
 
-## Açık noktalar (taslak olduğu için doğrulanmalı)
+## Doğrulama sonucu ve kalan engeller
 
-1. `BOARD_VENDOR_BOOT_HEADER_VERSION` ayrı tanımlı değil; v4 varsayımı stok
-   kanıtla destekleniyor, AOSP build çıktısıyla doğrulanmalı.
-2. `BOARD_AVB_INIT_BOOT_*` tanımı yok; `init_boot` AVB anahtar/konumu AOSP
-   varsayılanından doğrulanmalı.
-3. `dt_table` giriş `id/rev/custom` ve `qcom,board-id` eşleşmesi bu taslakta
-   stok varsayılanıdır; gerçek üretim `mkdtimg`/merge çıktısıyla kontrol edilmeli.
-4. Vendor DLKM 322, system DLKM 2, KUnit 1 ve ilk-stage 66 aday/eksik giriş
-   var; eşleşen 6.18 modülleri veya bilinçli kapsam kararı gerekir.
-5. Vendor ramdisk modül dizini ve `modules.load`/`modules.dep` yerleşimi AOSP
-   build tarafından üretilmeli; bu taslak yalnız Board değişkenlerini ve
-   artifact'teki düz `/lib/modules` paketini gösterir.
-6. AVB test anahtarı yolu cihazın mevcut doğrulama anahtarıyla uyumlu olmalı;
-   doğrulama kapatılmayacak. Cihaza hiçbir şey yüklenmedi.
+Doğrulananlar:
+
+1. `vendor_boot` header v4: Lineage mkbootimg argümanı ve stok header kanıtı.
+2. `init_boot` AVB: ayrı chain gerekmiyor; descriptor ana vbmeta'da.
+3. `dt_table` alanları: stok `dtbo_a.img` ve AOSP sıfır varsayılanı.
+4. Vendor ramdisk düzeni: stok CPIO'da `lib/modules` + `system/etc/fstab.default`.
+5. DLKM referans ve artifact sayıları: pinned listelerle uyumlu.
+
+Kalan engeller (cihaza dokunulmadan çözülemez):
+
+1. **DLKM kapsamı:** system 2, KUnit 1, vendor 322, ilk-stage 66 eksik +
+   5 aday aday eşleşme; eşleşen 6.18 modülleri veya kapsam kararı gerekir.
+2. **Vendor ramdisk iskeleti:** uyumlu 6.18 ROM'dan init, fstab, firmware,
+   vendor dosyaları, modül bağımlılık haritaları ve AOSP mkbootimg v4 üretimi.
+3. **DTBO seçimi:** gerçek DTBO imajı ve bootloader/slot seçimi cihaz testi ister.
+4. **AVB anahtar uyumu:** ana vbmeta/chain anahtarları cihaz doğrulamasıyla
+   eşleşmeli; AVB, imza veya şifreleme doğrulaması kapatılmayacak.
+
+`device-package.py`, bu JSON'daki board/partition/DTBO/AVB/DLKM
+parametrelerini, kaynak revizyonlarını, stok kanıtı, `lineage-*.list`
+sayılarını, blocklist sayılarını ve DTBO hash/boyutlarını doğrular. DLKM
+temel sayıları yalnız rapor karşılaştırmasıdır; yeni artifact'te eşitlik
+aranmaz. Herhangi bir parametre uyuşmazlığında staging durur; hiçbir imaj
+işaretlenmez ve cihaza dokunulmaz.
