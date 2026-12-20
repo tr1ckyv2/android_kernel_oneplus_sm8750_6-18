@@ -206,6 +206,241 @@
  }
  
  static const struct of_device_id vibrator_ldo_match_table[] = {
+--- a/drivers/dma/qcom/msm_gpi.c
++++ b/drivers/dma/qcom/msm_gpi.c
+@@ -1790,7 +1790,7 @@
+  *
+  * Return: Returns success or failure
+  */
+-int gpi_terminate_channel(struct gpii_chan *gpii_chan)
++static int gpi_terminate_channel(struct gpii_chan *gpii_chan)
+ {
+ 	struct gpii *gpii = gpii_chan->gpii;
+ 	int ret = 0;
+@@ -2752,7 +2752,7 @@
+ }
+ 
+ /* marks all pending events for the channel as stale */
+-void gpi_mark_stale_events(struct gpii_chan *gpii_chan)
++static void gpi_mark_stale_events(struct gpii_chan *gpii_chan)
+ {
+ 	struct gpii *gpii = gpii_chan->gpii;
+ 	struct gpi_ring *ev_ring = gpii->ev_ring;
+@@ -3173,7 +3173,7 @@
+  *
+  * Return: Returns success or failure
+  */
+-int gpi_terminate_all(struct dma_chan *chan)
++static int gpi_terminate_all(struct dma_chan *chan)
+ {
+ 	struct gpii_chan *gpii_chan = to_gpii_chan(chan);
+ 	struct gpii *gpii = gpii_chan->gpii;
+@@ -3545,7 +3545,7 @@
+ 	return 0;
+ }
+ 
+-void gpi_desc_free(struct virt_dma_desc *vd)
++static void gpi_desc_free(struct virt_dma_desc *vd)
+ {
+ 	struct gpi_desc *gpi_desc = to_gpi_desc(vd);
+ 
+@@ -3554,7 +3554,7 @@
+ }
+ 
+ /* copy tre into transfer ring */
+-struct dma_async_tx_descriptor *gpi_prep_slave_sg(struct dma_chan *chan,
++static struct dma_async_tx_descriptor *gpi_prep_slave_sg(struct dma_chan *chan,
+ 					struct scatterlist *sgl,
+ 					unsigned int sg_len,
+ 					enum dma_transfer_direction direction,
+@@ -4425,7 +4425,7 @@
+ 	return ret;
+ }
+ 
+-static int gpi_remove(struct platform_device *pdev)
++static void gpi_remove(struct platform_device *pdev)
+ {
+ 	struct gpi_dev *gpi_dev = platform_get_drvdata(pdev);
+ 	int i;
+@@ -4459,7 +4459,7 @@
+ 		ipc_log_context_destroy(gpi_dev->ilctxt);
+ 
+ 	debugfs_remove(pdentry);
+-	return 0;
++	return;
+ }
+ 
+ static const struct of_device_id gpi_of_match[] = {
+--- a/drivers/soc/qcom/crm-v2.c
++++ b/drivers/soc/qcom/crm-v2.c
+@@ -545,7 +545,7 @@
+ 	return 0;
+ }
+ 
+-int crm_channel_switch_complete(const struct crm_drv *drv, u32 ch)
++static int crm_channel_switch_complete(const struct crm_drv *drv, u32 ch)
+ {
+ 	u32 sts;
+ 	int retry = 100, ret = 0;
+@@ -587,7 +587,7 @@
+  * * 0			- Success
+  * * -Error             - Error code
+  */
+-int crm_switch_channel(const struct crm_drv *drv, u32 ch)
++static int crm_switch_channel(const struct crm_drv *drv, u32 ch)
+ {
+ 	write_crm_channel(drv, CHN_UPDATE, BIT(ch));
+ 
+--- a/drivers/soc/qcom/altmode-glink.c
++++ b/drivers/soc/qcom/altmode-glink.c
+@@ -12,6 +12,7 @@
+ #include <linux/ipc_logging.h>
+ #include <linux/ktime.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+ #include <linux/slab.h>
+@@ -753,7 +754,7 @@
+ 	return rc;
+ }
+ 
+-static int altmode_remove(struct platform_device *pdev)
++static void altmode_remove(struct platform_device *pdev)
+ {
+ 	int rc;
+ 	struct altmode_dev *amdev = platform_get_drvdata(pdev);
+@@ -788,7 +789,7 @@
+ 		dev_err(amdev->dev, "Error in pmic_glink de-registration: %d\n",
+ 				rc);
+ 
+-	return rc;
++	return;
+ }
+ 
+ static const struct of_device_id altmode_match_table[] = {
+--- a/drivers/soc/qcom/qti_pmic_glink.c
++++ b/drivers/soc/qcom/qti_pmic_glink.c
+@@ -13,6 +13,7 @@
+ #include <linux/ipc_logging.h>
+ #include <linux/list.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+ #include <linux/rpmsg.h>
+@@ -723,7 +724,7 @@
+ 	return rc;
+ }
+ 
+-static int pmic_glink_remove(struct platform_device *pdev)
++static void pmic_glink_remove(struct platform_device *pdev)
+ {
+ 	struct pmic_glink_dev *pgdev = dev_get_drvdata(&pdev->dev);
+ 
+@@ -739,7 +740,7 @@
+ 	pgdev->child_probed = false;
+ 	pmic_glink_dev_remove(pgdev);
+ 
+-	return 0;
++	return;
+ }
+ 
+ static const struct of_device_id pmic_glink_of_match[] = {
+--- a/drivers/soc/qcom/pcie-pdc.c
++++ b/drivers/soc/qcom/pcie-pdc.c
+@@ -11,6 +11,7 @@
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/of_device.h>
++#include <linux/platform_device.h>
+ #include <linux/spinlock.h>
+ #include <linux/types.h>
+ 
+--- a/drivers/i2c/busses/i2c-qup-trace.h
++++ b/drivers/i2c/busses/i2c-qup-trace.h
+@@ -27,7 +27,7 @@
+ 		),
+ 
+ 		TP_fast_assign(
+-			__assign_str(name, name);
++			__assign_str(name);
+ 			WARN_ON_ONCE(vsnprintf(__get_dynamic_array(msg),
+ 									MAX_MSG_LEN, vaf->fmt,
+ 									*vaf->va) >= MAX_MSG_LEN);
+--- a/drivers/i3c/master/i3c-qup-trace.h
++++ b/drivers/i3c/master/i3c-qup-trace.h
+@@ -27,7 +27,7 @@
+ 		),
+ 
+ 		TP_fast_assign(
+-			__assign_str(name, name);
++			__assign_str(name);
+ 			WARN_ON_ONCE(vsnprintf(__get_dynamic_array(msg),
+ 									MAX_MSG_LEN, vaf->fmt,
+ 									*vaf->va) >= MAX_MSG_LEN);
+--- a/drivers/soc/qcom/trace-crm.h
++++ b/drivers/soc/qcom/trace-crm.h
+@@ -27,7 +27,7 @@
+ 	),
+ 
+ 	TP_fast_assign(
+-		       __assign_str(name, name);
++		       __assign_str(name);
+ 		       __entry->vcd_type = vcd_type;
+ 		       __entry->resource_idx = resource_idx;
+ 		       __entry->pwr_state = pwr_state;
+@@ -67,7 +67,7 @@
+ 	),
+ 
+ 	TP_fast_assign(
+-		       __assign_str(name, name);
++		       __assign_str(name);
+ 		       __entry->vcd_type = vcd_type;
+ 		       __entry->resource_idx = resource_idx;
+ 		       __entry->irq_status = irq_status;
+@@ -91,7 +91,7 @@
+ 	),
+ 
+ 	TP_fast_assign(
+-		       __assign_str(name, name);
++		       __assign_str(name);
+ 		       __entry->ch = ch;
+ 		       __entry->ret = ret;
+ 	),
+--- a/drivers/spi/spi-qup-trace.h
++++ b/drivers/spi/spi-qup-trace.h
+@@ -27,7 +27,7 @@
+ 		),
+ 
+ 		TP_fast_assign(
+-			__assign_str(name, name);
++			__assign_str(name);
+ 			WARN_ON_ONCE(vsnprintf(__get_dynamic_array(msg),
+ 									MAX_MSG_LEN, vaf->fmt,
+ 									*vaf->va) >= MAX_MSG_LEN);
+--- a/drivers/tty/serial/serial_trace.h
++++ b/drivers/tty/serial/serial_trace.h
+@@ -23,7 +23,7 @@
+ 		__dynamic_array(char, msg, MAX_MSG_LEN)
+ 	),
+ 	TP_fast_assign(
+-		__assign_str(name, name);
++		__assign_str(name);
+ 		WARN_ON_ONCE(vsnprintf(__get_dynamic_array(msg),
+ 					MAX_MSG_LEN, vaf->fmt,
+ 					*vaf->va) >= MAX_MSG_LEN);
+--- a/include/trace/events/qcom_haptics.h
++++ b/include/trace/events/qcom_haptics.h
+@@ -84,7 +84,7 @@
+ 	),
+ 
+ 	TP_fast_assign(
+-		__assign_str(id_name, name);
++		__assign_str(id_name);
+ 		__entry->msb = msb;
+ 		__entry->lsb = lsb;
+ 	),
 --- a/drivers/irqchip/msm_show_resume_irq.c
 +++ b/drivers/irqchip/msm_show_resume_irq.c
 @@ -91,13 +91,13 @@
@@ -302,7 +537,283 @@
  static const struct of_device_id glink_adc_match_table[] = {
 --- a/drivers/tty/serial/msm_geni_serial.c
 +++ b/drivers/tty/serial/msm_geni_serial.c
-@@ -5340,7 +5340,7 @@
+@@ -530,7 +530,7 @@
+  *
+  * Return: None
+  */
+-void geni_se_dump_dbg_regs(struct uart_port *uport)
++static void geni_se_dump_dbg_regs(struct uart_port *uport)
+ {
+ 	u32 m_cmd0 = 0, m_irq_status = 0, s_cmd0 = 0;
+ 	u32 s_irq_status = 0, geni_status = 0, geni_ios = 0;
+@@ -673,7 +673,7 @@
+ 		     dma_if_en, geni_clk_ctrl, fifo_if_disable);
+ }
+ 
+-int msm_geni_serial_resources_on(struct msm_geni_serial_port *port)
++static int msm_geni_serial_resources_on(struct msm_geni_serial_port *port)
+ {
+ 	int ret = 0;
+ 	struct msm_geni_serial_rsc *rsc = &port->serial_rsc;
+@@ -730,7 +730,7 @@
+ 	return ret;
+ }
+ 
+-int msm_geni_serial_resources_off(struct msm_geni_serial_port *port)
++static int msm_geni_serial_resources_off(struct msm_geni_serial_port *port)
+ {
+ 	int ret = 0;
+ 	struct msm_geni_serial_rsc *rsc = &port->serial_rsc;
+@@ -1183,7 +1183,6 @@
+ 	struct msm_geni_serial_port *port = GET_DEV_PORT(uport);
+ 	unsigned char __iomem *membase = uport->membase;
+ 	u32 geni_status = geni_read_reg(membase, SE_GENI_STATUS);
+-	struct circ_buf *xmit = &uport->state->xmit;
+ 
+ 	/* Possible stop tx is called multiple times. */
+ 	m_cmd_active = geni_status & M_GENI_CMD_ACTIVE;
+@@ -1197,7 +1196,7 @@
+ 	tx_active = m_cmd_active || tx_fifo_status;
+ 	rx_active =  rx_fifo_status ? true : false;
+ 
+-	if (rx_active || tx_active || !uart_circ_empty(xmit))
++	if (rx_active || tx_active || !kfifo_is_empty(&uport->state->port.xmit_fifo))
+ 		xfer_on = true;
+ 
+ 	return xfer_on;
+@@ -1810,7 +1809,7 @@
+ 		msm_geni_serial_enable_interrupts(uport);
+ 
+ 		/* Enable WM interrupt for every new console write op */
+-		if (uart_circ_chars_pending(&uport->state->xmit)) {
++		if (kfifo_len(&uport->state->port.xmit_fifo)) {
+ 			irq_en = geni_read_reg(membase, SE_GENI_M_IRQ_EN);
+ 			geni_write_reg(irq_en | M_TX_FIFO_WATERMARK_EN, membase, SE_GENI_M_IRQ_EN);
+ 		}
+@@ -1939,17 +1938,19 @@
+ 	struct msm_gpi_dma_async_tx_cb_param *tx_cb = ptr;
+ 	struct msm_geni_serial_port *port = tx_cb->userdata;
+ 	struct uart_port *uport = &port->uport;
+-	struct circ_buf *xmit = &uport->state->xmit;
++	struct tty_port *tport = &uport->state->port;
++	unsigned int xmit_size;
+ 
+ 	UART_LOG_DBG(port->ipc_log_misc, port->uport.dev,
+ 		     "%s: Start\n", __func__);
+-	xmit->tail = (xmit->tail + port->xmit_size) & (UART_XMIT_SIZE - 1);
+-	geni_se_tx_dma_unprep(&port->se, port->tx_dma, port->xmit_size);
+-	uport->icount.tx += port->xmit_size;
++	xmit_size = port->xmit_size;
++	if (xmit_size && kfifo_len(&tport->xmit_fifo) >= xmit_size)
++		uart_xmit_advance(uport, xmit_size);
++	geni_se_tx_dma_unprep(&port->se, port->tx_dma, xmit_size);
+ 	port->tx_dma = (dma_addr_t)NULL;
+ 	port->xmit_size = 0;
+ 	complete(&port->tx_xfer);
+-	if (!uart_circ_empty(xmit)) {
++	if (!kfifo_is_empty(&tport->xmit_fifo)) {
+ 		queue_work(port->tx_wq, &port->tx_xfer_work);
+ 	} else {
+ 		/*
+@@ -2094,27 +2095,26 @@
+ 	struct msm_geni_serial_port *port = container_of(work, struct msm_geni_serial_port,
+ 							 tx_xfer_work);
+ 	struct uart_port *uport = &port->uport;
+-	struct circ_buf *xmit = &uport->state->xmit;
++	struct tty_port *tport = &uport->state->port;
+ 	dma_cookie_t tx_cookie;
+ 	struct msm_gpi_tre *go_t = &port->gsi->tx_go_t;
+ 	struct device *tx_dev = port->wrapper_dev;
+ 	unsigned int xmit_size;
++	u8 *tail;
+ 	int ret = 0, index = 0, timeout;
+ 
+ 	UART_LOG_DBG(port->ipc_log_misc, uport->dev,
+ 		     "%s: Start\n", __func__);
+-	xmit_size = uart_circ_chars_pending(xmit);
+-	if (xmit_size < WAKEUP_CHARS)
++	if (kfifo_len(&tport->xmit_fifo) < WAKEUP_CHARS)
+ 		uart_write_wakeup(uport);
+ 
+-	if (xmit_size > (UART_XMIT_SIZE - xmit->tail))
+-		xmit_size = UART_XMIT_SIZE - xmit->tail;
+-
++	xmit_size = kfifo_out_linear_ptr(&tport->xmit_fifo, &tail,
++					 UART_XMIT_SIZE);
+ 	if (!xmit_size || port->tx_dma)
+ 		return;
+ 
+ 	dump_ipc(uport, port->ipc_log_tx, "DMA Tx",
+-		 (char *)&xmit->buf[xmit->tail], 0, xmit_size);
++		 (char *)tail, 0, xmit_size);
+ 
+ 	ret = msm_geni_allocate_chan(uport);
+ 	if (ret) {
+@@ -2131,7 +2131,7 @@
+ 
+ 	sg_set_buf(&port->gsi->tx_sg[index++], go_t, sizeof(*go_t));
+ 
+-	ret = geni_se_common_iommu_map_buf(tx_dev, &port->tx_dma, &xmit->buf[xmit->tail],
++	ret = geni_se_common_iommu_map_buf(tx_dev, &port->tx_dma, tail,
+ 					   xmit_size, DMA_TO_DEVICE);
+ 	if (!ret) {
+ 		port->xmit_size = xmit_size;
+@@ -2289,8 +2289,9 @@
+ static int msm_geni_serial_prep_dma_tx(struct uart_port *uport)
+ {
+ 	struct msm_geni_serial_port *port = GET_DEV_PORT(uport);
+-	struct circ_buf *xmit = &uport->state->xmit;
++	struct tty_port *tport = &uport->state->port;
+ 	unsigned int xmit_size;
++	u8 *tail;
+ 	unsigned int dma_dbg;
+ 	bool timeout, is_irq_masked;
+ 	int ret = 0;
+@@ -2302,13 +2303,11 @@
+ 	if (atomic_read(&port->flush_buffers))
+ 		return -EIO;
+ 
+-	xmit_size = uart_circ_chars_pending(xmit);
+-	if (xmit_size < WAKEUP_CHARS)
++	if (kfifo_len(&tport->xmit_fifo) < WAKEUP_CHARS)
+ 		uart_write_wakeup(uport);
+ 
+-	if (xmit_size > (UART_XMIT_SIZE - xmit->tail))
+-		xmit_size = UART_XMIT_SIZE - xmit->tail;
+-
++	xmit_size = kfifo_out_linear_ptr(&tport->xmit_fifo, &tail,
++					 UART_XMIT_SIZE);
+ 	if (!xmit_size)
+ 		return -EPERM;
+ 
+@@ -2320,7 +2319,7 @@
+ 	}
+ #endif /* CONFIG_OPLUS_POGOPIN_FUNCTION */
+ 	dump_ipc(uport, port->ipc_log_tx, "DMA Tx",
+-		 (char *)&xmit->buf[xmit->tail], 0, xmit_size);
++		 (char *)tail, 0, xmit_size);
+ 	UART_LOG_DBG(port->ipc_log_misc, uport->dev,
+ 		     "%s: cts_count:%d\n", __func__, uport->icount.cts);
+ 
+@@ -2333,7 +2332,7 @@
+ 	}
+ 
+ 	msm_geni_serial_setup_tx(uport, xmit_size);
+-	ret = geni_se_tx_dma_prep(&port->se, &xmit->buf[xmit->tail], xmit_size, &port->tx_dma);
++	ret = geni_se_tx_dma_prep(&port->se, tail, xmit_size, &port->tx_dma);
+ 
+ 	if (!ret) {
+ 		port->xmit_size = xmit_size;
+@@ -3043,7 +3042,7 @@
+ static int msm_geni_serial_handle_tx(struct uart_port *uport, bool done, bool active)
+ {
+ 	struct msm_geni_serial_port *port = GET_DEV_PORT(uport);
+-	struct circ_buf *xmit = &uport->state->xmit;
++	struct tty_port *tport = &uport->state->port;
+ 	unsigned char __iomem *membase = uport->membase;
+ 	int avail_fifo_bytes = 0;
+ 	unsigned int bytes_remaining = 0;
+@@ -3052,13 +3051,12 @@
+ 	unsigned int tx_fifo_status;
+ 	unsigned int xmit_size;
+ 	unsigned int fifo_width_bytes = (uart_console(uport) ? 1 : (port->tx_fifo_width >> 3));
+-	int temp_tail = 0;
+ 	int irq_en;
+ 
+ 	tx_fifo_status = geni_read_reg(membase, SE_GENI_TX_FIFO_STATUS);
+ 
+ 	/* Complete the current tx command before taking newly added data */
+-	pending = active ? port->cur_tx_remaining : uart_circ_chars_pending(xmit);
++	pending = active ? port->cur_tx_remaining : kfifo_len(&tport->xmit_fifo);
+ 
+ 	/* All data has been transmitted and acknowledged as received */
+ 	if (!pending && !tx_fifo_status && done)
+@@ -3069,7 +3067,6 @@
+ 	if (avail_fifo_bytes < 0)
+ 		avail_fifo_bytes = 0;
+ 
+-	temp_tail = xmit->tail;
+ 	xmit_size = min_t(unsigned int, avail_fifo_bytes, pending);
+ 	if (!xmit_size)
+ 		goto exit_handle_tx;
+@@ -3089,26 +3086,29 @@
+ 	while (i < xmit_size) {
+ 		unsigned int tx_bytes;
+ 		unsigned int buf = 0;
++		u8 byte;
+ 		int c;
+ 
+ 		tx_bytes = ((bytes_remaining < fifo_width_bytes) ?
+ 					bytes_remaining : fifo_width_bytes);
+ 
+-		for (c = 0; c < tx_bytes ; c++) {
+-			buf |= (xmit->buf[temp_tail++] << (c * 8));
+-			temp_tail &= UART_XMIT_SIZE - 1;
+-		}
++		for (c = 0; c < tx_bytes; c++) {
++			if (!uart_fifo_get(uport, &byte))
++				break;
++			buf |= ((unsigned int)byte << (c * 8));
++		}
++		if (!c)
++			break;
++		tx_bytes = c;
+ 
+ 		geni_write_reg(buf, membase, SE_GENI_TX_FIFOn);
+ 
+ 		i += tx_bytes;
+ 		bytes_remaining -= tx_bytes;
+-		uport->icount.tx += tx_bytes;
+ 		port->cur_tx_remaining -= tx_bytes;
+ 		/* Ensure FIFO write goes through */
+ 		wmb();
+ 	}
+-	xmit->tail = temp_tail;
+ 
+ 	/*
+ 	 * The tx fifo watermark is level triggered and latched. Though we had
+@@ -3123,7 +3123,7 @@
+ 		/* Clear WM interrupt post each transfer completion */
+ 		geni_write_reg(irq_en & ~M_TX_FIFO_WATERMARK_EN, membase, SE_GENI_M_IRQ_EN);
+ 
+-	if (uart_circ_chars_pending(xmit) < WAKEUP_CHARS)
++	if (kfifo_len(&tport->xmit_fifo) < WAKEUP_CHARS)
+ 		uart_write_wakeup(uport);
+ 	return 0;
+ }
+@@ -3303,13 +3303,15 @@
+ static int msm_geni_serial_handle_dma_tx(struct uart_port *uport)
+ {
+ 	struct msm_geni_serial_port *port = GET_DEV_PORT(uport);
+-	struct circ_buf *xmit = &uport->state->xmit;
++	struct tty_port *tport = &uport->state->port;
+ 	unsigned int len = 0;
++	unsigned int xmit_size = port->xmit_size;
+ 	unsigned long long exec_time = 0, sw_time, comp_time;
+ 
+-	xmit->tail = (xmit->tail + port->xmit_size) & (UART_XMIT_SIZE - 1);
++	if (xmit_size && kfifo_len(&tport->xmit_fifo) >= xmit_size)
++		uart_xmit_advance(uport, xmit_size);
+ 	if (port->tx_dma)
+-		geni_se_tx_dma_unprep(&port->se, port->tx_dma, port->xmit_size);
++		geni_se_tx_dma_unprep(&port->se, port->tx_dma, xmit_size);
+ 
+ 	if (port->uart_kpi) {
+ 		port->uart_kpi_tx[port->kpi_comp_idx].xfer_req_comp.len = port->xmit_size;
+@@ -3333,11 +3335,10 @@
+ 			port->kpi_comp_idx = 0;
+ 	}
+ 
+-	uport->icount.tx += port->xmit_size;
+ 	port->tx_dma = (dma_addr_t)NULL;
+ 	port->xmit_size = 0;
+ 
+-	if (!uart_circ_empty(xmit))
++	if (!kfifo_is_empty(&tport->xmit_fifo))
+ 		msm_geni_serial_prep_dma_tx(uport);
+ 	else {
+ 		/*
+@@ -5340,7 +5341,7 @@
  	return ret;
  }
  
@@ -311,7 +822,7 @@
  {
  	struct msm_geni_serial_port *port = platform_get_drvdata(pdev);
  	struct uart_driver *drv = (struct uart_driver *)port->uport.private_data;
-@@ -5349,7 +5349,7 @@
+@@ -5349,7 +5350,7 @@
  	 * is disabled from cmdline simply return success.
  	 */
  	if (port->is_console && !con_enabled)
@@ -320,7 +831,7 @@
  	if (port->wakeup_irq > 0)
  		destroy_workqueue(port->wakeup_irq_wq);
  	if (!uart_console(&port->uport)) {
-@@ -5377,7 +5377,7 @@
+@@ -5377,7 +5378,7 @@
  	debugfs_remove(port->dbg);
  
  	dev_info(&pdev->dev, "%s driver removed %d\n", __func__, true);
@@ -398,26 +909,6 @@
  }
  
  static int geni_i3c_resume_early(struct device *dev)
---- a/drivers/dma/qcom/msm_gpi.c
-+++ b/drivers/dma/qcom/msm_gpi.c
-@@ -4425,7 +4425,7 @@
- 	return ret;
- }
- 
--static int gpi_remove(struct platform_device *pdev)
-+static void gpi_remove(struct platform_device *pdev)
- {
- 	struct gpi_dev *gpi_dev = platform_get_drvdata(pdev);
- 	int i;
-@@ -4459,7 +4459,7 @@
- 		ipc_log_context_destroy(gpi_dev->ilctxt);
- 
- 	debugfs_remove(pdentry);
--	return 0;
-+	return;
- }
- 
- static const struct of_device_id gpi_of_match[] = {
 --- a/drivers/usb/phy/phy-msm-ssusb-qmp.c
 +++ b/drivers/usb/phy/phy-msm-ssusb-qmp.c
 @@ -1236,17 +1236,17 @@
@@ -533,43 +1024,3 @@
  }
  
  static const struct of_device_id ucsi_match_table[] = {
---- a/drivers/soc/qcom/altmode-glink.c
-+++ b/drivers/soc/qcom/altmode-glink.c
-@@ -753,7 +753,7 @@
- 	return rc;
- }
- 
--static int altmode_remove(struct platform_device *pdev)
-+static void altmode_remove(struct platform_device *pdev)
- {
- 	int rc;
- 	struct altmode_dev *amdev = platform_get_drvdata(pdev);
-@@ -788,7 +788,7 @@
- 		dev_err(amdev->dev, "Error in pmic_glink de-registration: %d\n",
- 				rc);
- 
--	return rc;
-+	return;
- }
- 
- static const struct of_device_id altmode_match_table[] = {
---- a/drivers/soc/qcom/qti_pmic_glink.c
-+++ b/drivers/soc/qcom/qti_pmic_glink.c
-@@ -723,7 +723,7 @@
- 	return rc;
- }
- 
--static int pmic_glink_remove(struct platform_device *pdev)
-+static void pmic_glink_remove(struct platform_device *pdev)
- {
- 	struct pmic_glink_dev *pgdev = dev_get_drvdata(&pdev->dev);
- 
-@@ -739,7 +739,7 @@
- 	pgdev->child_probed = false;
- 	pmic_glink_dev_remove(pgdev);
- 
--	return 0;
-+	return;
- }
- 
- static const struct of_device_id pmic_glink_of_match[] = {

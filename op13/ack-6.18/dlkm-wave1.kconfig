@@ -313,3 +313,11 @@ config LEDS_QPNP_VIBRATOR_LDO
 
 	  To compile this driver as a module, choose M here: the module
 	  will be called leds-qpnp-vibrator-ldo.
+
+config QCOM_RPMH_TIMEOUT
+	int "Timeout for RPMH and CRM communication"
+	default 5000
+	help
+	  The amount of time, in milliseconds that should be enough to get
+	  a response from RPMh for a resource request from APSS.
+	  Wait this much time before a warning is emitted.

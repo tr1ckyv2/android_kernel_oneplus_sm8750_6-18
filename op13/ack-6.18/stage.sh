@@ -313,6 +313,8 @@ for path in "${wave1_src[@]}" "${wave1_hdr[@]}"; do
     mkdir -p "$tmp/$(dirname "$path")"
     cp "$lineage/$path" "$tmp/$path"
 done
+mkdir -p "$tmp/drivers/misc/vibrator/haptic_feedback"
+cp "$here/haptic_feedback.h" "$tmp/drivers/misc/vibrator/haptic_feedback/haptic_feedback.h"
 wave1_makefile() {
     local path="$1"; shift
     mkdir -p "$tmp/$(dirname "$path")"
