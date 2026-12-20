@@ -813,6 +813,15 @@
  		msm_geni_serial_prep_dma_tx(uport);
  	else {
  		/*
+@@ -3816,7 +3817,7 @@
+ 
+ 	/* Stop the console before stopping the current tx */
+ 	if (uart_console(uport)) {
+-		console_stop(uport->cons);
++		console_suspend(uport->cons);
+ 		disable_irq(uport->irq);
+ 	} else {
+ 		if (!port->ioctl_count)
 @@ -5340,7 +5341,7 @@
  	return ret;
  }
