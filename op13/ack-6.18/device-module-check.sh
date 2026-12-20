@@ -82,6 +82,7 @@ MANIFEST="$ROOT/vendor-modules/device-manifest.tsv"
 
 release=""
 expected_vermagic=""
+module_count=""
 prereqs=""
 sig_force="0"
 unsigned=""
@@ -89,6 +90,7 @@ while IFS= read -r line; do
     case "$line" in
         '# release='*) release=${line#"# release="} ;;
         '# vermagic='*) expected_vermagic=${line#"# vermagic="} ;;
+        '# module_count='*) module_count=${line#"# module_count="} ;;
         '# prerequisites='*) prereqs=${line#"# prerequisites="} ;;
         '# sig_force='*) sig_force=${line#"# sig_force="} ;;
         '# unsigned='*) unsigned=${line#"# unsigned="} ;;
@@ -96,6 +98,9 @@ while IFS= read -r line; do
 done < "$MANIFEST"
 [ -n "$release" ] || fail "manifest has no release"
 [ -n "$expected_vermagic" ] || fail "manifest has no vermagic"
+case "$module_count" in
+    ''|*[!0-9]*) fail "manifest has invalid module_count" ;;
+esac
 
 device_release=$(uname -r)
 if [ "$device_release" != "$release" ]; then
@@ -108,6 +113,11 @@ if ! command -v modinfo >/dev/null 2>&1 && ! command -v strings >/dev/null 2>&1;
     fail "modinfo or strings is required to verify module vermagic"
 fi
 
+case "$sig_force" in
+    1|Y|y)
+        [ -z "$unsigned" ] || fail "CONFIG_MODULE_SIG_FORCE metadata is set but modules are unsigned: $unsigned"
+        ;;
+esac
 if [ -n "$unsigned" ]; then
     echo "Note: manifest lists unsigned modules: $unsigned"
     if [ -r "$SYS_MODULE_ROOT/module/parameters/sig_enforce" ]; then
@@ -160,6 +170,7 @@ while IFS="$TAB" read -r order relpath modname sha vermagic signer size; do
     fi
     checked=$((checked + 1))
 done < "$MANIFEST"
+[ "$checked" -eq "$module_count" ] || fail "manifest module count mismatch: verified $checked, expected $module_count"
 [ "$checked" -gt 0 ] || fail "manifest contains no modules"
 echo "Verified $checked module files: SHA256, vermagic, and not already loaded"
 

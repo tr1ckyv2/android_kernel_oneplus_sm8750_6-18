@@ -309,8 +309,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dist", type=Path, help="build output directory")
     parser.add_argument("--device-release", help="optional output of uname -r from the target device")
-    parser.add_argument("--allow-unverified-external-crc", action="store_true",
-                        help="allow CRCs from external module exports when vendor symvers is absent")
     args = parser.parse_args()
     dist = args.dist.resolve()
     vendor_dir = dist / "vendor-modules"
@@ -352,57 +350,43 @@ def main():
         path = module_paths[name]
         records[name] = parse_module(path, path.relative_to(dist).as_posix())
 
-    # Full vermagic must match the same-build in-tree modules when available.
-    expected_vermagic = None
+    # Full vermagic must match the same-build in-tree modules from aosp-boot.
     all_tsv = dist / "aosp-all-modules.tsv"
-    if all_tsv.is_file():
-        values = set()
-        with all_tsv.open(newline="") as stream:
-            for row in csv.DictReader(stream, delimiter="\t"):
-                value = row.get("vermagic", "").strip()
-                if value:
-                    values.add(value)
-        if len(values) != 1:
-            fail("same-build in-tree modules have inconsistent vermagic values")
-        expected_vermagic = values.pop()
-    if expected_vermagic:
-        for name, record in records.items():
-            if record["vermagic"] != expected_vermagic:
-                fail(f"{path_name(records, name)}: vermagic {record['vermagic']!r} "
-                     f"does not match in-tree vermagic {expected_vermagic!r}")
-    else:
-        values = {record["vermagic"] for record in records.values()}
-        if len(values) != 1:
-            fail("service modules do not share one vermagic value")
-        only = values.pop()
-        if not only.startswith(release + " "):
-            fail(f"vermagic {only!r} does not start with release {release!r}")
-        for record in records.values():
-            if not record["vermagic"].startswith(release + " "):
-                fail(f"{record['path']}: vermagic does not match release {release}")
+    if not all_tsv.is_file():
+        fail(f"missing {all_tsv}; run the aosp-boot target with reference sources")
+    values = set()
+    with all_tsv.open(newline="") as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            value = row.get("vermagic", "").strip()
+            if value:
+                values.add(value)
+    if len(values) != 1:
+        fail("same-build in-tree modules have inconsistent vermagic values")
+    expected_vermagic = values.pop()
+    for record in records.values():
+        if record["vermagic"] != expected_vermagic:
+            fail(f"{record['path']}: vermagic {record['vermagic']!r} "
+                 f"does not match in-tree vermagic {expected_vermagic!r}")
 
     # Resolve in-tree dependencies from the installed same-build tree.
     order_names, builtin_names = module_list(dist)
+    if not order_names:
+        fail("missing same-build modules.order")
     tree_modules, first_stage = installed_tree(dist, release)
     if not tree_modules:
-        for name in order_names:
-            tree_modules[name] = {"installed_path": "", "dep_keys": [], "file": None}
+        fail(f"missing installed in-tree module tree for release {release}")
 
     external_by_name = {record["module_name"]: name for name, record in records.items()}
     if len(external_by_name) != len(records):
         fail("duplicate module names in compiled service modules")
 
     graph = {}
-    in_tree_raw = {}
-    in_tree_resolved = {}
     prerequisites = []
     prerequisite_seen = set()
     for name in EXPECTED:
         record = records[name]
         record["external_depends"] = []
         record["in_tree_depends"] = []
-        in_tree_raw[name] = []
-        in_tree_resolved[name] = []
         for dep in record["depends"]:
             dep_canon = canonical(dep)
             if dep_canon in external_by_name:
@@ -410,8 +394,6 @@ def main():
                 continue
             if dep_canon in tree_modules:
                 record["in_tree_depends"].append(dep_canon)
-                in_tree_raw[name].append(dep)
-                in_tree_resolved[name].append(dep_canon)
                 closure = in_tree_closure(dep_canon, tree_modules, builtin_names,
                                           f"{record['path']} dependency {dep}")
                 for item in closure:
@@ -447,19 +429,12 @@ def main():
     symvers = read_symvers(symvers_paths)
     if not symvers:
         fail("empty Module.symvers set")
-    exported = set()
-    for record in records.values():
-        exported.update(record["exports"])
     crc_checked = 0
-    unverified_external = 0
     crc_counts = {}
     for name in EXPECTED:
         count = 0
         for symbol, crc in records[name]["versions"]:
             if symbol not in symvers:
-                if args.allow_unverified_external_crc and symbol in exported:
-                    unverified_external += 1
-                    continue
                 fail(f"{records[name]['path']}: no same-build CRC for symbol {symbol}")
             if symvers[symbol] != crc:
                 fail(f"{records[name]['path']}: CRC mismatch for {symbol}: "
@@ -467,9 +442,6 @@ def main():
             count += 1
             crc_checked += 1
         crc_counts[name] = count
-    if unverified_external and not vendor_symvers.is_file():
-        # Kept as a warning for old artifacts; build.sh always copies vendor symvers.
-        pass
 
     unsigned = [records[name]["path"] for name in load_order if not records[name]["signer"]]
     signer_required = sig_force
@@ -508,10 +480,6 @@ def main():
         warnings.append(
             "CONFIG_MODULE_SIG_ALL is set, but external modules were built with "
             "the external-module target and have no signature.")
-    if unverified_external:
-        warnings.append(
-            f"{unverified_external} external-module-export CRC(s) were not checked "
-            "because vendor-modules/op13-vendor.symvers is absent.")
     if first_stage is not None:
         missing_first = [row["module_name"] for row in prereq_rows if row["first_stage"] == "no"]
         if missing_first:
@@ -545,7 +513,7 @@ def main():
     load_order_lines = [
         "# OnePlus service modules and msm_drm.ko dependency-first load order",
         f"# release={release}",
-        f"# vermagic={expected_vermagic or records['msm_drm']['vermagic']}",
+        f"# vermagic={expected_vermagic}",
         "# Load these in-tree prerequisites first (in the matching first-stage boot):",
         "#   " + (" ".join(prereq_names) if prereq_names else "(none)"),
         "# External modules:",
@@ -555,7 +523,8 @@ def main():
 
     with (vendor_dir / "device-manifest.tsv").open("w", newline="") as stream:
         stream.write(f"# release={release}\n")
-        stream.write(f"# vermagic={expected_vermagic or records['msm_drm']['vermagic']}\n")
+        stream.write(f"# vermagic={expected_vermagic}\n")
+        stream.write(f"# module_count={len(load_order)}\n")
         stream.write(f"# prerequisites={','.join(prereq_names)}\n")
         stream.write(f"# sig_force={1 if sig_force else 0}\n")
         stream.write(f"# unsigned={','.join(unsigned)}\n")
@@ -566,12 +535,12 @@ def main():
             record = records[name]
             writer.writerow([index, record["path"], record["module_name"],
                              record["sha256"], record["vermagic"],
-                             record["signer"], record["size"]])
+                             record["signer"] or "-", record["size"]])
 
     report = {
         "kernel_release": release,
-        "expected_vermagic": expected_vermagic or records["msm_drm"]["vermagic"],
-        "vermagic_check": "full-in-tree-match" if expected_vermagic else "release-prefix",
+        "expected_vermagic": expected_vermagic,
+        "vermagic_check": "full-in-tree-match",
         "vermagic_mismatches": 0,
         "module_count": len(load_order),
         "modules": [
@@ -593,7 +562,6 @@ def main():
         "load_order": [records[name]["path"] for name in load_order],
         "in_tree_prerequisites": prereq_rows,
         "crc_symbols_checked": crc_checked,
-        "unverified_external_crc": unverified_external,
         "crc_mismatches": 0,
         "module_sig_force": sig_force,
         "module_sig_all": sig_all,
@@ -618,8 +586,7 @@ def main():
 
     print(f"Service module verification: {len(load_order)} modules, release {release}")
     print(f"Vermagic check: {report['vermagic_check']}")
-    print(f"CRC symbols checked: {crc_checked}, mismatches: 0"
-          + (f", unverified external: {unverified_external}" if unverified_external else ""))
+    print(f"CRC symbols checked: {crc_checked}, mismatches: 0")
     print("Signing: " + (f"{len(unsigned)} unsigned module(s); CONFIG_MODULE_SIG_FORCE="
                          f"{'y' if sig_force else 'not set'}" if unsigned else "all signed"))
     print("In-tree prerequisites: " + (", ".join(prereq_names) if prereq_names else "(none)"))
@@ -630,10 +597,6 @@ def main():
           f"{vendor_dir / 'device-manifest.tsv'}, {vendor_dir / 'service-modules.json'}")
     for warning in warnings:
         print("Warning: " + warning)
-
-
-def path_name(records, name):
-    return records[name]["path"]
 
 
 if __name__ == "__main__":

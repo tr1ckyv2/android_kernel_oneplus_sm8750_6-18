@@ -354,6 +354,7 @@ For a safe device preflight, copy only the module set and run the default
 read-only check:
 
 ```sh
+adb shell mkdir -p /data/local/tmp/op13-module-test
 adb push "$DIST_DIR/vendor-modules" /data/local/tmp/op13-module-test/
 adb push "$DIST_DIR/msm_drm.ko" /data/local/tmp/op13-module-test/
 adb shell sh /data/local/tmp/op13-module-test/vendor-modules/device-module-check.sh

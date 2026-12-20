@@ -271,7 +271,7 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
         python3 "$here/observed-audit.py" "$DIST_DIR" --ack "$ack"
         python3 "$here/boot-chain-audit.py" "$DIST_DIR"
     fi
-    if [[ -d "$modules" ]]; then
+    if [[ "${BUILD_AOSP_BOOT:-false}" == true && -d "$modules" ]]; then
         test -s "$DIST_DIR/msm_drm.ko" || {
             echo "Missing msm_drm.ko for service module verification" >&2
             exit 1
