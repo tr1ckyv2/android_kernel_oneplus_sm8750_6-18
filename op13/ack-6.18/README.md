@@ -276,8 +276,8 @@ touch and charging still require integration and testing. Do not flash.
 
 ## Runner parallelism
 
-The port workflow accepts a build_jobs choice. The default is 8. Local
-builds use BUILD_JOBS and also default to 8 when it is unset. Auto schedules
+The port workflow accepts a build_jobs choice. The default is 6. Local
+builds use BUILD_JOBS and also default to 6 when it is unset. Auto schedules
 one extra make job per three visible CPUs, so six vCPUs normally run
 make -j8. This does not change the VM's CPU allocation.
 The job count is capped at twice nproc and one job per 2 GiB of available
@@ -286,7 +286,7 @@ memory, with a minimum of one. Overlay checks run with at most six workers.
 Compare wall time on equivalent builds with the same cache state. The
 Actions summary reports process CPU seconds divided by wall seconds for
 each measured phase. It excludes other VM processes and host activity.
-Use build_jobs 6 for comparison, or lower the setting under memory pressure.
+Use build_jobs 8 for comparison, or lower the setting under memory pressure.
 
 
 ## AOSP boot inputs

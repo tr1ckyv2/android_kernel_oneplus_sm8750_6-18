@@ -10,10 +10,10 @@ on:
         options: [ack-probe, ack-image, aosp-boot, baseline-6.6]
         default: ack-probe
       build_jobs:
-        description: Parallel make jobs (default 8; auto uses 8 on 6 vCPUs with sufficient RAM)
+        description: Parallel make jobs (default 6; auto uses 8 on 6 vCPUs with sufficient RAM)
         type: choice
-        options: ['8', auto, '4', '6', '7', '9', '10', '12']
-        default: '8'
+        options: ['6', auto, '4', '7', '8', '9', '10', '12']
+        default: '6'
       reference_sources:
         description: Cache pinned OnePlus hardware reference trees (first run downloads sources)
         type: boolean
@@ -42,7 +42,7 @@ jobs:
       TARGET: ${{ inputs.target || 'ack-probe' }}
       CLANG_PIN: ${{ inputs.target == 'baseline-6.6' && 'd604c47753dee3241981cc106cd139a2da5eb7aa' || '67062928e797b284f73241cc3b26be382a965c20' }}
       CLANG_RELEASE: ${{ inputs.target == 'baseline-6.6' && 'clang-r510928' || 'clang-r596125' }}
-      BUILD_JOBS: ${{ inputs.build_jobs || '8' }}
+      BUILD_JOBS: ${{ inputs.build_jobs || '6' }}
       CCACHE_MAXSIZE: 15G
       KBUILD_BUILD_USER: op13-ci
       KBUILD_BUILD_HOST: actions-618
