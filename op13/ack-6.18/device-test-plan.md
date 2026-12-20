@@ -122,7 +122,7 @@ AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
 | `sun*.dtb` (8 adet) | var | Sun/SunP ve thermal/v2 taban DTB'leri |
 | `dodge-23821-*.dtbo`, `dodge-23893-*.dtbo` (4 adet) | var | dodge overlay DTBO'ları; 23821/23893 ve T0/standart varyantları |
 | `aosp-first-stage/lib/modules/` | var | 84 modül, `modules.load`/`modules.dep`/`modules.builtin`; düz `/lib/modules` düzeni |
-| `aosp-kernel/lib/modules/6.18.39-.../` | var | 228 in-tree modül; DLKM imajı değil, dizin |
+| `aosp-kernel/lib/modules/6.18.39-.../` | var | 230 in-tree modül; DLKM imajı değil, dizin |
 | `vendor-modules/*.ko` | var | 11 OnePlus servis modülü; ilk açılışta ramdisk'e konmaz |
 | `msm_drm.ko` | var | 33 MB display modülü; display testi ayrı aşama |
 | `vendor-modules/device-manifest.tsv`, `load-order.txt`, `service-modules.json` | var | SHA, vermagic, CRC, sıra ve cihaz kontrolü |
@@ -219,8 +219,9 @@ bu yüzden DLKM imajının tamamlanmasını beklemeden ayrı yapılabilir.
 
 ### İlk DLKM dalgası sonucu (run `50657632135`)
 
-İlk dalga `dodge.config` satırları (`CONFIG_PTP_1588_CLOCK_KVM` ve 30 P1
-sembolü daha) `port-6.18` üzerinde commit `5d555d7fd` ile eklendi. ACK 6.18
+İlk dalga `dodge.config` satırları (`CONFIG_PTP_1588_CLOCK_KVM`,
+`CONFIG_QCOM_CRM_V2` ve 30 P1 sembolü; 32 ayar) `port-6.18` üzerinde commit
+`5d555d7fd` ile eklendi. ACK 6.18
 kaynak sahnelemesi ve uyum yamaları `2a04e6875`..`a8624a1e5` commit'leridir.
 CI `persistent-baseline.yml target=aosp-boot` run `50657632135` (head
 `a8624a1e5`) `completed success` oldu: derleme, modpost, modül paketleme ve
@@ -264,17 +265,17 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
 
 1. **(Tamamlandı, `5d555d7fd`; derleme düzeltmeleri `a8624a1e5`.)**
    `op13/ack-6.18/dodge.config` içine ilk dalga ayarları eklendi:
-   `CONFIG_PTP_1588_CLOCK_KVM=m` ve kaynak dosyası ACK'te olan P1
-   ayarları (`CONFIG_MSM_SYSSTATS`, `CONFIG_QCOM_SHOW_RESUME_IRQ`,
+   `CONFIG_PTP_1588_CLOCK_KVM=m` ve ilgili P1 ayarları
+   (`CONFIG_MSM_SYSSTATS`, `CONFIG_QCOM_SHOW_RESUME_IRQ`,
    `CONFIG_QCOM_CPUSS_SLEEP_STATS`, `CONFIG_CPU_IDLE_GOV_QCOM_LPM`,
    `CONFIG_INPUT_QPNP_POWER_ON`, `CONFIG_QCOM_SPMI_ADC5_GEN3`,
    `CONFIG_QCOM_VADC_COMMON`, `CONFIG_QTI_GLINK_ADC`,
    `CONFIG_MFD_I2C_PMIC`, `CONFIG_SERIAL_MSM_GENI`, `CONFIG_I2C_MSM_GENI`,
    `CONFIG_SPI_MSM_GENI`, `CONFIG_I3C_MASTER_MSM_GENI`,
-   `CONFIG_MSM_GPI_DMA`, `CONFIG_QCOM_PCIE_PDC`, `CONFIG_USB_MSM_SSPHY_QMP`,
-   `CONFIG_USB_MSM_EUSB2_PHY`, `CONFIG_USB_M31_MSM_EUSB2_PHY`,
-   `CONFIG_QTI_PMIC_EUSB2_REPEATER`, `CONFIG_USB_REPEATER`,
-   `CONFIG_USB_REDRIVER`, `CONFIG_UCSI_QTI_GLINK`,
+   `CONFIG_MSM_GPI_DMA`, `CONFIG_QCOM_CRM_V2`, `CONFIG_QCOM_PCIE_PDC`,
+   `CONFIG_USB_MSM_SSPHY_QMP`, `CONFIG_USB_MSM_EUSB2_PHY`,
+   `CONFIG_USB_M31_MSM_EUSB2_PHY`, `CONFIG_QTI_PMIC_EUSB2_REPEATER`,
+   `CONFIG_USB_REPEATER`, `CONFIG_USB_REDRIVER`, `CONFIG_UCSI_QTI_GLINK`,
    `CONFIG_QTI_ALTMODE_GLINK`, `CONFIG_QTI_PMIC_GLINK`,
    `CONFIG_REGULATOR_QTI_FIXED_VOLTAGE`, `CONFIG_REGULATOR_QCOM_AMOLED`,
    `CONFIG_INPUT_QCOM_HV_HAPTICS`, `CONFIG_LEDS_QCOM_FLASH`,
@@ -322,11 +323,15 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
 2. Paketleme girdileri için `python3 op13/ack-6.18/device-package.py
    <aosp-boot-output> --out <staging>` çalıştır. Bu araç staging ağacı,
    `packaging-manifest.json` ve `packaging-readiness.tsv` üretir; imaj
-   oluşturmaz. Hazır `d56cd19a5` paketi kullanılıyorsa boot/vendor_boot/dtbo
-   yeniden üretilmez; yalnız eksik `init_boot` ve eşleşen 6.18 DLKM imajlarını
-   aynı ROM kaynağı ve imza zinciriyle üret; DLKM hazırlığı için aşağıdaki
-   bölümü izle. `vendor_boot` ramdiskine yalnız 84 first-stage modülünü,
-   `modules.load` ve depmod dosyalarını koy. Servis modüllerini ve
+   oluşturmaz. Tercih edilen yol, paketi en son artifact'tan (`50657632135`,
+   commit `a8624a1e5`) üretip `boot`, `vendor_boot` ve `dtbo` imajlarını
+   yeniden paketlemek ve AVB ile yeniden imzalamaktır; eski `d56cd19a5`
+   paketi ilk dalgadan öncedir. Yine de hazır `d56cd19a5` paketi kullanılırsa
+   boot/vendor_boot/dtbo yeniden üretilmez; yalnız eksik `init_boot` ve
+   eşleşen 6.18 DLKM imajlarını aynı ROM kaynağı ve imza zinciriyle üret;
+   DLKM hazırlığı için aşağıdaki bölümü izle. `vendor_boot` ramdiskine yalnız
+   84 first-stage modülünü, `modules.load` ve depmod dosyalarını koy.
+   Servis modüllerini ve
    `msm_drm.ko`'yu ramdisk'e koyma. Header/ramdisk/sayfa ayarlarını
    `lineage-24-dodge.json` ile doğrula. Üretilen her imajın SHA256 değerini
    kaydet.
