@@ -748,6 +748,15 @@
  {
  	if (of_property_read_bool(pdev->dev.of_node, "qcom,le-vm")) {
  		geni_mas->is_le_vm = true;
+@@ -2497,7 +2498,7 @@
+ 		of_property_read_bool(pdev->dev.of_node, "slv-cross-connected");
+ }
+ 
+-void create_ipc_context(struct spi_geni_master *geni_mas, struct device *dev)
++static void create_ipc_context(struct spi_geni_master *geni_mas, struct device *dev)
+ {
+ 	char name[MAX_IPC_NAME_BUF];
+ 
 @@ -2514,7 +2515,7 @@
  static int spi_geni_probe(struct platform_device *pdev)
  {
@@ -870,6 +879,107 @@
  	unsigned long long start_time;
  
  	start_time = geni_capture_start_time(&geni_mas->spi_rsc, geni_mas->ipc_log_kpi, __func__,
+--- a/drivers/i2c/busses/i2c-msm-geni.c
++++ b/drivers/i2c/busses/i2c-msm-geni.c
+@@ -40,7 +40,6 @@
+ #define SE_I2C_TX_TRANS_LEN		(0x26C)
+ #define SE_I2C_RX_TRANS_LEN		(0x270)
+ #define SE_I2C_SCL_COUNTERS		(0x278)
+-#define SE_GENI_M_GP_LENGTH		(0x910)
+ 
+ /* M_CMD OP codes for I2C */
+ #define I2C_WRITE		(0x1)
+@@ -137,7 +136,7 @@
+ };
+ 
+ /* FTRACE Logging */
+-void i2c_trace_log(struct device *dev, const char *fmt, ...)
++static void i2c_trace_log(struct device *dev, const char *fmt, ...)
+ {
+ 	struct va_format vaf = {
+ 		.fmt = fmt,
+@@ -374,7 +373,7 @@
+  *
+  * Return:	None
+  */
+-void geni_i2c_se_dump_dbg_regs(struct geni_se *se, void __iomem *base,
++static void geni_i2c_se_dump_dbg_regs(struct geni_se *se, void __iomem *base,
+ 				void *ipc)
+ {
+ 	u32 m_cmd0 = 0;
+@@ -543,7 +542,7 @@
+ }
+ static DEVICE_ATTR_RW(capture_kpi);
+ 
+-struct geni_i2c_clk_fld *geni_i2c_get_itr_value(struct geni_i2c_dev *gi2c)
++static struct geni_i2c_clk_fld *geni_i2c_get_itr_value(struct geni_i2c_dev *gi2c)
+ {
+ 	struct geni_i2c_clk_fld *itr;
+ 
+@@ -1206,7 +1205,7 @@
+  *
+  * Return:  None.
+  */
+-void gi2c_gsi_tx_unmap(struct geni_i2c_dev *gi2c, u32 msg_idx, u32 wr_idx)
++static void gi2c_gsi_tx_unmap(struct geni_i2c_dev *gi2c, u32 msg_idx, u32 wr_idx)
+ {
+ 	if (gi2c->msgs[msg_idx].len > IMMEDIATE_DMA_LEN) {
+ 		geni_se_common_iommu_unmap_buf(gi2c->wrapper_dev, &gi2c->tx_ph[wr_idx],
+@@ -1465,7 +1464,7 @@
+ 	return rx_t;
+ }
+ 
+-void geni_i2c_get_immediate_dma_data(u8 *dword, int len, uint8_t *buf)
++static void geni_i2c_get_immediate_dma_data(u8 *dword, int len, uint8_t *buf)
+ {
+ 	int i = 0;
+ 
+@@ -2639,7 +2638,7 @@
+  *
+  * Return: None
+  */
+-void geni_i2c_fifo_dma_rw(struct geni_i2c_dev *gi2c, struct i2c_msg msgs[], u32 msg_idx,
++static void geni_i2c_fifo_dma_rw(struct geni_i2c_dev *gi2c, struct i2c_msg msgs[], u32 msg_idx,
+ 			  enum geni_se_xfer_mode *mode, dma_addr_t *rx_dma, dma_addr_t *tx_dma,
+ 			  u8 *dma_buf, u32 m_param)
+ {
+@@ -2886,9 +2885,7 @@
+ 	struct geni_i2c_dev *gi2c = i2c_get_adapdata(adap);
+ 	int ret = 0;
+ 	unsigned long long start_time;
+-#ifdef OPLUS_FEATURE_CHG_BASIC
+ 	int i;
+-#endif /* OPLUS_FEATURE_CHG_BASIC */
+ 
+ 	start_time = geni_capture_start_time(&gi2c->i2c_rsc, gi2c->ipc_log_kpi, __func__,
+ 					     gi2c->i2c_kpi);
+@@ -3387,7 +3384,7 @@
+ 	return 0;
+ }
+ 
+-static int geni_i2c_remove(struct platform_device *pdev)
++static void geni_i2c_remove(struct platform_device *pdev)
+ {
+ 	struct geni_i2c_dev *gi2c = platform_get_drvdata(pdev);
+ 	int i;
+@@ -3395,7 +3392,7 @@
+ 	if (atomic_read(&gi2c->is_xfer_in_progress)) {
+ 		I2C_LOG_ERR(gi2c->ipcl, true, gi2c->dev,
+ 			    "%s: Xfer is in progress\n", __func__);
+-		return -EBUSY;
++		return;
+ 	}
+ 
+ 	if (!pm_runtime_status_suspended(gi2c->dev)) {
+@@ -3433,7 +3430,7 @@
+ 
+ 	if (gi2c->ipcl)
+ 		ipc_log_context_destroy(gi2c->ipcl);
+-	return 0;
++	return;
+ }
+ 
+ /**
 --- a/drivers/usb/typec/ucsi/ucsi_qti_glink.c
 +++ b/drivers/usb/typec/ucsi/ucsi_qti_glink.c
 @@ -444,13 +444,14 @@
@@ -1516,35 +1626,6 @@
  }
  
  /*
---- a/drivers/i2c/busses/i2c-msm-geni.c
-+++ b/drivers/i2c/busses/i2c-msm-geni.c
-@@ -3387,7 +3387,7 @@
- 	return 0;
- }
- 
--static int geni_i2c_remove(struct platform_device *pdev)
-+static void geni_i2c_remove(struct platform_device *pdev)
- {
- 	struct geni_i2c_dev *gi2c = platform_get_drvdata(pdev);
- 	int i;
-@@ -3395,7 +3395,7 @@
- 	if (atomic_read(&gi2c->is_xfer_in_progress)) {
- 		I2C_LOG_ERR(gi2c->ipcl, true, gi2c->dev,
- 			    "%s: Xfer is in progress\n", __func__);
--		return -EBUSY;
-+		return;
- 	}
- 
- 	if (!pm_runtime_status_suspended(gi2c->dev)) {
-@@ -3433,7 +3433,7 @@
- 
- 	if (gi2c->ipcl)
- 		ipc_log_context_destroy(gi2c->ipcl);
--	return 0;
-+	return;
- }
- 
- /**
 --- a/drivers/i3c/master/i3c-master-msm-geni.c
 +++ b/drivers/i3c/master/i3c-master-msm-geni.c
 @@ -4007,7 +4007,7 @@
