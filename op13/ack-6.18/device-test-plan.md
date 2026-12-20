@@ -5,8 +5,9 @@ flaşlanmadı veya bağlanmadı. Güncel kaynak: `.freebuff/aosp-boot-5065763213
 artifact'ı (CI run `50657632135`, commit `a8624a1e5`, ACK `17b650a4e41b`).
 Hazır boot test paketi:
 `OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/` (eski `d56cd19a5` paketi
-ilk DLKM dalgasından öncedir ve güncel değildir). Host-only DLKM/vbmeta test
-paketi: `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/`. Cihaz testi için
+ilk DLKM dalgasından öncedir ve güncel değildir). CI runner'da libfec `fec`
+ile FEC eklenerek üretilen DLKM/vbmeta test paketi:
+`OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/`. Cihaz testi için
 paketleri `origin/port-6.18` üzerindeki ilgili commit/SHA ile doğrula.
 
 ## Değişmeyen güvenlik kuralları
@@ -116,20 +117,25 @@ chain partition ve rollback uyumu kesinleşti. Kalan tek belirsizlik
 bootloader'ın cihazdaki çalışma zamanı kabulüdür; cihaza dokunulmadı.
 AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
 
-### DLKM test paketi (`a8624a1e5`, host-only)
+### DLKM test paketi (`a8624a1e5`, CI FEC)
 
 `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/` artifact
-`50657632135` ve stok OTA'dan çıkarılan `.freebuff/ota_stock/` referansları
-kullanılarak host'ta üretildi. Cihaza yüklenmedi. Paket
-`.freebuff/build_dlkm_images.py` ile üretilip `.freebuff/verify_dlkm_package.py` ve
-`avbtool verify_image` ile doğrulandı (`VERIFY DLKM OK`).
+`50657632135` ve stok OTA'dan çıkarılan referanslar kullanılarak CI runner'da
+(`actions-618`) `dlkm-fec` hedefi ve AOSP libfec `fec` aracıyla (pin
+`105feceb...`, AOSP önceden derlenmiş `fec`) üretildi (run `50678205993`,
+sonuç `success`). Cihaza yüklenmedi. Paket `op13/ack-6.18/dlkm-fec/`
+kopyasıyla üretilip `.freebuff/verify_dlkm_package.py --require-fec-parity`
+ve `avbtool verify_image` ile doğrulandı (`VERIFY DLKM OK`). FEC parite
+baytları CI'da `fec --encode` ile yeniden hesaplanıp imaj baytlarıyla
+birebir karşılaştırıldı. İki bağımsız CI koşusu (run `50676369388` ve
+`50678205993`) aynı dört imaj SHA256 değerini ve aynı manifesti üretti.
 
 | İmaj | Boyut (bayt) | SHA256 | İçerik |
 |---|---:|---|---|
-| `system_dlkm.img` | 16777216 | `92953ff5c120093151b35d570d1aa326356c76a73dde82962f9e6de83871427c` | 13,217,792 bayt sıkıştırılmamış EROFS + AVB hashtree; 95 modül, 79 `modules.load`; root digest `14ec582b76678e13f4270e43398894a2f5a817ea54ddb03b5269d7a2df823499` |
-| `vendor_dlkm.img` | 60719104 | `df8eccb35717b9d9931193ed522c8269e3d2008d7042744b1eec06773ca4ce4b` | 44,834,816 bayt sıkıştırılmamış EROFS + AVB hashtree; 84 modül, stok düzeni (modules.load/dep yok); root digest `b6793cbeb69ffae85ed8f56fa1d81f3b3338c6c9993fbfa3faf471962c3be6a7` |
-| `vbmeta_system.img` | 8192 | `fd040ad6f23264c4b7f145d80a5e4c1f960d3adca747d042ef1bbc9e38beff60` | stok vbmeta_system tabanlı; yalnız `system_dlkm` hashtree descriptor'ı değişti; diğer 16 descriptor stokla bayt bayt aynı; testkey, rollback `1796083200`, location 0, flags 0 |
-| `vbmeta_vendor.img` | 4096 | `05791a61268bf3ded53779c6c36c36c37dc2a77dc8f436536340d08b8e08c130` | stok vbmeta_vendor tabanlı; yalnız `vendor_dlkm` hashtree descriptor'ı değişti; diğer 9 descriptor stokla bayt bayt aynı; testkey, rollback `1796083200`, location 0, flags 0 |
+| `system_dlkm.img` | 16777216 | `6fa456930d67481d7bb12c63105e910aabaecae8b05832d316137ebf1fd2f482` | 13,217,792 bayt sıkıştırılmamış EROFS + 110,592 bayt AVB hashtree + FEC (roots 2, offset 13,328,384, size 106,496); 95 modül, 79 `modules.load`; root digest `14ec582b76678e13f4270e43398894a2f5a817ea54ddb03b5269d7a2df823499` |
+| `vendor_dlkm.img` | 60719104 | `d193754d24a942b5f2efb8a64109448b6ab94fcf833bae5596880dbbc924332c` | 44,834,816 bayt sıkıştırılmamış EROFS + 356,352 bayt AVB hashtree + FEC (roots 2, offset 45,191,168, size 360,448); 84 modül, stok düzeni (modules.load/dep yok); root digest `b6793cbeb69ffae85ed8f56fa1d81f3b3338c6c9993fbfa3faf471962c3be6a7` |
+| `vbmeta_system.img` | 8192 | `a6389169f18f3106c0c9119ead00291c45ed5096d6a3ea81921aac43ef23f0c3` | stok vbmeta_system tabanlı; yalnız `system_dlkm` hashtree descriptor'ı (FEC alanları dahil) değişti; diğer 16 descriptor stokla bayt bayt aynı; testkey, rollback `1796083200`, location 0, flags 0 |
+| `vbmeta_vendor.img` | 4096 | `f64bfd13403de60b242b19dcb16d16d06f1b1720641379c83b8888271e0f3c98` | stok vbmeta_vendor tabanlı; yalnız `vendor_dlkm` hashtree descriptor'ı (FEC alanları dahil) değişti; diğer 9 descriptor stokla bayt bayt aynı; testkey, rollback `1796083200`, location 0, flags 0 |
 
 Seçilen modüller ve bağımlılık kapanışı:
 
@@ -160,14 +166,16 @@ Seçilen modüller ve bağımlılık kapanışı:
   `u:object_r:vendor_configs_file:s0` / `u:object_r:vendor_file:s0`
   (vendor) stokla uyumludur.
 
-Kritik farklar ve cihaz öncesi koşullar:
+FEC, resize ve cihaz öncesi koşullar:
 
-- **FEC yok.** Host'ta libfec `fec` aracı olmadığı için hashtree footer'ları
-  `--do_not_generate_fec` ile üretildi: `FEC num roots 0`, FEC offset/size 0.
-  AVB hashtree/dm-verity doğrulaması açıktır (root digest ve tree
-  `avbtool verify_image` ile geçti); yalnız FEC hata düzeltmesi yoktur.
-  Stoktaki `fec_roots=2` ile birebir aynı olması gerekiyorsa CI runner'da
-  `fec` ile yeniden üretilmelidir.
+- **FEC eklendi.** Hashtree footer'ları stoktaki gibi `FEC num roots 2`
+  içerir; FEC verisi hashtree'nin hemen ardından gelir (system_dlkm offset
+  13,328,384 size 106,496; vendor_dlkm offset 45,191,168 size 360,448).
+  Parite baytları CI runner'da `fec --encode --roots 2` ile yeniden
+  hesaplanıp imajdaki baytlarla birebir doğrulandı. AVB hashtree/dm-verity
+  doğrulaması açıktır; FEC'in cihaz tarafında hata düzeltirken çalışması
+  henüz test edilmedi. Paket komutu:
+  `gh workflow run persistent-baseline.yml --ref port-6.18 -f target=dlkm-fec`.
 - **system_dlkm resize gerekir.** Sıkıştırılmamış EROFS 13,217,792 bayt;
   stok logical partition 7,561,216 bayttır. İmaj 16 MiB partition için
   üretildi; fastbootd'de `resize-logical-partition system_dlkm 16777216`
@@ -325,9 +333,10 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
   olarak en son artifact'tan (`50657632135`, commit `a8624a1e5`) yeniden
   üretildi ve doğrulandı; eski `d56cd19a5` paketi güncel değildir.
 - `system_dlkm` ve `vendor_dlkm` imajları ile yeni `vbmeta_system`/
-  `vbmeta_vendor` host'ta üretildi ve doğrulandı (`a8624a1e5-dlkm-package`).
-  FEC eksikliği ve `system_dlkm` 16 MiB resize gereksinimi cihaz testi
-  öncesi ayrıca ele alınmalıdır.
+  `vbmeta_vendor` CI runner'da libfec `fec` ile (2 FEC root) üretildi ve
+  doğrulandı (`a8624a1e5-dlkm-package`, run `50678205993`). FEC parite
+  baytları birebir doğrulandı; `system_dlkm` 16 MiB resize gereksinimi
+  cihaz testi öncesi ayrıca ele alınmalıdır.
 
 ### Cihaza dokunmadan uygulanabilir hazırlık adımları
 
@@ -356,14 +365,15 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    sm8850-vendor `5ab2a689...`, sm8750-vendor `d50b305...`) `stage.sh` ile
    sahnele. `dwc3-msm` ve `pci-msm-drv` ADB/USB ve PCIe için yüksek öncelikli;
    iki ayrı `dwc3` sürücüsünü karıştırma.
-3. **(Tamamlandı, host-only; `a8624a1e5-dlkm-package`.)** `system_dlkm`
-   için 76 hazır modül (tek eksik `diag.ko`) + 16 KUnit modülü + bağımlılık
-   kapanışı (`crc-ccitt`, `netfs`, `pwrseq-core`) düz `/lib/modules`
-   düzeninde paketlendi; `modules.load/dep/alias/softdep` üretildi; EROFS
-   AVB hashtree footer ile imzalandı ve doğrulandı. FEC host'ta `fec` aracı
-   olmadığı için eklenmedi; EROFS sıkıştırılmadığı için 16 MiB partition
-   resize gerektirir.
-4. **(Tamamlandı, host-only; `a8624a1e5-dlkm-package`.)** `vendor_dlkm`
+3. **(Tamamlandı, CI FEC; `a8624a1e5-dlkm-package`, run `50678205993`.)**
+   `system_dlkm` için 76 hazır modül (tek eksik `diag.ko`) + 16 KUnit modülü
+   + bağımlılık kapanışı (`crc-ccitt`, `netfs`, `pwrseq-core`) düz
+   `/lib/modules` düzeninde paketlendi; `modules.load/dep/alias/softdep`
+   üretildi; EROFS AVB hashtree + FEC (roots 2) footer ile imzalandı ve
+   doğrulandı. FEC paritesi CI'da `fec` ile birebir kontrol edildi; EROFS
+   sıkıştırılmadığı için 16 MiB partition resize gerektirir.
+4. **(Tamamlandı, CI FEC; `a8624a1e5-dlkm-package`, run `50678205993`.)**
+   `vendor_dlkm`
    için 69 hazır modül, 2 aday eşleşme (`qcom_stats` ->
    `qcom_rpmh_stats_v4.ko`, `rproc_qcom_common` -> `qcom_common.ko`), 4
    referans harici (`msm_drm.ko` ve üç servis modülü), `crm-v2.ko` ve
@@ -397,7 +407,8 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    oluşturmaz. Bu hazırlıkta `boot`, `vendor_boot` ve `dtbo` paketi en son
    artifact'tan (`50657632135`, commit `a8624a1e5`) yeniden üretilip AVB ile
    imzalandı; `system_dlkm`, `vendor_dlkm`, `vbmeta_system` ve `vbmeta_vendor`
-   host-only DLKM paketinde üretildi. `vendor_boot` ramdiskine yalnız 84
+   CI FEC DLKM paketinde üretildi (run `50678205993`). `vendor_boot`
+   ramdiskine yalnız 84
    first-stage modülü, `modules.load` ve depmod dosyaları kondu; servis
    modülleri ve `msm_drm.ko` ramdisk'e konmadı. Header/ramdisk/sayfa
    ayarları `lineage-24-dodge.json` ile doğrulandı; tüm imaj SHA256
@@ -412,9 +423,9 @@ tabloyla karşılaştır ve `avbtool verify_image --key testkey_rsa4096.pem`
 ile AVB imzasını doğrula. `.freebuff/verify_test_package.py` ve
 `.freebuff/verify_dlkm_package.py` bağımsız doğrulamalarını çalıştır. DLKM
 paketini flaşlama yalnız bu doğrulamalar ve `system_dlkm` 16 MiB resize
-onayı + yedek sonrası ayrı cihaz adımıdır; FEC'siz imajların AVB hashtree
-kontrolü açıktır. Batarya ve USB bağlantısını kontrol et; bilinmeyen/eksik
-imzayla flaşlama yapma.
+onayı + yedek sonrası ayrı cihaz adımıdır; imajlarda FEC (roots 2) ve AVB
+hashtree doğrulaması açıktır. Batarya ve USB bağlantısını kontrol et;
+bilinmeyen/eksik imzayla flaşlama yapma.
 
 ### B. İlk 6.18 açılışı (modül yüklemeden)
 
@@ -451,9 +462,9 @@ imzayla flaşlama yapma.
     çıktılarını kaydet. Cihazda stok `super`/DLKM/vbmeta yedeklerini ve
     bilinen iyi 6.6 ROM dönüşünü doğrula. Cihazda `fastbootd`'de mevcut
     partition boyutlarını oku: `system_dlkm` stok 7,561,216 bayt, yeni imaj
-    16,777,216 bayt. FEC'siz imaj kabul edilecekse onay kaydına yaz; stok
-    FEC paritesi zorunluysa CI'da `fec` ile yeniden üretilene kadar D'yi
-    başlatma.
+    16,777,216 bayt. İmajlar stok gibi FEC roots 2 içerir; parite baytları
+    CI'da `fec` ile doğrulandı. Yine de cihazda FEC hata düzeltme yolu ayrı
+    gözlemlenmelidir.
 11. Yalnız ayrı onayla, `fastbootd` üzerinden `resize-logical-partition
     system_dlkm 16777216` çalıştır; ardından `vbmeta_system`, `vbmeta_vendor`,
     `system_dlkm` ve `vendor_dlkm` imajlarını sırayla flaşla. `boot`,
