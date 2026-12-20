@@ -164,6 +164,54 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
         echo "All 32 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
     fi
     python3 "$here/parallel.py" Kernel make "${args[@]}" -j"$jobs" Image modules
+    display_args=()
+    for arg in "${args[@]}"; do
+        if [[ "$arg" == KCFLAGS=* ]]; then
+            display_args+=("KCFLAGS=-Wno-error -D__ANDROID_COMMON_KERNEL__")
+        else
+            display_args+=("$arg")
+        fi
+    done
+
+    modules="$ack/vendor/oplus/op13-modules"
+    symvers="$modules/op13-vendor.symvers"
+    if [[ -d "$modules" ]]; then
+        mkdir -p "$DIST_DIR/vendor-modules"
+        : > "$symvers"
+        modules_verified=()
+        for entry in buildvariant:buildvariant cdt_integrity:cdt_integrity \
+                     oplusboot:oplusboot oplus_charger_present:oplus_charger_present \
+                     oplus_ftm_mode:oplus_ftm_mode boot_mode:boot_mode \
+                     projectinfo:oplus_bsp_boot_projectinfo \
+                     trackpoint:oplus_trackpoint_report \
+                     tp_notify:oplus_bsp_tp_notify \
+                     fpga_notify:oplus_bsp_fpga_notify \
+                     fpga_monitor:oplus_bsp_fpga_monitor; do
+            dir="${entry%%:*}"
+            module="${entry#*:}"
+            extra=()
+            [[ -s "$symvers" ]] && extra=(KBUILD_EXTRA_SYMBOLS="$symvers")
+            echo "Building OnePlus service module $module.ko"
+            python3 "$here/parallel.py" "Module-$module" make "${display_args[@]}" -j"$jobs" \
+                "${extra[@]}" M="$modules/$dir" modules
+            ko="$modules/$dir/$module.ko"
+            test -s "$ko" || { echo "Missing service module $ko" >&2; exit 1; }
+            llvm-readelf -h "$ko" | grep 'Machine:.*AArch64'
+            cp "$ko" "$DIST_DIR/vendor-modules/"
+            if [[ -f "$modules/$dir/Module.symvers" ]]; then
+                cat "$modules/$dir/Module.symvers" >> "$symvers"
+            fi
+            modules_verified+=("$module.ko")
+        done
+        echo "Verified OnePlus service modules: ${modules_verified[*]}"
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            echo "Verified OnePlus service modules: ${modules_verified[*]}" >> "$GITHUB_STEP_SUMMARY"
+        fi
+    elif [[ "${BUILD_AOSP_BOOT:-false}" == true ]]; then
+        echo "OnePlus service module source was not staged; enable reference_sources" >&2
+        exit 1
+    fi
+
     display="$ack/vendor/qcom/opensource/display-drivers"
     if [[ -d "$display" ]]; then
         reference="$cache/reference-sources"
@@ -175,17 +223,11 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
                    "$vendor_src/synx-kernel/include"; do
             [[ -d "$inc" ]] && nostdinc="$nostdinc -I$inc"
         done
-        display_args=()
-        for arg in "${args[@]}"; do
-            if [[ "$arg" == KCFLAGS=* ]]; then
-                display_args+=("KCFLAGS=-Wno-error -D__ANDROID_COMMON_KERNEL__")
-            else
-                display_args+=("$arg")
-            fi
-        done
+        extra=()
+        [[ -s "$symvers" ]] && extra=(KBUILD_EXTRA_SYMBOLS="$symvers")
         echo "Building OnePlus 13 display techpack msm_drm.ko"
         python3 "$here/parallel.py" Display make "${display_args[@]}" -j"$jobs" \
-            M="$display" modules KERNEL_SRC="$ack" KERNEL_ROOT="$ack" \
+            "${extra[@]}" M="$display" modules KERNEL_SRC="$ack" KERNEL_ROOT="$ack" \
             CONFIG_ARCH_SUN=y DISPLAY_ROOT="$display" CONFIG_DRM_MSM=m \
             NOSTDINC_FLAGS="$nostdinc"
         ko="$display/msm/msm_drm.ko"

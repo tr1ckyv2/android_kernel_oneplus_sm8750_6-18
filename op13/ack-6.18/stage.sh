@@ -207,26 +207,90 @@ while IFS= read -r -d '' path; do
     fi
 done < <(find "$tmp" -type f -print0)
 
-# Stage the pinned OnePlus 13 display techpack for the external module build.
+# Stage the pinned OnePlus 13 display techpack and service modules.
 reference="${OP13_CACHE:-$HOME/.cache/op13-618}/reference-sources"
 vendor_src="$reference/sm8750-vendor-d50b305f7da9e14715a25120a4ac7b1a4b8b97c3"
 display_src="$vendor_src/vendor/qcom/opensource/display-drivers"
 display="$ack/vendor/qcom/opensource/display-drivers"
-rm -rf "$display"
-if [[ -d "$display_src" ]]; then
-    mkdir -p "$(dirname "$display")"
-    cp -a "$display_src" "$display"
-    git -C "$display" apply --whitespace=error "$here/display/display.patch"
-    cp "$here/display/dodge_display_stubs.c" "$display/oplus/SM8750/dodge_display_stubs.c"
-    overlay="$display/display-include"
-    mkdir -p "$overlay/soc/oplus/system"
-    ln -s "$vendor_src/vendor/oplus/kernel/device_info/device_info/device_info.h" "$overlay/soc/oplus/device_info.h"
-    ln -s "$vendor_src/vendor/oplus/kernel/touchpanel/touchpanel_notify/touchpanel_event_notify.h" "$overlay/soc/oplus/touchpanel_event_notify.h"
-    cp -a "$vendor_src/vendor/oplus/kernel/boot/include/." "$overlay/soc/oplus/system/"
-    ln -s "$vendor_src/vendor/oplus/kernel/boot/include" "$overlay/soc/oplus/boot"
-    ln -s "$vendor_src/vendor/oplus/kernel/multimedia/feedback/common/oplus_mm_kevent_fb.h" "$overlay/soc/oplus/system/oplus_mm_kevent_fb.h"
-    ln -s "$display/oplus/common/trackpoint/oplus_trackpoint_report.h" "$overlay/soc/oplus/oplus_trackpoint_report.h"
-    ln -s "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_notify/fpga_notify.h" "$overlay/soc/oplus/fpga_notify.h"
+modules="$ack/vendor/oplus/op13-modules"
+rm -rf "$display" "$modules"
+if [[ -d "$vendor_src" ]]; then
+    # Shared OnePlus headers used by both the display and service modules.
+    mkdir -p "$ack/include/soc/oplus/boot" "$ack/include/soc/oplus/system"
+    cp "$vendor_src/vendor/oplus/kernel/boot/include/"*.h "$ack/include/soc/oplus/boot/"
+    cp "$vendor_src/vendor/oplus/kernel/boot/include/"*.h "$ack/include/soc/oplus/system/"
+    cp "$vendor_src/vendor/oplus/kernel/device_info/device_info/device_info.h" \
+        "$vendor_src/vendor/oplus/kernel/touchpanel/touchpanel_notify/touchpanel_event_notify.h" \
+        "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_notify/fpga_notify.h" \
+        "$ack/include/soc/oplus/"
+    cp "$vendor_src/vendor/oplus/kernel/multimedia/feedback/common/oplus_mm_kevent_fb.h" \
+        "$ack/include/soc/oplus/system/"
+    cp "$display_src/oplus/common/trackpoint/oplus_trackpoint_report.h" \
+        "$ack/include/soc/oplus/"
+
+    if [[ -d "$display_src" ]]; then
+        mkdir -p "$(dirname "$display")"
+        cp -a "$display_src" "$display"
+        git -C "$display" apply --whitespace=error "$here/display/display.patch"
+        cp "$here/display/dodge_display_stubs.c" "$display/oplus/SM8750/dodge_display_stubs.c"
+        overlay="$display/display-include"
+        mkdir -p "$overlay/soc/oplus/system"
+        ln -s "$ack/include/soc/oplus/device_info.h" "$overlay/soc/oplus/device_info.h"
+        ln -s "$ack/include/soc/oplus/touchpanel_event_notify.h" "$overlay/soc/oplus/touchpanel_event_notify.h"
+        cp -a "$ack/include/soc/oplus/system/." "$overlay/soc/oplus/system/"
+        ln -s "$ack/include/soc/oplus/boot" "$overlay/soc/oplus/boot"
+        ln -s "$ack/include/soc/oplus/oplus_trackpoint_report.h" "$overlay/soc/oplus/oplus_trackpoint_report.h"
+        ln -s "$ack/include/soc/oplus/fpga_notify.h" "$overlay/soc/oplus/fpga_notify.h"
+    else
+        echo "Display techpack reference is not cached; skipping display staging"
+    fi
+
+    mkdir -p "$modules"/{buildvariant,cdt_integrity,oplusboot,oplus_charger_present,oplus_ftm_mode,boot_mode,projectinfo,trackpoint,tp_notify,fpga_notify,fpga_monitor}
+    cmdline="$vendor_src/vendor/oplus/kernel/boot/cmdline_parser"
+    cp "$cmdline/buildvariant.c" "$modules/buildvariant/"
+    cp "$cmdline/cdt_integrity.c" "$modules/cdt_integrity/"
+    cp "$cmdline/oplusboot.c" "$modules/oplusboot/"
+    cp "$cmdline/oplus_charger_present.c" "$modules/oplus_charger_present/"
+    cp "$cmdline/oplus_ftm_mode.c" "$modules/oplus_ftm_mode/"
+    cp "$vendor_src/vendor/oplus/kernel/boot/bootmode/boot_mode.c" "$modules/boot_mode/"
+    cp "$vendor_src/vendor/oplus/kernel/boot/oplus_projectinfo/qcom/oplus_project.c" "$modules/projectinfo/"
+    cp "$display_src/oplus/common/trackpoint/oplus_trackpoint_report.c" "$modules/trackpoint/"
+    cp "$vendor_src/vendor/oplus/kernel/touchpanel/touchpanel_notify/touchpanel_event_notify.c" \
+       "$vendor_src/vendor/oplus/kernel/touchpanel/touchpanel_notify/touchpanel_event_notify.h" \
+       "$modules/tp_notify/"
+    cp "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_notify/fpga_notify.c" \
+       "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_notify/fpga_notify.h" \
+       "$modules/fpga_notify/"
+    cp "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_monitor/"*.c \
+       "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_monitor/"*.h \
+       "$modules/fpga_monitor/"
+    git -C "$modules" apply --whitespace=error "$here/oplus-vendor.patch"
+
+    # Keep each cmdline provider as its own module so the buildvariant.*,
+    # oplusboot.*, oplus_ftm_mode.* and charger module parameter names match.
+    for name in buildvariant cdt_integrity oplusboot oplus_charger_present oplus_ftm_mode; do
+        printf 'obj-m += %s.o\n' "$name" > "$modules/$name/Makefile"
+    done
+    printf 'obj-m += boot_mode.o\n' > "$modules/boot_mode/Makefile"
+    cat > "$modules/projectinfo/Makefile" <<'EOF'
+obj-m += oplus_bsp_boot_projectinfo.o
+oplus_bsp_boot_projectinfo-y := oplus_project.o
+ccflags-y += -DCONFIG_OPLUS_SYSTEM_KERNEL_QCOM=1
+EOF
+    printf 'obj-m += oplus_trackpoint_report.o\n' > "$modules/trackpoint/Makefile"
+    cat > "$modules/tp_notify/Makefile" <<'EOF'
+obj-m += oplus_bsp_tp_notify.o
+oplus_bsp_tp_notify-y := touchpanel_event_notify.o
+EOF
+    cat > "$modules/fpga_notify/Makefile" <<'EOF'
+obj-m += oplus_bsp_fpga_notify.o
+oplus_bsp_fpga_notify-y := fpga_notify.o
+EOF
+    cat > "$modules/fpga_monitor/Makefile" <<'EOF'
+obj-m += oplus_bsp_fpga_monitor.o
+oplus_bsp_fpga_monitor-y := fpga_monitor.o fpga_exception.o fpga_mid.o fpga_proc.o
+ccflags-y += -DCONFIG_OPLUS_FPGA_NOTIFY=1 -I$(src)
+EOF
 else
-    echo "Display techpack reference is not cached; skipping display staging"
+    echo "OnePlus reference sources are not cached; skipping display and service module staging"
 fi
