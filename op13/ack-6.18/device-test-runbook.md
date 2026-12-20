@@ -340,26 +340,21 @@ fastboot flash vbmeta OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/vbmeta
 
 ### 3.6 Geri dönüş karar akışı
 
-Aşağıdaki sırayı izle; ilk başarılı ve doğrulanmış adımda dur. Aynı
-başarısız komutu tekrar deneme; her adımın çıktısını kaydet. Cihaz testi
-ayrı açık onay ister.
+Her arıza için aşağıdaki tabloyu izle. İlk başarılı ve doğrulanmış adımda
+dur. Aynı başarısız komutu tekrar deneme; her adımın çıktısını kaydet. Cihaz
+testi ayrı açık onay ister.
 
-1. **Yalnız Aşama B/C değiştiyse** (`boot`, `vendor_boot`, `dtbo`; `super`,
-   DLKM ve `vbmeta_system`/`vbmeta_vendor` stok): 3.5'teki stok imajları
-   bootloader fastboot'ta yaz, reboot et. Cihaz stok 6.6 açılırsa dur;
-   `userdata` korunur.
-2. **Aşama D yapıldıysa ve fastbootd açılıyorsa:** 3.4'teki mantıksal geri
-   dönüşü uygula (önce `resize-logical-partition "$SYS" 7561216`). Küçültme
-   ve dört flaş başarılıysa reboot et; stok 6.6 açılırsa dur.
-3. **Küçültme başarısız, mantıksal flaş hata verdi veya fastbootd yok:**
-   doğrulanmış stok `super.img` yedeği varsa 3.6.1'e geç. Stok imajları
-   16 MiB partition'a körlemesine yazma; zorlama.
-4. **Ham `super` yedeği yok veya 3.6.1 başarısız:** 3.7 resmi LineageOS tam
-   ROM geri yüklemesine geç. Bu yol `userdata`'yı siler; kişisel yedek ve açık
-   onay şart. Ham yedek varsa önce 3.6.1 tercih edilir (veri korunur); temiz
-   kurulum isteniyorsa 3.7 kullanılabilir.
-5. **Bootloader fastboot veya recovery hiç açılmıyorsa:** dur. Cihazı zorlama,
-   farklı araç deneme; EDL/servis yolu gerekir (bu runbook kapsamı dışı).
+| Durum | Sonraki adım |
+|---|---|
+| Yalnız Aşama B/C değişti (`boot`, `vendor_boot`, `dtbo`; `super`, DLKM, `vbmeta_system`, `vbmeta_vendor` stok) | 3.5 stok imajları yaz → reboot. Stok 6.6 açılırsa dur (`userdata` korunur). Açılmazsa 3.6.1; ham `super` yedeği yoksa 3.7. |
+| Aşama D yapıldı ve fastbootd açılıyor | 3.4 mantıksal geri dönüş (önce `resize-logical-partition "$SYS" 7561216`) → reboot. Stok 6.6 açılırsa dur. Açılmazsa 3.6.1; ham yedek yoksa 3.7. |
+| 3.4'te küçültme veya flaş hata verdi ya da fastbootd yok | Stok imajları 16 MiB partition'a yazma. Doğrulanmış ham `super` yedeği varsa 3.6.1; yoksa 3.7. |
+| 3.6.1 sonrası cihaz açılmıyor veya blok hash uyuşmuyor | 3.7 resmi tam ROM geri yükleme. |
+| Ham `super` yedeği yok veya 3.6.1 başarısız | 3.7 resmi tam ROM geri yükleme. Bu yol `userdata`'yı siler; kişisel yedek ve açık onay şart. |
+| Bootloader fastboot veya recovery hiç açılmıyor | Dur; cihazı zorlama, farklı araç deneme. EDL/servis gerekir (kapsam dışı). |
+
+Temiz kurulum isteniyorsa 3.7 doğrudan seçilebilir; ancak ham yedek varsa önce
+3.6.1 tercih edilir (veri korunur).
 
 #### 3.6.1 Ham `super` yedeğini geri yükleme (veri korur)
 
@@ -407,16 +402,10 @@ Tüm cihaz komutları ayrı açık onay ister.
 
 **Dosya eşleşmesi:** Resmi LineageOS builds API'sindeki 20261215 build
 (`https://download.lineageos.org/api/v2/devices/dodge/builds`) altı kurulum
-imajının sha256 değeri, dönüş paketindeki aynı dosyalarla birebir eşleşir:
-
-| Resmi kurulum dosyası | Dönüş paketindeki dosya | SHA256 (resmi API = paket) |
-|---|---|---|
-| `boot.img` | `boot.img` | `dd1d588397240bf26aabaac480f7caee859de03d62591d8dd5f9549efe8b6234` |
-| `dtbo.img` | `dtbo.img` | `b8cb59e1fe24336efa2eff9c20dfe86daef9da13f1fbc85f609ae793a070fb8d` |
-| `init_boot.img` | `init_boot.img` | `58ac917b909c1a63bba9456131acf1106ce296a60f1dd915dc481b4e44c76887` |
-| `vbmeta.img` | `vbmeta.img` | `590dc2eb5daa6b3f4625ccff7c953bfa721e2612fabb6506c154062a8c114f28` |
-| `vendor_boot.img` | `vendor_boot.img` | `38bd6ca81be3a0e78fc72abad241c62a8243974e9c62161ece21084f85b6b84d` |
-| `recovery.img` | `recovery.img` | `41adbabdeeabdd79cd9f0280c175d97cb75a37067ff5fe41ba7a8e1f32a4986a` |
+dosyası (`boot.img`, `dtbo.img`, `init_boot.img`, `vbmeta.img`,
+`vendor_boot.img`, `recovery.img`) §2'deki tablodaki SHA256 değerleriyle
+birebir eşleşir (2026-12-20 kontrol). Dönüş paketindeki aynı adlı dosyalar bu
+resmi dosyalardır; hash'leri Adım 0'da doğrula.
 
 Resmi indirme sayfasındaki `super_empty.img` bu kurulum akışında kullanılmaz;
 `fastboot wipe-super` veya `erase super` çalıştırma.
@@ -446,21 +435,31 @@ py -3 -B kernel/op13/ack-6.18/verify-rollback-set.py --rom-zip "$ROM"
 sha256sum "$R"/{boot,dtbo,init_boot,vbmeta,vendor_boot,recovery}.img
 ```
 
-Tablodaki hash'ler ve ZIP hash'i `8125d509...037ad` doğrulanmadan devam etme.
+§2'deki hash'ler ve ZIP hash'i `8125d509...037ad` doğrulanmadan devam etme.
 
-**Adım 1 — Bootloader fastboot** `[Resmi wiki]` `[Cihazda denenmedi]`:
+**Yazma öncesi sert kapı (go/no-go):** 3.7 `userdata`'yı siler. Devam etmek
+için kişisel yedek ve açık onay şart. Veri kaybını kabul etmiyorsan Adım 1'e
+geçme; 3.4 veya 3.6.1 kullan. Onay yoksa hiçbir partition yazılmaz.
+
+**Adım 1 — Bootloader fastboot** `[Cihazda denenmedi]`:
+
+Resmi wiki adımı: cihazı bootloader'a al (`adb -d reboot bootloader` veya
+cihaz kapalıyken `Volume Up` + `Volume Down` + `Power`), sonra `fastboot
+devices` ile bağlantıyı doğrula. Aşağıdaki `getvar` kontrolleri bu runbook'a
+aittir.
 
 ```bash
 adb -d reboot bootloader
-# veya cihaz kapalıyken: Volume Up + Volume Down + Power
 fastboot devices
 fastboot getvar is-userspace          # beklenen: no
 fastboot getvar current-slot          # kaydet
 fastboot getvar unlocked              # beklenen: yes; no ise DUR
 ```
 
-Cihaz fastbootd'deyse önce `fastboot reboot bootloader` çalıştır ve
-yeniden `getvar is-userspace` ile `no` değerini doğrula.
+`getvar unlocked` değişkeni yoksa bootloader ekranındaki kilit durumunu
+kontrol et; açık değilse dur. Cihaz fastbootd'deyse önce `fastboot reboot
+bootloader` çalıştır ve yeniden `getvar is-userspace` ile `no` değerini
+doğrula.
 
 **Adım 2 — Ek partitionları yaz** `[Resmi wiki]` `[Cihazda denenmedi]`:
 
@@ -484,14 +483,14 @@ fastboot flash recovery "$R/recovery.img"
 
 Sonra bootloader menüsünde `Volume` tuşlarıyla `Recovery` seçeneğini seç ve
 `Power` ile onayla. LineageOS logosu görünmezse yanlış recovery'dedir; dur ve
-recovery'yi yeniden yaz. `fastboot reboot recovery` resmi sayfada yoktur;
-deneysel komut kullanma.
+recovery'yi yeniden yaz. Resmi akış bootloader menüsünden `Recovery` seçimini
+kullanır; `fastboot reboot recovery` bu runbook'ta kullanılmaz.
 
 **Adım 4 — Format data** `[Resmi wiki]` `[Cihazda denenmedi]`:
 
 Recovery'de `Factory Reset` → `Format data / factory reset` → onayla. Bu adım
-şifrelemeyi kaldırır ve tüm iç veriyi siler. Veri kaybı kabul edilemiyorsa
-burada dur; 3.4 veya 3.6.1 kullan.
+yazma öncesi sert kapıda onaylanan veri kaybını uygular: şifrelemeyi kaldırır
+ve tüm iç veriyi siler. Onay yoksa buraya gelinmemeli.
 
 **Adım 5 — ZIP'i sideload et** `[Resmi wiki]` `[Cihazda denenmedi]`:
 
@@ -521,9 +520,11 @@ açılış 15 dakikaya kadar sürebilir; sabırla bekle, döngüdeyse yeniden ba
 
 ```bash
 adb devices
-adb shell getprop ro.product.model   # modeli resmi listeyle karşılaştır: CPH2649/CPH2653/CPH2655/PJZ110
+adb shell getprop ro.product.model   # resmi model listesi: CPH2649/CPH2653/CPH2655/PJZ110
 adb shell uname -r                  # 6.6.164-4k-g2d6daf0b0524
-adb shell getprop | grep -i lineage # Ayarlar > Cihaz hakkında: 24.0-20261215
+adb shell getprop ro.build.version.incremental
+# Ayarlar > Cihaz hakkında: LineageOS 24.0-20261215 (build tarihi 2026-12-15)
+# İsteğe bağlı: adb shell getprop ro.lineage.version (boş dönebilir; ana kanıt Ayarlar ekranıdır)
 ```
 
 - Cihaz açılmıyorsa dur; 3.6.1 ham `super` yedeğini dene; yoksa servis.
