@@ -260,7 +260,7 @@ def install_cache(temp, cache_dir, lock_sha):
     marker = {"schema": SCHEMA, "lock_sha256": lock_sha,
               "key": lock_sha[:16]}
     (Path(temp) / CACHE_MARKER).write_text(json.dumps(marker) + "\n",
-                                           encoding="utf-8")
+                                           encoding="utf-8", newline="\n")
     if cache_dir.exists() or cache_dir.is_symlink():
         if cache_dir.is_dir() and not cache_dir.is_symlink():
             shutil.rmtree(cache_dir)
@@ -329,7 +329,8 @@ def write_backup_archive(lock, cache_dir, archive_path):
             temp.unlink()
     digest = sha256_file(archive_path)
     sidecar = archive_path.with_name(archive_path.name + ".sha256")
-    sidecar.write_text(f"{digest}  {archive_path.name}\n", encoding="utf-8")
+    sidecar.write_text(f"{digest}  {archive_path.name}\n", encoding="utf-8",
+                       newline="\n")
     return digest
 
 

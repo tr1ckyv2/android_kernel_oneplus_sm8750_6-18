@@ -131,8 +131,9 @@ Paket `op13/ack-6.18/dlkm-fec/` kopyasıyla üretilip
 verify_image` ile doğrulandı (`VERIFY DLKM OK`). FEC parite baytları CI'da
 `fec --encode` ile yeniden hesaplanıp imaj baytlarıyla birebir
 karşılaştırıldı. İki bağımsız koşu (run `50680659929` önbelleği doldurdu,
-run `50681262232` yalnız kalıcı önbellekten çalıştı) aynı dört imaj SHA256
-değerini, aynı manifesti ve aynı README'yi üretti; önceki koşular
+run `50681262232` yalnız kalıcı önbellekten çalıştı; run `50682722025`
+önbellekten aynı paketi üretti ve yedek arşivi oluşturdu) aynı dört imaj
+SHA256 değerini, aynı manifesti ve aynı README'yi üretti; önceki koşular
 (`50676369388`, `50678205993`) da aynı imaj hash'lerini vermişti.
 
 | İmaj | Boyut (bayt) | SHA256 | İçerik |
@@ -197,6 +198,20 @@ FEC, resize ve cihaz öncesi koşullar:
   çalışır; önbellek silinmişse ve artifact süresi dolmuşsa hedef,
   "pinned aosp-boot artifact ... unavailable" hatası verir ve girdilerin
   ayrı bir kopyadan geri gelmesi gerekir.
+- **Yedek arşiv ve geri yükleme.** `inputs_lock.py` ikinci bir kalıcı
+  kopyayı `~/.cache/op13-618/dlkm-fec-inputs-backup/` altında
+  `dlkm-fec-inputs-4cc7ebfc6ce29664.tar.gz` olarak tutar (run
+  `50682722025`, commit `96007ecf5`; sha256
+  `f8bc3918e49cace6fc7a8cc1bf4a1efabbc721cbb630a554f4b6f53aab847818`).
+  Birincil önbellek eksik veya bozuksa workflow önce bu arşivi lock
+  SHA256'larıyla doğrulayıp önbelleği ondan doldurur; ağ/artifact gerekmez.
+  Yerel kopya: `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-inputs-backup.tar.gz`
+  (101,513,292 bayt, sha256
+  `ebe55151b7c2de6e07aff376b84fc536d127ac081b02169f682525be1b85bc31`,
+  `.sha256` yan dosyasıyla; `seed` ile doğrulandı). Herhangi bir runner'a
+  geri yüklemek için:
+  `python3 -B .freebuff/inputs_lock.py seed --lock .freebuff/dlkm-fec-inputs.lock.json --archive <arsiv.tar.gz> --cache-root "$HOME/.cache/op13-618/dlkm-fec-inputs"`.
+  `export --lock ... --cache-root ... --out <arsiv.tar.gz>` yeni kopya üretir.
 - **system_dlkm resize gerekir.** Sıkıştırılmamış EROFS 13,217,792 bayt;
   stok logical partition 7,561,216 bayttır. İmaj 16 MiB partition için
   üretildi; fastbootd'de `resize-logical-partition system_dlkm 16777216`
