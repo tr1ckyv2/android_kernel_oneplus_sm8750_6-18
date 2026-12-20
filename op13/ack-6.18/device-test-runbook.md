@@ -12,21 +12,25 @@ ayrı açık onay ve tam yedek ister. AVB/imza doğrulaması kapatılmaz; ana
 |---|---|---|
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/` | aosp-boot run `50657632135`, commit `a8624a1e5` | `.freebuff/verify_test_package.py` → `VERIFY OK` |
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/` | dlkm-fec run `50681262232`, commit `a8624a1e5`; girdiler `inputs.lock.json` (sha256 `4cc7ebfc...`) | CI `--require-fec-parity` → `VERIFY DLKM OK`; yerel doğrulama geçti (yerel `fec` yok, parite byte kontrolü CI'da) |
-| `OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/` | stok 6.6 OTA `lineage-24.0-20261215-nightly-dodge-signed.zip`; manifest sha256 `0948d86f...` | 10/10 imaj OTA manifest hash'i + AVB doğrulaması; manifest sha256 `6ccb976e3dda63600fd343afaeb17177bdd54713a4ebc6165494fab815d4d2a3` |
+| `OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/` | stok 6.6 OTA `lineage-24.0-20261215-nightly-dodge-signed.zip`; OTA manifest sha256 `0948d86f...` | 10/10 imaj hash + AVB kapsamı geçti; `verify-rollback-set.py` OK; manifest sha256 `f8b2703548396a8e3d08b3dcce776631e97c82d4b6a046d886977cc53222134b` |
 
-Cihaza yazmadan önce host'ta tekrar çalıştır:
+Cihaza yazmadan önce çalışma kökünde host doğrulamasını tekrar çalıştır:
 
 ```bash
-sha256sum OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/{boot,vendor_boot,dtbo}.img
-sha256sum OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/{system_dlkm,vendor_dlkm,vbmeta_system,vbmeta_vendor}.img
-py -3 -B -c "import hashlib,json,pathlib; p=pathlib.Path('OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package'); m=json.loads((p/'manifest.json').read_text()); assert all((p/v['file']).stat().st_size==v['size'] and hashlib.sha256((p/v['file']).read_bytes()).hexdigest()==v['sha256'] for v in m['images'].values()); print('ROLLBACK SET OK')"
+py -3 -B op13/ack-6.18/verify-rollback-set.py
 py -3 -B .freebuff/verify_test_package.py
 py -3 -B .freebuff/verify_dlkm_package.py
+sha256sum OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/{boot,vendor_boot,dtbo}.img
+sha256sum OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/{system_dlkm,vendor_dlkm,vbmeta_system,vbmeta_vendor}.img
 ```
 
-Son komut yerelde `fec` yoksa parite byte kontrolünü atlar; CI logunda
-`FEC parity bytes verified` ve `VERIFY DLKM OK` vardır. `avbtool verify_image`
-ile paket imzalarını ayrıca doğrula.
+`verify-rollback-set.py` paket dosya kümesini, boyut/SHA256 değerlerini,
+AVB footer/hashtree kontrollerini, `vbmeta*` RSA imzalarını, chain
+anahtarlarını, `init_boot` descriptor'ını ve stok DLKM descriptor eşleşmesini
+kontrol eder. `avbtool.py`/`testkey_rsa4096.pem` farklı yerdeyse
+`--avbtool` ve `--key` ver. `verify_dlkm_package.py` yerelde `fec` yoksa
+parite byte kontrolünü atlar; CI logunda `FEC parity bytes verified` ve
+`VERIFY DLKM OK` vardır.
 
 Test paketi (`a8624a1e5`):
 
@@ -53,7 +57,7 @@ altındadır. Kaynak OTA:
 (3,191,272,844 bayt; OTA payload manifest boyutu 217,828 bayt, sha256
 `0948d86f775ab4470ce6e414cdae87c968f3f8384df9eb9c99bb53a778e0dd3b`).
 Aşağıdaki 10 imajın boyut ve SHA256 değeri stok OTA payload manifestiyle
-birebir eşleştirildi; AVB kontrolleri host'ta geçti.
+birebir eşleşti.
 
 | Partition | Dosya | Boyut | SHA256 | AVB doğrulaması |
 |---|---|---:|---|---|
@@ -61,34 +65,103 @@ birebir eşleştirildi; AVB kontrolleri host'ta geçti.
 | `vendor_boot` | `vendor_boot.img` | 100663296 | `38bd6ca81be3a0e78fc72abad241c62a8243974e9c62161ece21084f85b6b84d` | `verify_image --key testkey` OK; `SHA256_RSA4096`, rollback `1796083200`, flags 0 |
 | `dtbo` | `dtbo.img` | 25165824 | `b8cb59e1fe24336efa2eff9c20dfe86daef9da13f1fbc85f609ae793a070fb8d` | `verify_image --key testkey` OK; `SHA256_RSA4096`, rollback `1796083200`, flags 0 |
 | `recovery` | `recovery.img` | 104857600 | `41adbabdeeabdd79cd9f0280c175d97cb75a37067ff5fe41ba7a8e1f32a4986a` | `verify_image --key testkey` OK; `SHA256_RSA4096`, rollback `1796083200`, flags 0 |
-| `init_boot` | `init_boot.img` | 8388608 | `58ac917b909c1a63bba9456131acf1106ce296a60f1dd915dc481b4e44c76887` | `verify_image` OK; footer `NONE`, image 2,867,200 bayt; ana `vbmeta` hash descriptor'ı (salt + imaj) eşleşti |
+| `init_boot` | `init_boot.img` | 8388608 | `58ac917b909c1a63bba9456131acf1106ce296a60f1dd915dc481b4e44c76887` | `verify_image` OK; footer `NONE`, image 2,867,200 bayt; ana `vbmeta` hash descriptor'ı (salt + imaj) eşleşti (`1c31bf27...`) |
 | `vbmeta` | `vbmeta.img` | 12288 | `590dc2eb5daa6b3f4625ccff7c953bfa721e2612fabb6506c154062a8c114f28` | RSA `SHA256_RSA4096` testkey imzası OK; rollback 0, flags 3; chain: boot 4, dtbo 3, recovery 1, vbmeta_system 2, vbmeta_vendor 5, vendor_boot 6; tüm chain anahtarları testkey SHA1 `2597c218aae470a130f61162feaae70afd97f011` |
-| `vbmeta_system` | `vbmeta_system.img` | 8192 | `566c13d7263172943a916ea95494c7d23d1f2566e3864764718998b1ba18c795` | RSA `SHA256_RSA4096` testkey imzası OK; rollback `1796083200`, flags 0; 17 descriptor |
-| `vbmeta_vendor` | `vbmeta_vendor.img` | 4096 | `6e9b857c4051461f363293424815983f1b2adc50de4f80eb3e8024e34b615f87` | RSA `SHA256_RSA4096` testkey imzası OK; rollback `1796083200`, flags 0; 10 descriptor |
+| `vbmeta_system` | `vbmeta_system.img` | 8192 | `566c13d7263172943a916ea95494c7d23d1f2566e3864764718998b1ba18c795` | RSA `SHA256_RSA4096` testkey imzası OK; rollback `1796083200`, flags 0; 17 descriptor; `system_dlkm` hashtree/FEC descriptor'ı stok footer ile aynı |
+| `vbmeta_vendor` | `vbmeta_vendor.img` | 4096 | `6e9b857c4051461f363293424815983f1b2adc50de4f80eb3e8024e34b615f87` | RSA `SHA256_RSA4096` testkey imzası OK; rollback `1796083200`, flags 0; 10 descriptor; `vendor_dlkm` hashtree/FEC descriptor'ı stok footer ile aynı |
 | `system_dlkm` | `system_dlkm.img` | 7561216 | `00836a4e6a96cac9536f5821f4f0c5d6457cb7a63a13cb9fb62aadd0eab48b3b` | `verify_image` OK; footer `NONE`, sha256 hashtree, FEC roots 2 |
 | `vendor_dlkm` | `vendor_dlkm.img` | 60719104 | `51c7873f338d0c3bdf42cf582c3609af522ce1ed63076a40fdb572976b5318e0` | `verify_image` OK; footer `NONE`, sha256 hashtree, FEC roots 2 |
 
-Doğrulama durumu ve açık kalanlar:
+AVB doğrulama kapsamı ve durum:
 
-- **Host seti tamam:** 10/10 stok imaj hash ve AVB kontrolünden geçti;
-  `manifest.json` sha256
-  `6ccb976e3dda63600fd343afaeb17177bdd54713a4ebc6165494fab815d4d2a3`.
-  Bu set cihaza yüklenmedi.
-- **Eksik: ham `super.img` yedeği.** OTA payload'ı `super`'u tek imaj olarak
-  vermez (mantıksal partition'lar ayrı gelir). Aşama D öncesinde cihazdan
-  salt-okunur ham `super` yedeği alınmalı; beklenen boyut 13,329,498,112
-  bayt. Yedeğin SHA256 değerini kaydet ve cihaz dışına kopyala. Bu yedek
-  alınmadan `device_test_ready=false`; aşama D'ye başlanmaz.
-- **Tam 6.6 ROM ZIP'i:** URL HEAD `200`, boyut 3,191,272,844 bayt; tam ZIP
-  yerel olarak indirilmediği için SHA256 doğrulanmadı ve geri yükleme yolu
-  cihazda denenmedi. İndirilirse SHA256 kaydet; yedekleme/geri yükleme
-  yöntemini (Lineage recovery/fastbootd) önceden yazılı hale getir.
+- **Host seti tamam:** 10/10 stok imaj OTA manifest hash'i ile eşleşti;
+  `verify-rollback-set.py` geçti. `manifest.json` sha256
+  `f8b2703548396a8e3d08b3dcce776631e97c82d4b6a046d886977cc53222134b`.
+  Paket cihaza yüklenmedi.
+- **Yapılan AVB kontrolleri:** `boot`, `vendor_boot`, `dtbo`, `recovery`
+  için `avbtool verify_image --key testkey`; `init_boot` için `verify_image`
+  ve ana `vbmeta` hash descriptor eşleşmesi; `vbmeta` için RSA imzası,
+  rollback/flags, altı chain descriptor'ının konumu ve testkey SHA1'i;
+  `vbmeta_system`/`vbmeta_vendor` için RSA imzası, rollback/flags,
+  descriptor sayısı ve stok DLKM hashtree/FEC descriptor eşleşmesi (root,
+  image size, salt, FEC roots/offset/size); `system_dlkm`/`vendor_dlkm`
+  için footer/hashtree/FEC roots 2.
+- **Yapılmayan kontrol:** `vbmeta_system`/`vbmeta_vendor` için büyük
+  mantıksal partition imajları (`system`, `product`, `vendor` vb.) bu
+  pakette olmadığından `avbtool verify_image` zincir yürüyüşü tam olarak
+  çalıştırılamadı. Bu iki vbmeta'nın imzası, descriptor sayısı ve DLKM
+  descriptor eşleşmesi doğrulandı; diğer büyük imajların içerik hash'i bu
+  setle doğrulanamaz.
+- **Eksik: ham `super.img` yedeği.** OTA payload'ı `super`'u tek imaj
+  olarak vermez. Aşama D öncesinde cihazdan salt-okunur ham `super` yedeği
+  alınmalı; beklenen boyut 13,329,498,112 bayt. Yöntem ve geri yükleme
+  aşağıda. Bu yedek alınmadan `device_test_ready=false`; aşama D'ye
+  başlanmaz.
+- **Eksik: tam 6.6 ROM ZIP'i.** URL HEAD `200`, boyut 3,191,272,844 bayt;
+  resmi LineageOS API (`https://download.lineageos.org/api/v2/devices/dodge/builds`)
+  bu dosya için sha256
+  `8125d5094d7ac3aff34b01ac3872660d6031239b9f21ee82d322a19a46e037ad`
+  verir. ZIP indirilmedi; yerel SHA256 doğrulanmadı ve geri yükleme yolu
+  cihazda denenmedi.
 - **`userdata`:** Paketler `userdata`'ya dokunmaz; yine de cihaz testi
   öncesinde kişisel veriler ayrıca yedeklenir.
-- `vbmeta_system`/`vbmeta_vendor` descriptor'larındaki büyük mantıksal
-  imajlar (`system`, `product`, `vendor` vb.) bu sette yoktur; bunların
-  doğrulaması OTA manifest hash'i ve `vbmeta` imza/descriptor kontrolüyle
-  sınırlıdır. Tam ROM'dan geri dönüş bu imajları da kapsar.
+
+### 2.1 Ham `super` yedeği (ayrı onay, aşama D öncesi zorunlu)
+
+Yedek, cihazda henüz hiçbir yazma yapılmadan önce alınır. PC'de en az 14 GB
+boş yer olmalı. Önce A yöntemini dene; cihaz desteklemiyorsa B'ye geç.
+
+A) fastbootd `fetch` (cihaz destekliyorsa):
+
+```bash
+fastboot reboot fastboot
+fastboot getvar is-userspace              # beklenen: yes
+fastboot getvar partition-size:super      # 13329498112 (hex olabilir; çöz)
+fastboot getvar max-fetch-size            # komut yoksa veya fetch desteklenmiyorsa B'ye geç
+fastboot fetch super super.img
+```
+
+`Device does not support fetch command` hatası normal olabilir; bu durumda
+B'yi kullan.
+
+B) 6.6 Android'de root ADB veya Lineage recovery root kabuğu:
+
+```bash
+adb devices
+# Android'de root:
+adb shell 'su -c "blockdev --getsize64 /dev/block/by-name/super"'   # 13329498112
+adb shell 'su -c "sha256sum /dev/block/by-name/super"'              # cihaz hash'ini kaydet
+adb exec-out "su -c 'cat /dev/block/by-name/super'" > super.img
+# Recovery root kabuğunda su gerekmez:
+# adb exec-out 'cat /dev/block/by-name/super' > super.img
+```
+
+Yedek doğrulaması (cihaz dışına kopyalamadan önce):
+
+```bash
+stat -c %s super.img                  # 13329498112 (macOS: stat -f %z)
+sha256sum super.img                   # kaydet; cihaz tarafı hash ile karşılaştır
+mkdir -p /guvenli/offdevice && cp super.img /guvenli/offdevice/super-stock-6.6.img
+sha256sum /guvenli/offdevice/super-stock-6.6.img
+```
+
+Boyut veya hash uyuşmazsa yedeği silip tekrar al; iki yöntem de çalışmazsa
+dur, aşama D'ye başlama. `super.img`'yi depoya ekleme; cihaz dışında salt
+okunur sakla ve hash'ini kanıt listesine yaz.
+
+### 2.2 Tam 6.6 ROM yedeği
+
+```bash
+curl -fL -o lineage-24.0-20261215-nightly-dodge-signed.zip \
+  https://mirrorbits.lineageos.org/full/dodge/20261215/lineage-24.0-20261215-nightly-dodge-signed.zip
+stat -c %s lineage-24.0-20261215-nightly-dodge-signed.zip   # 3191272844
+sha256sum lineage-24.0-20261215-nightly-dodge-signed.zip     # 8125d509...037ad
+```
+
+Bu ZIP indirilmedi; yukarıdaki hash resmi API'den pinlendi, yerel doğrulama
+ve cihazda geri yükleme testi aşama D öncesi tamamlanmalıdır. Geri yükleme
+için resmi LineageOS dodge recovery/OTA yöntemini kullan; yöntem cihazda
+denenmeden aşama D'ye girilmez.
 
 ## 3. `system_dlkm` resize planı
 
@@ -121,7 +194,7 @@ Bu hesap stok BoardConfig ve OTA manifestine dayanır; cihazdaki gerçek `super`
 metadata'sı farklıysa durup yeniden hesapla. Cihaz üzerinde yazma öncesi
 fastbootd'de mevcut partition boyutlarını oku.
 
-### Aşama D öncesi zorunlu kapılar
+### 3.1 Aşama D öncesi zorunlu kapılar
 
 1. Host doğrulaması: test, DLKM ve dönüş paketleri hash + AVB kontrollerinden
    geçmiş olmalı; `system_dlkm` yeni imaj 16,777,216 bayt doğrulanmalı.
@@ -129,74 +202,121 @@ fastbootd'de mevcut partition boyutlarını oku.
    (modül check-only) başarıyla tamamlanmış olmalı. `init_boot`, ana `vbmeta`,
    `vbmeta_system`, `vbmeta_vendor`, DLKM ve `super` bu aşamalarda stok kalır.
 3. Cihazdan salt-okunur `super` yedeği alınmış, SHA256'sı kaydedilmiş ve
-   cihaz dışına kopyalanmış olmalı. Tam 6.6 ROM geri yükleme yolu yazılı
-   olmalı.
+   cihaz dışına kopyalanmış olmalı. Tam 6.6 ROM indirilmiş/doğrulanmış ve
+   geri yükleme yolu yazılı olmalı. Bu kapı kapanmadan D'ye girilmez.
 4. Ayrı açık onay, yeterli batarya ve güvenilir USB bağlantısı olmalı.
    Bilinmeyen imza veya boyut uyuşmazlığında flaşlama durur.
 
-### Aşama D: resize ve DLKM flaş sırası (yalnız açık onayla)
-
-Bu komutlar bu hazırlıkta çalıştırılmadı. Değişkenleri kendi mutlak yollarınla
-doldur: `DLKM=OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package`.
+### 3.2 fastbootd ön kontrolü ve slot adı tespiti (salt-okunur)
 
 ```bash
-# Bootloader fastboot'tan fastbootd'ye geç ve mevcut durumu oku
 fastboot reboot fastboot
-fastboot getvar is-userspace                 # beklenen: yes
-fastboot getvar current-slot                 # kaydet; slot değiştirme
-fastboot getvar is-logical:system_dlkm       # beklenen: yes
-fastboot getvar is-logical:vendor_dlkm       # beklenen: yes
-fastboot getvar partition-size:system_dlkm   # beklenen: 7561216 (stok)
-fastboot getvar partition-size:vendor_dlkm   # beklenen: 60719104
-# Varsa lpdump/logical partition metadata çıktısını kaydet; serbest alanı doğrula
+fastboot getvar is-userspace            # beklenen: yes
+fastboot getvar current-slot            # SLOT: a veya b; kaydet
+fastboot getvar slot-count
+fastboot getvar super-partition-name
+fastboot getvar partition-size:super    # 13329498112 (hex olabilir; çöz)
 
-# Boyut uyuşuyorsa ve yedekler tamamsa:
-fastboot resize-logical-partition system_dlkm 16777216
-fastboot getvar partition-size:system_dlkm   # beklenen: 16777216
+fastboot getvar has-slot:system_dlkm
+fastboot getvar is-logical:system_dlkm
+fastboot getvar partition-size:system_dlkm
+fastboot getvar is-logical:system_dlkm_<SLOT>      # örn. system_dlkm_a
+fastboot getvar partition-size:system_dlkm_<SLOT>
+
+fastboot getvar has-slot:vendor_dlkm
+fastboot getvar is-logical:vendor_dlkm
+fastboot getvar partition-size:vendor_dlkm
+fastboot getvar is-logical:vendor_dlkm_<SLOT>
+fastboot getvar partition-size:vendor_dlkm_<SLOT>
+
+fastboot getvar has-slot:vbmeta_system
+fastboot getvar is-logical:vbmeta_system
+fastboot getvar partition-size:vbmeta_system
+fastboot getvar has-slot:vbmeta_vendor
+fastboot getvar is-logical:vbmeta_vendor
+fastboot getvar partition-size:vbmeta_vendor
+# Cihazda erişilebilirse salt-okunur `lpdump` çıktısını da kaydet.
+```
+
+- `SLOT` değerini `current-slot` çıktısından al. Bazı fastbootd sürümleri
+  mantıksal partition'ları slot ekli adla (`system_dlkm_a`) saklar ve
+  `resize-logical-partition` için bu adı ister; AOSP uyumluluk testi
+  `slot-count > 0` iken eki ekler. Bazıları eklsiz adı kabul eder.
+- `is-logical` yanıtı `yes` olan ve beklenen stok boyutu veren adı seç:
+  eklsiz ad `yes` ise `SYS=system_dlkm`, `VEN=vendor_dlkm`; yalnız slot ekli
+  ad `yes` ise `SYS=system_dlkm_$SLOT`, `VEN=vendor_dlkm_$SLOT`. İkisi de
+  `yes` ise slot ekli adı kullan. Seçilen adları ve tüm çıktıları kaydet.
+- `partition-size` değerleri `system_dlkm` için `7561216`, `vendor_dlkm`
+  için `60719104` ve `super` için `13329498112` değilse DUR; resize yapma.
+  Değerler hex gelirse ondalık karşılığıyla karşılaştır.
+- `vbmeta_system`/`vbmeta_vendor` mantıksal çıkarsa aynı kuralı uygula
+  (`VBSYS`, `VBVEN` adlarını doğrula); fiziksel A/B ise fastboot varsayılan
+  olarak aktif slotu hedefler, `--slot`/`set_active` kullanma.
+
+### 3.3 Aşama D: resize ve DLKM flaş sırası (yalnız açık onayla)
+
+Bu komutlar hazırlıkta çalıştırılmadı. Değişkenleri doldur:
+`DLKM=OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package`,
+`SYS`/`VEN` = ön kontrolde seçilen doğrulanmış adlar.
+
+```bash
+# fastbootd'de, tüm kapılar kapalı ve yedekler doğrulanmışken:
+fastboot resize-logical-partition "$SYS" 16777216
+fastboot getvar "partition-size:$SYS"       # beklenen: 16777216
 
 # Hemen ardından dört imajı sırayla yaz; arada reboot etme:
-fastboot flash system_dlkm "$DLKM/system_dlkm.img"
-fastboot flash vendor_dlkm "$DLKM/vendor_dlkm.img"
+fastboot flash "$SYS" "$DLKM/system_dlkm.img"
+fastboot flash "$VEN" "$DLKM/vendor_dlkm.img"
 fastboot flash vbmeta_system "$DLKM/vbmeta_system.img"
 fastboot flash vbmeta_vendor "$DLKM/vbmeta_vendor.img"
 
 # Flaş sonrası durumu kaydet:
-fastboot getvar partition-size:system_dlkm
-fastboot getvar partition-size:vendor_dlkm
+fastboot getvar "partition-size:$SYS"
+fastboot getvar "partition-size:$VEN"
 fastboot getvar current-slot
 ```
 
-- Bu aşamada `boot`, `vendor_boot`, `dtbo`, `recovery`, `init_boot` ve ana
-  `vbmeta` flaşlanmaz. Komutlardan biri hata verirse dur; reboot etme.
+- `vbmeta_system`/`vbmeta_vendor` mantıksal çıktıysa ön kontrolde seçilen
+  doğrulanmış adları kullan. Bu aşamada `boot`, `vendor_boot`, `dtbo`,
+  `recovery`, `init_boot` ve ana `vbmeta` flaşlanmaz.
 - `resize-logical-partition` desteklenmiyorsa veya hata verirse başka araçla
-  zorlama; çıktıyı kaydet ve yedekten geri dönüş planına geç.
+  zorlama; çıktıyı kaydet ve geri dönüş planına geç. Komutlardan biri hata
+  verirse reboot etme.
 - Flaşlar tamamlandıktan sonra normal reboot et. Başarı kapısı: cihaz açılır,
   `uname -r` tam `6.18.39-4k-dodge-dev-g17b650a4e41b-dirty` olur, `dmesg`'de
   AVB/dm-verity hatası yoktur, `/system_dlkm` ve `/vendor_dlkm` mount edilir,
   `/proc/modules` içinde beklenen system modülleri yüklenir. Başarısızlıkta
   dur, `pstore`/`dmesg` kaydını al ve aşağıdaki geri dönüşü uygula.
 
-### Aşama D geri dönüşü (fastbootd erişilebilirse)
+### 3.4 Aşama D geri dönüşü (fastbootd erişilebilirse)
 
-Önce mantıksal partition'ları stok boyut ve içeriğe döndür; reboot etme:
+Mantıksal partition'ları stok boyut ve içeriğe döndür; arada reboot etme.
+`SYS`/`VEN` ön kontrolde seçilen adlarla aynı olmalı:
 
 ```bash
 fastboot getvar current-slot
-fastboot resize-logical-partition system_dlkm 7561216
-fastboot getvar partition-size:system_dlkm   # beklenen: 7561216
-fastboot flash system_dlkm OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/system_dlkm.img
-fastboot flash vendor_dlkm OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/vendor_dlkm.img
+fastboot resize-logical-partition "$SYS" 7561216
+fastboot getvar "partition-size:$SYS"     # beklenen: 7561216
+# Küçültme başarısızsa buradan sonrasını ÇALIŞTIRMA; super geri yüklemeye geç.
+fastboot flash "$SYS" OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/system_dlkm.img
+fastboot flash "$VEN" OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/vendor_dlkm.img
 fastboot flash vbmeta_system OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/vbmeta_system.img
 fastboot flash vbmeta_vendor OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/vbmeta_vendor.img
-fastboot getvar partition-size:system_dlkm
-fastboot getvar partition-size:vendor_dlkm
+fastboot getvar "partition-size:$SYS"     # 7561216
+fastboot getvar "partition-size:$VEN"     # 60719104
+fastboot getvar current-slot             # başlangıçtaki SLOT ile aynı
 ```
 
-- Önce küçültme başarısızsa stok imajı 16 MiB partition'a körlemesine yazma;
-  dur ve `super` yedeği / tam 6.6 ROM geri dönüşüne geç.
-- Stok `system_dlkm` 7,561,216 ve `vendor_dlkm` 60,719,104 bayt olmalı.
+- Küçültme başarısızsa stok imajı 16 MiB partition'a körlemesine yazma;
+  hemen `super` yedeği geri yüklemesine geç.
+- Flaş sırasında hata/kesinti olursa reboot etme; fastbootd'ye dönüp
+  boyutları oku, ardından ya kalan doğrulanmış komutları tamamla ya da bu
+  geri dönüşü baştan uygula. Hangisinin yapıldığını kaydet; kararsızsan
+  `super` yedeğine geç.
+- `super` geri yüklemesi veya fastbootd erişimi yoksa fiziksel bootloader
+  adımlarına geç. Slot değiştirme veya `--slot` zorlaması yapma.
 
-### Fiziksel partition geri dönüşü (aşama B'de değiştirildiyse, bootloader fastboot)
+### 3.5 Fiziksel partition geri dönüşü (aşama B'de değiştirildiyse, bootloader fastboot)
 
 ```bash
 fastboot getvar current-slot
@@ -208,17 +328,46 @@ fastboot flash init_boot OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/ini
 fastboot flash vbmeta OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/vbmeta.img
 ```
 
-`recovery.img` yalnız değiştirilmişse aynı şekilde geri yazılır. Slot
-değiştirme veya `--slot` zorlaması yapma; aktif slotu kaydet.
+`recovery.img` yalnız değiştirilmişse aynı şekilde geri yazılır.
 
-### `super` veya tam ROM geri dönüşü (son çare)
+### 3.6 `super` veya tam ROM geri dönüşü (son çare)
 
-- Mantıksal metadata bozulduysa veya fastbootd'ye girilemiyorsa, cihazdan
-  alınmış doğrulanmış ham `super` yedeğini geri yükle; komut/yöntem cihaz
-  durumuna göre önceden yazılmalı ve yedek SHA256'sı doğrulanmalıdır.
-- Alternatif: bilinen iyi 6.6 LineageOS ROM'u (`lineage-24.0-20261215`)
-  resmi recovery/OTA yöntemiyle yeniden yükle. Bu yol cihazda henüz test
-  edilmedi; yazma öncesi doğrulanmalıdır.
+Ham `super` geri yüklemesi yalnız 2.1'deki doğrulanmış yedekle ve harici
+kopyadaki hash tekrar doğrulandıktan sonra yapılır. Sırayla dene:
+
+1. Bootloader fastboot (fastbootd değil):
+
+```bash
+fastboot reboot bootloader
+fastboot getvar is-userspace            # beklenen: no
+fastboot getvar partition-size:super    # 13329498112 (hex olabilir)
+fastboot flash super /guvenli/offdevice/super-stock-6.6.img
+```
+
+`max-download-size`/raw imaj nedeniyle reddedilirse zorlama; bu yöntemi
+atlayıp 2'ye geç (veya yetkinse `img2simg` ile sparse hazırla).
+
+2. Bilinen iyi stok 6.6 recovery'de root ADB kabuğu (super mount edilmemiş
+   olmalı):
+
+```bash
+adb devices
+adb shell 'blockdev --getsize64 /dev/block/by-name/super'   # 13329498112
+adb shell 'dd of=/dev/block/by-name/super bs=4M conv=fsync' < /guvenli/offdevice/super-stock-6.6.img
+adb shell 'sha256sum /dev/block/by-name/super'              # yedek hash ile aynı olmalı
+```
+
+Hash uyuşmazsa cihazı boot etme; tekrar yaz veya 3'e geç. Bu blok yazma
+komutudur, ayrı açık onay ve doğrulanmış yedek ister.
+
+3. Tam 6.6 ROM'u resmi LineageOS dodge recovery/OTA yöntemiyle yeniden yükle.
+   ZIP'i 2.2'deki sha256 ile doğrula; bu yol henüz cihazda test edilmedi.
+
+Geri dönüş doğrulaması: `current-slot` başlangıçtaki `SLOT` ile aynı,
+`partition-size` değerleri `system_dlkm=7561216` ve `vendor_dlkm=60719104`,
+`super` yedeği kullanıldıysa blok cihaz hash'i yedekle aynı, cihaz stok 6.6
+ile açılıyor ve `uname -r` `6.6.164-4k-g2d6daf0b0524` olmalı. Tüm çıktıları
+kanıt dosyasına ekle.
 
 ## 4. Kısa test sırası ve kanıtlar
 
@@ -227,9 +376,10 @@ değiştirme veya `--slot` zorlaması yapma; aktif slotu kaydet.
 | A | Host doğrulaması, yedek seti, salt-okunur cihaz envanteri (slot, `uname -r`, build, model/`compatible`, varyant 23821/23893 T0/standart) | Hash/AVB tam; `super` yedeği tamam; cihaz yazılmadı |
 | B | İlk 6.18 açılışı: yalnız `boot`, `vendor_boot`, `dtbo` | ADB açılır; `uname -r` doğru; kritik `dmesg` hatası yok; gerekiyorsa 6.6'ya dön |
 | C | `vendor-modules` + `msm_drm.ko` check-only | 12 modül/vermagic/CRC/ön koşul sonucu kaydedilir; `--load` ayrı onay |
-| D | Ya da `system_dlkm` resize + DLKM/vbmeta flaş | AVB kabul, mount, `/proc/modules`, FEC testi; hata halinde geri dönüş |
+| D | `system_dlkm` resize + DLKM/vbmeta flaş | AVB kabul, mount, `/proc/modules`, FEC testi; hata halinde geri dönüş |
 
-Her aşamada kaydet: komut çıktıları, `getvar`/slot, paket imaj SHA256,
+Her aşamada kaydet: komut çıktıları, `getvar`/slot/slot adı seçimi, paket imaj
+SHA256, `super.img` boyut/SHA256 ve harici kopya yolu, tam ROM SHA256 (indirildiyse),
 `uname -r`, `/proc/modules`, `dmesg`, `pstore`/ramoops, `avbtool` çıktıları.
 Aynı başarısız imajı tekrar tekrar deneme; hata kanıtını alıp dur. Bu runbook
 hazırlanırken cihaza hiçbir komut gönderilmedi ve hiçbir partition yazılmadı.
