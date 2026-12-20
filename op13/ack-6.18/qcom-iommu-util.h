@@ -21,6 +21,17 @@
  */
 struct device_node;
 
+/* Downstream SID switch hooks used by the display SMMU client. Upstream
+ * arm-smmu has no SID register handoff, so the port returns success and
+ * leaves normal non-secure domain attachment to the generic IOMMU core. */
+enum sid_switch_direction {
+	SID_ACQUIRE,
+	SID_RELEASE,
+};
+
+int qcom_iommu_sid_switch(struct device *dev, enum sid_switch_direction dir);
+int qcom_iommu_enable_s1_translation(struct iommu_domain *domain);
+
 /* Returns a referenced node; callers must of_node_put() the result. */
 struct device_node *qcom_iommu_group_parse_phandle(struct device *dev);
 

@@ -85,6 +85,7 @@ echo "Android pahole: $pahole_version (host: $(pahole --version 2>/dev/null || e
 (( BASH_REMATCH[1] > 1 || (BASH_REMATCH[1] == 1 && BASH_REMATCH[2] >= 27) )) || {
     echo "pahole >= 1.27 required for ACK BTF generation" >&2; exit 1;
 }
+export OP13_CACHE="$cache"
 bash "$here/stage.sh" "$ack"
 python3 "$here/check-bindings.py" "$ack"
 out="$cache/out/ack-$pin-r596125-dodge"
@@ -163,6 +164,42 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
         echo "All 32 DT combinations passed. Building Image and modules." >> "$GITHUB_STEP_SUMMARY"
     fi
     python3 "$here/parallel.py" Kernel make "${args[@]}" -j"$jobs" Image modules
+    display="$ack/vendor/qcom/opensource/display-drivers"
+    if [[ -d "$display" ]]; then
+        reference="$cache/reference-sources"
+        soc_include="$reference/sm8850-soc-fc30e54174d254ff7f33622a9278e4435f6718d2/include"
+        vendor_src="$reference/sm8750-vendor-d50b305f7da9e14715a25120a4ac7b1a4b8b97c3/vendor/qcom/opensource"
+        nostdinc="-nostdinc -I$display/display-include -I$soc_include -I$soc_include/uapi"
+        for inc in "$vendor_src/mm-drivers/hw_fence/include" \
+                   "$vendor_src/mm-drivers/sync_fence/include" \
+                   "$vendor_src/synx-kernel/include"; do
+            [[ -d "$inc" ]] && nostdinc="$nostdinc -I$inc"
+        done
+        display_args=()
+        for arg in "${args[@]}"; do
+            if [[ "$arg" == KCFLAGS=* ]]; then
+                display_args+=("KCFLAGS=-Wno-error -D__ANDROID_COMMON_KERNEL__")
+            else
+                display_args+=("$arg")
+            fi
+        done
+        echo "Building OnePlus 13 display techpack msm_drm.ko"
+        python3 "$here/parallel.py" Display make "${display_args[@]}" -j"$jobs" \
+            M="$display" modules KERNEL_SRC="$ack" KERNEL_ROOT="$ack" \
+            CONFIG_ARCH_SUN=y DISPLAY_ROOT="$display" CONFIG_DRM_MSM=m \
+            NOSTDINC_FLAGS="$nostdinc"
+        ko="$display/msm/msm_drm.ko"
+        test -s "$ko" || { echo "Missing display module $ko" >&2; exit 1; }
+        llvm-readelf -h "$ko" | grep 'Machine:.*AArch64'
+        cp "$ko" "$DIST_DIR/msm_drm.ko"
+        echo "Verified external display module msm_drm.ko"
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            echo "Verified external display module msm_drm.ko" >> "$GITHUB_STEP_SUMMARY"
+        fi
+    elif [[ "${BUILD_AOSP_BOOT:-false}" == true ]]; then
+        echo "Display techpack source was not staged; enable reference_sources" >&2
+        exit 1
+    fi
     if [[ "${BUILD_AOSP_BOOT:-false}" == true ]]; then
         install_root="$DIST_DIR/aosp-kernel"
         mkdir -p "$install_root"

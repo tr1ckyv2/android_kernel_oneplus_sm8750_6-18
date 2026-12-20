@@ -16,6 +16,18 @@
 #include <linux/qcom-iommu-util.h>
 #include "qcom-iommu-ranges.h"
 
+int qcom_iommu_sid_switch(struct device *dev, enum sid_switch_direction dir)
+{
+	return 0;
+}
+EXPORT_SYMBOL_GPL(qcom_iommu_sid_switch);
+
+int qcom_iommu_enable_s1_translation(struct iommu_domain *domain)
+{
+	return 0;
+}
+EXPORT_SYMBOL_GPL(qcom_iommu_enable_s1_translation);
+
 struct device_node *qcom_iommu_group_parse_phandle(struct device *dev)
 {
 	struct device_node *np;

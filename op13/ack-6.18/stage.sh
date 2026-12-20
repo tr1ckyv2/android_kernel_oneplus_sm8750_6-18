@@ -206,3 +206,27 @@ while IFS= read -r -d '' path; do
         install -Dm644 "$path" "$dest"
     fi
 done < <(find "$tmp" -type f -print0)
+
+# Stage the pinned OnePlus 13 display techpack for the external module build.
+reference="${OP13_CACHE:-$HOME/.cache/op13-618}/reference-sources"
+vendor_src="$reference/sm8750-vendor-d50b305f7da9e14715a25120a4ac7b1a4b8b97c3"
+display_src="$vendor_src/vendor/qcom/opensource/display-drivers"
+display="$ack/vendor/qcom/opensource/display-drivers"
+rm -rf "$display"
+if [[ -d "$display_src" ]]; then
+    mkdir -p "$(dirname "$display")"
+    cp -a "$display_src" "$display"
+    git -C "$display" apply --whitespace=error "$here/display/display.patch"
+    cp "$here/display/dodge_display_stubs.c" "$display/oplus/SM8750/dodge_display_stubs.c"
+    overlay="$display/display-include"
+    mkdir -p "$overlay/soc/oplus/system"
+    ln -s "$vendor_src/vendor/oplus/kernel/device_info/device_info/device_info.h" "$overlay/soc/oplus/device_info.h"
+    ln -s "$vendor_src/vendor/oplus/kernel/touchpanel/touchpanel_notify/touchpanel_event_notify.h" "$overlay/soc/oplus/touchpanel_event_notify.h"
+    cp -a "$vendor_src/vendor/oplus/kernel/boot/include/." "$overlay/soc/oplus/system/"
+    ln -s "$vendor_src/vendor/oplus/kernel/boot/include" "$overlay/soc/oplus/boot"
+    ln -s "$vendor_src/vendor/oplus/kernel/multimedia/feedback/common/oplus_mm_kevent_fb.h" "$overlay/soc/oplus/system/oplus_mm_kevent_fb.h"
+    ln -s "$display/oplus/common/trackpoint/oplus_trackpoint_report.h" "$overlay/soc/oplus/oplus_trackpoint_report.h"
+    ln -s "$vendor_src/vendor/oplus/kernel/device_info/oplus_fpga/fpga_notify/fpga_notify.h" "$overlay/soc/oplus/fpga_notify.h"
+else
+    echo "Display techpack reference is not cached; skipping display staging"
+fi

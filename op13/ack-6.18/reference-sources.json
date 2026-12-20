@@ -22,6 +22,8 @@
         "drivers/irqchip",
         "include/dt-bindings",
         "include/linux",
+        "include/soc",
+        "include/uapi",
         "configs",
         "drivers/power/reset",
         "drivers/usb",
