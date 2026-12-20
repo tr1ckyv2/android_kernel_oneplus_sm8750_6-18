@@ -33,7 +33,7 @@ CANDIDATES = {
     "qnoc_sun": ("qnoc_sm8750",),
     "phy_qcom_ufs": ("phy_qcom_qmp_ufs",),
     "phy_qcom_ufs_qmp_v4_sun": ("phy_qcom_qmp_ufs",),
-    "rpmh_regulator": ("qcom_rpmh_regulator",),
+    "rpmh_regulator": ("qcom_rpmh_regulator", "qcom_rpmh_regulator_legacy"),
     "qcom_stats": ("qcom_rpmh_stats_v4",),
 }
 
@@ -331,33 +331,54 @@ def compute_dlkm_coverage(draft, stock, dist, first_rows, first_load, all_rows):
     def delta(actual, baseline, keys):
         return {key: actual[key] - baseline[key] for key in keys}
 
-    def list_coverage(filename, have):
-        raw = read_list(HERE / filename)
-        exact = [item for item in raw if canonical(item) in have]
-        built = [item for item in raw
-                 if canonical(item) not in have and canonical(item) in builtin]
-        missing = [item for item in raw
-                   if canonical(item) not in have and canonical(item) not in builtin]
-        return raw, exact, built, missing
-
     dlkm = draft["dlkm"]
+    out_of_scope_lists = dlkm.get("out_of_scope", {}).get("lists", {})
+
+    def exclusions(scope_key, raw):
+        scope = out_of_scope_lists.get(scope_key, {})
+        names = {canonical(name) for name in scope.get("modules", [])}
+        if not names:
+            return set()
+        raw_names = {canonical(item) for item in raw}
+        unknown = sorted(item for item in names if item not in raw_names)
+        if unknown:
+            fail(f"draft {scope_key} out_of_scope contains names not in reference list: "
+                 + ", ".join(unknown))
+        if scope.get("excluded_entries") != len(names):
+            fail(f"draft {scope_key} out_of_scope entry count mismatch")
+        if scope.get("effective_reference_entries") != len(raw) - len(names):
+            fail(f"draft {scope_key} effective reference count mismatch")
+        return names
+
+    def list_coverage(filename, have, scope_key=None):
+        raw = read_list(HERE / filename)
+        excluded_names = exclusions(scope_key, raw) if scope_key else set()
+        excluded = [item for item in raw if canonical(item) in excluded_names]
+        included = [item for item in raw if canonical(item) not in excluded_names]
+        exact = [item for item in included if canonical(item) in have]
+        built = [item for item in included
+                 if canonical(item) not in have and canonical(item) in builtin]
+        missing = [item for item in included
+                   if canonical(item) not in have and canonical(item) not in builtin]
+        return raw, excluded, exact, built, missing
+
     sys_draft = dlkm["system_dlkm"]
-    sys_raw, sys_exact, sys_built, sys_missing = list_coverage(
+    sys_raw, _, sys_exact, sys_built, sys_missing = list_coverage(
         "lineage-system-dlkm.list", installed)
     reference_count("system_dlkm", len(sys_raw), sys_draft["reference_entries"])
 
-    kunit_raw, kunit_exact, kunit_built, kunit_missing = list_coverage(
+    kunit_raw, _, kunit_exact, kunit_built, kunit_missing = list_coverage(
         "lineage-kunit.list", installed)
     reference_count("kunit", len(kunit_raw), sys_draft["kunit_reference_entries"])
 
     vendor_draft = dlkm["vendor_dlkm"]
-    vendor_raw, vendor_exact, vendor_built, vendor_missing = list_coverage(
-        "lineage-vendor-dlkm.list", installed)
+    vendor_raw, vendor_excluded, vendor_exact, vendor_built, vendor_missing = list_coverage(
+        "lineage-vendor-dlkm.list", installed, "vendor_dlkm")
     reference_count("vendor_dlkm", len(vendor_raw), vendor_draft["reference_entries"])
 
     recovery_draft = dlkm["recovery"]
-    recovery_raw, recovery_exact, recovery_built, recovery_missing = list_coverage(
-        "lineage-recovery.list", installed)
+    recovery_raw, recovery_excluded, recovery_exact, recovery_built, recovery_missing = list_coverage(
+        "lineage-recovery.list", installed, "recovery")
     reference_count("recovery", len(recovery_raw), recovery_draft["reference_entries"])
 
     first_draft = dlkm["vendor_ramdisk_first_stage"]
@@ -367,10 +388,13 @@ def compute_dlkm_coverage(draft, stock, dist, first_rows, first_load, all_rows):
                     first_draft["stock_ramdisk_module_count"])
     reference_count("stock.modules_load_entries", len(stock["ramdisk"]["modules_load"]),
                     first_draft["stock_ramdisk_modules_load_entries"])
-    packaged, first_built, candidates, missing = [], [], [], []
+    excluded_names = exclusions("first_stage", first_raw)
+    packaged, first_built, candidates, missing, excluded = [], [], [], [], []
     for item in first_raw:
         name = canonical(item)
-        if name in first_modules:
+        if name in excluded_names:
+            excluded.append(item)
+        elif name in first_modules:
             packaged.append(item)
         elif name in builtin:
             first_built.append(item)
@@ -382,15 +406,18 @@ def compute_dlkm_coverage(draft, stock, dist, first_rows, first_load, all_rows):
 
     first_cov = {
         "reference": len(first_raw),
+        "out_of_scope_excluded": len(excluded),
+        "effective_reference": len(first_raw) - len(excluded),
         "packaged": len(packaged),
         "builtin": len(first_built),
         "candidate_alias": len(candidates),
         "missing": len(missing),
+        "missing_including_out_of_scope": len(missing) + len(excluded),
         "missing_sample": missing[:10],
         "draft_baseline": {
             "packaged": first_draft["artifact_exact"],
             "candidate_alias": first_draft["candidate_alias_matches"],
-            "missing": first_draft["missing_exact_count"],
+            "missing": first_draft["missing_exact_count"] - len(excluded),
         },
     }
     first_cov["delta"] = delta(first_cov, first_cov["draft_baseline"],
@@ -428,15 +455,18 @@ def compute_dlkm_coverage(draft, stock, dist, first_rows, first_load, all_rows):
 
     vendor_cov = {
         "reference": len(vendor_raw),
+        "out_of_scope_excluded": len(vendor_excluded),
+        "effective_reference": len(vendor_raw) - len(vendor_excluded),
         "exact": len(vendor_exact),
         "builtin": len(vendor_built),
         "built_or_builtin": len(vendor_exact) + len(vendor_built),
         "missing": len(vendor_missing),
+        "missing_including_out_of_scope": len(vendor_missing) + len(vendor_excluded),
         "missing_sample": vendor_missing[:10],
         "draft_baseline": {
             "exact": vendor_draft["artifact_exact"],
             "builtin": vendor_draft["artifact_builtin"],
-            "missing": vendor_draft["missing_exact_count"],
+            "missing": vendor_draft["missing_exact_count"] - len(vendor_excluded),
         },
     }
     vendor_cov["delta"] = delta(vendor_cov, vendor_cov["draft_baseline"],
@@ -444,15 +474,18 @@ def compute_dlkm_coverage(draft, stock, dist, first_rows, first_load, all_rows):
 
     recovery_cov = {
         "reference": len(recovery_raw),
+        "out_of_scope_excluded": len(recovery_excluded),
+        "effective_reference": len(recovery_raw) - len(recovery_excluded),
         "exact": len(recovery_exact),
         "builtin": len(recovery_built),
         "built_or_builtin": len(recovery_exact) + len(recovery_built),
         "missing": len(recovery_missing),
+        "missing_including_out_of_scope": len(recovery_missing) + len(recovery_excluded),
         "missing_sample": recovery_missing[:10],
         "draft_baseline": {
             "exact": recovery_draft["artifact_exact"],
             "builtin": recovery_draft["artifact_builtin"],
-            "missing": recovery_draft["missing_exact_count"],
+            "missing": recovery_draft["missing_exact_count"] - len(recovery_excluded),
         },
     }
     recovery_cov["delta"] = delta(recovery_cov, recovery_cov["draft_baseline"],
@@ -475,13 +508,15 @@ def build_blockers(coverage):
     sys_missing = ", ".join(sys_cov["missing_names"])
     kunit_missing = ", ".join(kunit_cov["missing_names"])
 
+    excluded_note = (f" ({first['out_of_scope_excluded']} out-of-scope excluded)"
+                     if first["out_of_scope_excluded"] else "")
     if first["candidate_alias"] or first["missing"]:
         first_coverage = (
-            f"First-stage reference coverage: {first['packaged']}/{first['reference']} packaged, "
-            f"{first['candidate_alias']} candidate aliases, {first['missing']} missing.")
+            f"First-stage effective reference coverage: {first['packaged']}/{first['effective_reference']} packaged, "
+            f"{first['candidate_alias']} candidate aliases, {first['missing']} missing{excluded_note}.")
     else:
         first_coverage = (
-            f"First-stage reference coverage complete: {first['packaged']}/{first['reference']} packaged.")
+            f"First-stage effective reference coverage complete: {first['packaged']}/{first['effective_reference']} packaged{excluded_note}.")
 
     if sys_cov["missing"]:
         system_coverage = (
@@ -503,14 +538,16 @@ def build_blockers(coverage):
     system_blockers.append(
         "erofs image generation, partition load list and matching ROM signing keys are not available here.")
 
+    vendor_excluded_note = (f" ({vendor_cov['out_of_scope_excluded']} out-of-scope excluded)"
+                            if vendor_cov["out_of_scope_excluded"] else "")
     if vendor_cov["missing"]:
         vendor_coverage = (
-            f"Vendor DLKM reference coverage: {vendor_cov['built_or_builtin']}/{vendor_cov['reference']} "
-            f"built or built-in; {vendor_cov['missing']} missing.")
+            f"Vendor DLKM effective reference coverage: {vendor_cov['built_or_builtin']}/{vendor_cov['effective_reference']} "
+            f"built or built-in; {vendor_cov['missing']} missing{vendor_excluded_note}.")
     else:
         vendor_coverage = (
-            f"Vendor DLKM reference coverage complete: {vendor_cov['built_or_builtin']}/{vendor_cov['reference']} "
-            "built or built-in.")
+            f"Vendor DLKM effective reference coverage complete: {vendor_cov['built_or_builtin']}/{vendor_cov['effective_reference']} "
+            f"built or built-in{vendor_excluded_note}.")
 
     return {
         "boot.img": [

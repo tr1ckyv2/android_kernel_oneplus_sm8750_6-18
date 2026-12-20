@@ -21,7 +21,7 @@ CANDIDATES = {
     "qnoc_sun": ("qnoc_sm8750",),
     "phy_qcom_ufs": ("phy_qcom_qmp_ufs",),
     "phy_qcom_ufs_qmp_v4_sun": ("phy_qcom_qmp_ufs",),
-    "rpmh_regulator": ("qcom_rpmh_regulator",),
+    "rpmh_regulator": ("qcom_rpmh_regulator", "qcom_rpmh_regulator_legacy"),
     "rproc_qcom_common": ("qcom_common",),
     "qcom_stats": ("qcom_rpmh_stats_v4",),
 }
@@ -42,7 +42,7 @@ BOOT_REASONS = {
     "pinctrl_spmi_mpp": "SPMI PMIC MPP",
     "cmd_db": "RPMh command database",
     "qcom_rpmh": "RPMh resource controller",
-    "rpmh_regulator": "RPMh regulators (candidate qcom-rpmh-regulator)",
+    "rpmh_regulator": "RPMh regulators (mapped qcom-rpmh-regulator + legacy)",
     "spmi_pmic_arb": "PMIC arbiter",
     "qcom_spmi_pmic": "PMIC MFD",
     "clk_qcom": "Qualcomm clock framework",

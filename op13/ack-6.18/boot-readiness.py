@@ -15,7 +15,7 @@ CANDIDATES = {
     "qnoc_sun": ("qnoc_sm8750",),
     "phy_qcom_ufs": ("phy_qcom_qmp_ufs",),
     "phy_qcom_ufs_qmp_v4_sun": ("phy_qcom_qmp_ufs",),
-    "rpmh_regulator": ("qcom_rpmh_regulator",),
+    "rpmh_regulator": ("qcom_rpmh_regulator", "qcom_rpmh_regulator_legacy"),
     "rproc_qcom_common": ("qcom_common",),
     # Only the verified v4 SoC sleep counters, not the downstream ioctl ABI.
     "qcom_stats": ("qcom_rpmh_stats_v4",),
