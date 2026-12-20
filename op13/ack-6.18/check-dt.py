@@ -34,6 +34,20 @@ def check(tree):
         if result not in values:
             raise SystemExit(f"{tree.name} unexpected {label}.{key} {result}")
 
+    def node_ph(node):
+        return int(read(node, "phandle", "u"))
+
+    def expect_node(node, key, *cells):
+        actual = [int(n) for n in read(node, key, "u").split()]
+        wanted = []
+        for value in cells:
+            if isinstance(value, str):
+                wanted.append(node_ph(value) if value.startswith("/") else ph(value))
+            else:
+                wanted.append(value)
+        if actual != wanted:
+            raise SystemExit(f"{tree.name} {node}.{key} {actual} != {wanted}")
+
     # The partial DMA heap implementation must not publish secure CMA
     # under an ordinary allocator. Check the only allowed CMA binding.
     heap_parent = path("soc") + "/qcom,dma-heaps"
@@ -276,6 +290,102 @@ def check(tree):
     expect("dispcc_mx", "#clock-cells", 1)
     expect("dispcc_mx", "clocks", "rpmhcc", 0, "sleep_clk")
     strings("dispcc_mx", "clock-names", ["bi_tcxo sleep_clk"])
+
+    # Vendor display overlay wiring. These nodes come from the overlay, so
+    # check them by path instead of relying on __symbols__ entries.
+    soc = path("soc")
+    mdss = soc + "/qcom,mdss_mdp@ae00000"
+    ctrl0 = soc + "/qcom,mdss_dsi_ctrl0@ae94000"
+    ctrl1 = soc + "/qcom,mdss_dsi_ctrl1@ae96000"
+    phy0 = soc + "/qcom,mdss_dsi_phy0@ae95500"
+    phy1 = soc + "/qcom,mdss_dsi_phy1@ae97500"
+    primary = soc + "/qcom,dsi-display-primary"
+    for node, compatible in (
+            (mdss, "qcom,sde-kms"),
+            (ctrl0, "qcom,dsi-ctrl-hw-v2.9"),
+            (ctrl1, "qcom,dsi-ctrl-hw-v2.9"),
+            (phy0, "qcom,dsi-phy-v7.2"),
+            (phy1, "qcom,dsi-phy-v7.2"),
+            (primary, "qcom,dsi-display")):
+        value = read(node, "compatible")
+        if value != compatible:
+            raise SystemExit(f"{tree.name} wrong display compatible at {node}: {value}")
+    expect_node(primary, "qcom,dsi-ctrl", ctrl0, ctrl1)
+    expect_node(primary, "qcom,dsi-phy", phy0, phy1)
+    expect_node(primary, "qcom,mdp", mdss)
+    default_panel = mdss + "/qcom,mdss_dsi_vtdr6130_fhd_plus_vid"
+    expect_node(primary, "qcom,dsi-default-panel", default_panel)
+    panel_names = (
+        ("qcom,mdss_dsi_panel_AA545_P_3_A0005_dsc_cmd",
+         "AA545 P 3 A0005 dsc cmd mode panel"),
+        ("qcom,mdss_dsi_panel_BF262_P_3_A0021_dsc_cmd",
+         "BF262 P 3 A0021 dsc cmd mode panel"),
+        ("qcom,mdss_dsi_panel_AA569_P_3_A0019_dsc_cmd_evb",
+         "AA569 P 3 A0019 dsc cmd mode panel"),
+        ("qcom,mdss_dsi_panel_AA569_P_3_A0019_dsc_cmd_evt",
+         "AA569 P 3 A0019 dsc cmd mode panel"),
+        ("qcom,mdss_dsi_panel_AA569_P_3_A0019_dsc_cmd",
+         "AA569 P 3 A0019 dsc cmd mode panel"))
+    for name, panel_name in panel_names:
+        node = mdss + "/" + name
+        value = read(node, "qcom,mdss-dsi-panel-name")
+        if value != panel_name:
+            raise SystemExit(f"{tree.name} wrong panel name at {node}: {value}")
+    oplus_display = soc + "/oplus,dsi-display-dev"
+    panel_list = [int(n) for n in read(
+        oplus_display, "oplus,dsi-panel-primary", "u").split()]
+    wanted_panels = [node_ph(default_panel)] + [
+        node_ph(mdss + "/" + name) for name, _ in panel_names]
+    if panel_list != wanted_panels:
+        raise SystemExit(f"{tree.name} unexpected OPLUS panel list {panel_list}")
+    for node in (soc + "/oplus_dsi_panel_custom_pwr_supply",
+                 soc + "/dsi_panel_pwr_supply"):
+        children = subprocess.check_output(
+            ["fdtget", "-l", str(tree), node], text=True).split()
+        if "qcom,panel-supply-entry@0" not in children:
+            raise SystemExit(f"{tree.name} missing panel supply entry at {node}")
+    unsec = soc + "/qcom,smmu_sde_unsec_cb"
+    sec = soc + "/qcom,smmu_sde_sec_cb"
+    iommu_part = soc + "/smmu_sde_iommu_region_partition"
+    expect_node(unsec, "iommus", "apps_smmu", 0x800, 0x2)
+    expect_node(sec, "iommus", "apps_smmu", 0x801, 0)
+    expect_node(sec, "qcom,iommu-vmid", 0xa)
+    expect_node(unsec, "memory-region", iommu_part)
+    expect_node(sec, "memory-region", iommu_part)
+    expect_node(iommu_part, "iommu-addresses",
+                unsec, 0, 0x60000,
+                unsec, 0xd4e23000, 0x2dd000,
+                unsec, 0xd2880000, 0x5780000,
+                unsec, 0xa3500000, 0x2c80000,
+                unsec, 0xfc800000, 0x2b00000,
+                sec, 0, 0x20000)
+    expect_node(path("reserved_memory") + "/splash_region", "reg",
+                0, 0xfc800000, 0, 0x02b00000)
+    expect_node(soc + "/disp_rdump_region@0xd5500000", "reg",
+                0xfc800000, 0x00800000)
+
+    # Static reserved-memory ranges must not overlap each other.
+    reserved = path("reserved_memory")
+    regions = []
+    for child in subprocess.check_output(
+            ["fdtget", "-l", str(tree), reserved], text=True).split():
+        node = reserved + "/" + child
+        props = set(subprocess.check_output(
+            ["fdtget", "-p", str(tree), node], text=True).split())
+        if "reg" not in props:
+            continue
+        values = [int(n) for n in read(node, "reg", "u").split()]
+        if len(values) != 4:
+            raise SystemExit(f"{tree.name} unexpected reserved-memory reg at {node}")
+        start = (values[0] << 32) | values[1]
+        size = (values[2] << 32) | values[3]
+        if size == 0:
+            continue
+        end = start + size
+        for other_start, other_end, other in regions:
+            if start < other_end and other_start < end:
+                raise SystemExit(f"{tree.name} reserved-memory overlap: {node} and {other}")
+        regions.append((start, end, node))
     strings("camcc", "compatible", ["qcom,sun-camcc syscon"])
     expect("camcc", "#clock-cells", 1)
     expect("camcc", "#reset-cells", 1)

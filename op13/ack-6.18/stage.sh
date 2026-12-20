@@ -83,6 +83,10 @@ git -C "$ack" show "HEAD:$spmi" > "$tmp/$spmi"
 git -C "$tmp" apply --whitespace=error "$here/spmi-dodge.patch"
 python3 "$here/map-dt.py" "$ack" "$tmp/$dt"
 cp "$here"/dodge-*.dtsi "$tmp/$dt/"
+for path in qcom/display/display/sun-sde-display-mtp.dtsi \
+    qcom/display/oplus/dodge-23821-display-sun-overlay.dtsi; do
+    test -f "$tmp/$dt/$path" || { echo "Missing vendor display DT source: $path" >&2; exit 1; }
+done
 repeater=drivers/phy/qualcomm/phy-qcom-eusb2-repeater.c
 mkdir -p "$tmp/$(dirname "$repeater")"
 git -C "$ack" show "HEAD:$repeater" > "$tmp/$repeater"
@@ -192,7 +196,7 @@ for base in sun sun-v2 sun-tp sun-tp-v2 sunp sunp-v2 sunp-tp sunp-tp-v2; do
     printf 'dtb-y += %s.dtb\n' "$base" >> "$tmp/$dt/Makefile"
 done
 for overlay in dodge-{23821,23893}-sun-overlay{,-T0}; do
-    printf '#include "dodge-bindings.h"\n#include "oplus/%s.dts"\n' "$overlay" > "$tmp/$dt/$overlay.dtso"
+    printf '#include "dodge-bindings.h"\n#include "oplus/%s.dts"\n#include "dodge-display.dtsi"\n' "$overlay" > "$tmp/$dt/$overlay.dtso"
     printf 'dtb-y += %s.dtbo\n' "$overlay" >> "$tmp/$dt/Makefile"
 done
 

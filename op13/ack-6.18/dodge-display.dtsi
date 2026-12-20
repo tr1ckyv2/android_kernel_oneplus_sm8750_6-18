@@ -1,0 +1,8 @@
+/*
+ * Vendor display overlay fragment for dodge. The base display and panel
+ * sources stay in the vendor DT copy; this fragment wires them into the four
+ * dodge overlay DTBs without changing the overlay root metadata.
+ */
+#include "qcom/display/display/sun-sde-display-mtp.dtsi"
+#include "qcom/display/oplus/sun-display-overlay-common.dtsi"
+#include "qcom/display/oplus/dodge-23821-display-sun-overlay.dtsi"
