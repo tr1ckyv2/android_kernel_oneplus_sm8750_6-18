@@ -1,10 +1,12 @@
 # OnePlus 13 (dodge) 6.18 cihaz testi güvenli planı
 
 Bu belge yalnızca plan ve ön koşul çıkarımıdır. Cihaza bir şey yüklenmedi,
-flaşlanmadı veya bağlanmadı. Kaynak: `origin/port-6.18` `a38c436c3` ve
-`.freebuff/aosp-boot-50640503014` artifact'ı (CI run `50640503014`). Cihaz
-testi için artifact'ı `origin/port-6.18` üzerinden yeniden üretip aynı
-commit/SHA ile doğrula.
+flaşlanmadı veya bağlanmadı. Kaynak: `origin/port-6.18` `d56cd19a5` ve
+`.freebuff/aosp-boot-50640503014` artifact'ı (CI run `50640503014`, commit
+`a38c436c3`). Hazır test paketi:
+`OnePlus13-dodge-ACK-6.18-d56cd19a5-test-package/`. Cihaz testi için paketi
+veya `origin/port-6.18` üzerinden yeniden üretilen artifact'ı aynı commit/SHA
+ile doğrula.
 
 ## Değişmeyen güvenlik kuralları
 
@@ -17,6 +19,46 @@ commit/SHA ile doğrula.
   kapatılmaz.
 
 ## Gerekli dosyalar
+
+### Hazır test paketi (`d56cd19a5`)
+
+`OnePlus13-dodge-ACK-6.18-d56cd19a5-test-package/` CI artifact'ı
+`50640503014` kullanılarak hazırlandı. Cihaza yüklenmedi. Paket içinde
+`boot.img`, `vendor_boot.img`, `dtbo.img`, `manifest.json` ve `README.txt`
+vardır; stok yedekler kök dizinde değiştirilmedi.
+
+| İmaj | Boyut (bayt) | SHA256 | İçerik |
+|---|---:|---|---|
+| `boot.img` | 100663296 | `949b1e63eea565ded40d53efe3b4632803f7f8fe31dbb38eff18f01cdbb29138` | 6.18 kernel (`aosp-boot-50640503014/Image`), cmdline boş, header v4 |
+| `vendor_boot.img` | 100663296 | `c3a09911c270e2ca5dec5654284c1777fd1fac2a8b48874e795373633aa4cf5a` | 84 first-stage modül, 8 staged DTB, 5 stok DTB, LZ4 legacy ramdisk, header v4 |
+| `dtbo.img` | 25165824 | `cb31b50eb0f1a654f9d131cb70c1f37ff760551e6c95811fedb4b9410935ad00` | 4 adet dodge 6.18 overlay (23821/23893, T0/standart) |
+
+First-stage paketi 84 modül içerir: stok 399 flat 6.6 modülü ve recovery
+listesi korunur; 6.18 modülleri `/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/`
+altına eklenir (`qcom-rpmh-regulator-legacy.ko` ve `proxy-consumer.ko` dahil).
+
+#### AVB imza bilgileri
+
+| Alan | Değer |
+|---|---|
+| İmzalama | `SHA256_RSA4096`, AOSP `testkey_rsa4096.pem` |
+| Public key SHA1 | `2597c218aae470a130f61162feaae70afd97f011` (stok boot/vendor_boot/dtbo ile aynı) |
+| Flags | `0` (verification veya hashtree disable flag yok) |
+| Rollback index / location | `1796083200` / `0` (stok ile aynı) |
+| Partition adları | `boot`, `vendor_boot`, `dtbo` |
+| Hash algorithm | `sha256` |
+| Salt | `boot`: `148c4d2d...405907b53`; `vendor_boot` ve `dtbo`: `9225b119...2f812f33` (stok ile aynı) |
+
+| İmaj | AVB original image size | Hash descriptor digest | Doğrulama |
+|---|---:|---|---|
+| `boot.img` | 43274240 | `6baa293b2c01be7acc84b96706fa36336f91120dfa3adc202a28cc609b2e6cd1` | `avbtool verify_image`: imza ve hash geçti |
+| `vendor_boot.img` | 30171136 | `da8101eba5267fd29501e243b5ee73a4705e0610df10ae29eacc03ab9bc9f21c` | `avbtool verify_image`: imza ve hash geçti |
+| `dtbo.img` | 2600960 | `ba5db3769de8ff52cf36befdee0d915a7c08312a1ddd061fca20653578b7b592` | `avbtool verify_image`: imza ve hash geçti |
+
+Üç imaj da AVB footer içerir; doğrulama açıktır. Ana vbmeta zincirinin ve
+bootloader kabulünün cihazda doğrulanması gerekir; bu doğrulama kapatılmaz.
+Paket `.freebuff/build_avb_package.py` ve `.freebuff/tools/avbtool.py` ile
+yeniden üretilebilir.
 
 ### Mevcut artifact içeriği
 
@@ -36,10 +78,9 @@ commit/SHA ile doğrula.
 
 | Gereken | Neden |
 |---|---|
-| `boot.img`, `init_boot.img` | Header v4, 4096 sayfa boyutu; boot zinciri parçası |
-| `vendor_boot.img` | Header v4, lz4 ramdisk; 84 first-stage modülünü ve `modules.load` dosyasını taşıyacak asıl imaj |
-| `dtbo.img` | 4 dodge overlay'i; slot/varyant seçimini bootloader yapar |
+| `init_boot.img` | Header v4, 4096 sayfa boyutu; boot zinciri parçası (paket dışında ayrıca gerekli) |
 | Eşleşen 6.18 `system_dlkm` ve `vendor_dlkm` imajları veya tam ROM | Mevcut ROM 6.6 DLKM içeriyor; 6.18 ile karıştırılamaz. Android kullanıcı alanı ve `msm_drm.ko` için gerekli |
+| Ana `vbmeta` zinciri / eşleşen imza doğrulaması | Paketteki üç imaj stokla aynı public key ile imzalı; ana vbmeta ve cihaz kabulü ayrıca doğrulanır |
 | Aynı imza zinciriyle üretilmiş test ROM/imajları | AVB kapatılmadan açılış için gerekli; imza uyuşmazsa plan durur |
 | Bilinen iyi 6.6 LineageOS ROM ZIP'i ve boot/vendor_boot/dtbo/init_boot kopyaları | Geri dönüş için önceden doğrulanacak |
 | Cihazda root ADB kabuğu, `sha256sum`, `modinfo` veya `strings`, `insmod`/`rmmod` | `device-module-check.sh` ve kontrollü yükleme için |
@@ -72,8 +113,9 @@ commit/SHA ile doğrula.
 2. Paketleme girdileri için `python3 op13/ack-6.18/device-package.py
    <aosp-boot-output> --out <staging>` çalıştır. Bu araç staging ağacı,
    `packaging-manifest.json` ve `packaging-readiness.tsv` üretir; imaj
-   oluşturmaz. Yukarıdaki eksik boot/DTBO/DLKM imajlarını aynı ROM kaynağı
-   ve imza zinciriyle üret. `vendor_boot` ramdiskine yalnız 84 first-stage modülünü,
+   oluşturmaz. Hazır `d56cd19a5` paketi kullanılıyorsa boot/vendor_boot/dtbo
+   yeniden üretilmez; yalnız eksik `init_boot` ve eşleşen 6.18 DLKM imajlarını
+   aynı ROM kaynağı ve imza zinciriyle üret. `vendor_boot` ramdiskine yalnız 84 first-stage modülünü,
    `modules.load` ve depmod dosyalarını koy. Servis modüllerini ve
    `msm_drm.ko`'yu ramdisk'e koyma. Header/ramdisk/sayfa ayarlarını
    `lineage-24-dodge.json` ile doğrula. Üretilen her imajın SHA256 değerini
@@ -83,8 +125,10 @@ commit/SHA ile doğrula.
    `/proc/modules` listesi. Hangi dodge varyantı olduğunu (23821/23893,
    T0/standart) bu kayıtla eşleştir. Verileri yedekle ve bilinen iyi 6.6
    ROM'a dönüş yolunu doğrula.
-4. Batarya ve USB bağlantısını kontrol et; bilinmeyen/eksik imzayla
-   flaşlama yapma.
+4. Hazır paketi kullanmadan önce `sha256sum` ile üç imajın hash'ini yukarıdaki
+tabloyla karşılaştır ve `avbtool verify_image --key testkey_rsa4096.pem`
+ile AVB imzasını doğrula. Batarya ve USB bağlantısını kontrol et;
+bilinmeyen/eksik imzayla flaşlama yapma.
 
 ### B. İlk 6.18 açılışı (modül yüklemeden)
 
@@ -130,4 +174,5 @@ commit/SHA ile doğrula.
   öncesi yedek alındığını doğrula. Geri dönüşte önce boot zincirini, sonra
   tam ROM'u eski haline getir.
 - **Kaydedilecek kanıtlar:** check-only çıktısı, `uname -r`, `/proc/modules`,
-  `/sys/module`, `dmesg`, pstore/ramoops ve tüm imaj SHA256 değerleri.
+  `/sys/module`, `dmesg`, pstore/ramoops, paketteki üç imajın SHA256 değerleri
+  ve `avbtool verify_image` çıktıları.
