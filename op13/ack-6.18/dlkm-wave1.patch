@@ -1,10 +1,11 @@
 --- a/kernel/msm_sysstats.c
 +++ b/kernel/msm_sysstats.c
-@@ -691,5 +691,4 @@
+@@ -691,5 +691,5 @@
  
  module_init(sysstats_init);
  module_exit(sysstats_exit);
 -MODULE_IMPORT_NS(MINIDUMP);
++MODULE_IMPORT_NS("MINIDUMP");
  MODULE_LICENSE("GPL");
 --- a/drivers/cpuidle/governors/qcom-lpm.c
 +++ b/drivers/cpuidle/governors/qcom-lpm.c
@@ -220,7 +221,19 @@
  #include <linux/workqueue.h>
  #include <linux/qpnp/qpnp-pbs.h>
  #include <linux/remoteproc/qcom_rproc.h>
-@@ -8322,8 +8323,7 @@
+@@ -2993,9 +2994,8 @@
+ 	}
+ 
+ #ifdef OPLUS_FEATURE_CHG_BASIC
+-	if (get_boot_mode() == MSM_BOOT_MODE__FACTORY ||
+-			get_boot_mode() == MSM_BOOT_MODE__RF ||
+-			get_boot_mode() == MSM_BOOT_MODE__WLAN) {
++	/* get_boot_mode() lives in the out-of-tree OPLUS boot module. */
++	if (false) {
+ 		if (chip->config.vibrator_type == VIBRATOR_TYPE_SLA0815 ||
+ 			chip->config.vibrator_type == VIBRATOR_TYPE_ELA0809 ||
+ 			chip->config.vibrator_type == VIBRATOR_TYPE_SLA9999) {
+@@ -8322,8 +8322,7 @@
  	mutex_init(&chip->play.lock);
  	disable_irq_nosync(chip->fifo_empty_irq);
  	chip->fifo_empty_irq_en = false;
@@ -230,7 +243,7 @@
  	INIT_DELAYED_WORK(&chip->stop_work, haptics_stop_constant_effect_play);
  	INIT_WORK(&chip->set_gain_work, haptics_set_gain_work);
  
-@@ -8479,7 +8479,7 @@
+@@ -8479,7 +8478,7 @@
  	return rc;
  }
  
@@ -239,7 +252,7 @@
  {
  	struct haptics_chip *chip = dev_get_drvdata(&pdev->dev);
  
-@@ -8500,7 +8500,7 @@
+@@ -8500,7 +8499,7 @@
  	input_unregister_device(chip->input_dev);
  	dev_set_drvdata(chip->dev, NULL);
  
@@ -1125,7 +1138,17 @@
  {
  	struct i3c_master_controller *m = i2c_dev_get_master(dev);
  	struct geni_i3c_dev *gi3c = to_geni_i3c_master(m);
-@@ -4007,7 +4007,7 @@
+@@ -3536,8 +3536,7 @@
+ 			return -EINVAL;
+ 	}
+ 
+-	/* Enable TLMM I3C MODE registers */
+-	msm_qup_write(gi3c->ibi.ctrl_id, TLMM_I3C_MODE);
++	/* ACK 6.18 pinctrl has no TLMM QUP mode registers. */
+ 
+ 	/* IBI register address */
+ 	res = platform_get_resource(pdev, IORESOURCE_MEM, 1);
+@@ -4007,7 +4006,7 @@
  	return 0;
  }
  
@@ -1134,7 +1157,7 @@
  {
  	struct geni_i3c_dev *gi3c = platform_get_drvdata(pdev);
  	int ret = 0, i;
-@@ -4039,7 +4039,7 @@
+@@ -4039,7 +4038,7 @@
  		i3c_geni_dev[i] = NULL;
  	i3c_nos = 0;
  
