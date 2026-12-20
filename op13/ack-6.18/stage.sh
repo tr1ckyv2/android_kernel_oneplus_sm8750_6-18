@@ -372,6 +372,7 @@ wave1_makefile drivers/regulator/Makefile \
 wave1_makefile drivers/leds/Makefile \
     'obj-$(CONFIG_LEDS_QTI_FLASH) += leds-qti-flash.o' \
     'obj-$(CONFIG_LEDS_QPNP_VIBRATOR_LDO) += leds-qpnp-vibrator-ldo.o'
+git -C "$tmp" apply --whitespace=error "$here/dlkm-wave1.patch"
 
 while IFS= read -r -d '' path; do
     dest="$ack/${path#"$tmp"/}"
