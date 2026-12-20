@@ -373,6 +373,8 @@ wave1_makefile drivers/usb/phy/Makefile \
 wave1_makefile drivers/usb/typec/ucsi/Makefile \
     'obj-$(CONFIG_UCSI_QTI_GLINK) += ucsi_qti_glink.o'
 wave1_makefile drivers/regulator/Makefile \
+    'obj-$(CONFIG_REGULATOR_QCOM_RPMH) += qcom-rpmh-regulator-legacy.o' \
+    'obj-$(CONFIG_REGULATOR_PROXY_CONSUMER) += proxy-consumer.o' \
     'obj-$(CONFIG_REGULATOR_QTI_FIXED_VOLTAGE) += qti-fixed-regulator.o' \
     'obj-$(CONFIG_REGULATOR_QCOM_AMOLED) += qcom-amoled-regulator.o'
 wave1_makefile drivers/leds/Makefile \
