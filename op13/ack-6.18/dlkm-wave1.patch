@@ -32,6 +32,15 @@
  	hrtimer_start(cpu_biastimer, bias_ktime, HRTIMER_MODE_REL_PINNED);
  }
  
+@@ -397,7 +396,7 @@
+ 		lpm_history->samples_idx = 0;
+ }
+ 
+-void update_ipi_history(int cpu, ktime_t now)
++static void update_ipi_history(int cpu, ktime_t now)
+ {
+ 	struct lpm_cpu *cpu_gov = per_cpu_ptr(&lpm_cpu_data, cpu);
+ 	struct history_ipi *history = &cpu_gov->ipi_history;
 @@ -760,8 +759,8 @@
  	int ret;
  
@@ -61,6 +70,15 @@
  	hrtimer_start(timer, clust_ktime, HRTIMER_MODE_REL_PINNED);
  }
  
+@@ -428,7 +428,7 @@
+  *			    which are in online for this cluster domain.
+  * @cluster_gov: Targeted cluster's lpm data structure
+  */
+-ktime_t get_cluster_sleep_time(struct lpm_cluster *cluster_gov)
++static ktime_t get_cluster_sleep_time(struct lpm_cluster *cluster_gov)
+ {
+ 	int cpu;
+ 	ktime_t next_wakeup, next_cpu_wakeup;
 @@ -547,20 +547,20 @@
  	.reflect = cluster_gov_reflect,
  };
@@ -94,6 +112,25 @@
  	cluster_gov->genpd = pd_to_genpd(cluster_gov->dev->pm_domain);
  	cluster_gov->genpd_nb.notifier_call = cluster_power_cb;
  	cluster_gov->genpd->flags |= GENPD_FLAG_MIN_RESIDENCY;
+--- a/drivers/cpuidle/governors/qcom-lpm-sysfs.c
++++ b/drivers/cpuidle/governors/qcom-lpm-sysfs.c
+@@ -11,6 +11,7 @@
+ #include <linux/pm_domain.h>
+ #include <linux/slab.h>
+ #include <linux/string.h>
++#include <linux/kstrtox.h>
+ 
+ #include "qcom-lpm.h"
+ 
+@@ -24,7 +25,7 @@
+ 	bool disable;
+ 	int ret;
+ 
+-	ret = strtobool(buf, &disable);
++	ret = kstrtobool(buf, &disable);
+ 	if (ret)
+ 		return -EINVAL;
+ 
 --- a/drivers/input/misc/qcom-hv-haptics.c
 +++ b/drivers/input/misc/qcom-hv-haptics.c
 @@ -28,6 +28,7 @@
@@ -980,6 +1017,53 @@
  }
  
  /**
+--- a/drivers/i3c/master/i3c-master-msm-geni.c
++++ b/drivers/i3c/master/i3c-master-msm-geni.c
+@@ -485,7 +485,7 @@
+ #include "i3c-qup-trace.h"
+ 
+ /* FTRACE Logging */
+-void i3c_trace_log(struct device *dev, const char *fmt, ...)
++static void i3c_trace_log(struct device *dev, const char *fmt, ...)
+ {
+ 	struct va_format vaf = {
+ 		.fmt = fmt,
+@@ -570,7 +570,7 @@
+  *
+  * Return:	None
+  */
+-void geni_i3c_se_dump_dbg_regs(struct geni_se *se, void __iomem *base,
++static void geni_i3c_se_dump_dbg_regs(struct geni_se *se, void __iomem *base,
+ 				void *ipc)
+ {
+ 	u32 m_cmd0 = 0;
+@@ -2229,7 +2229,7 @@
+  *
+  * Return: 0 on success, error code on failure
+  */
+-static int geni_i3c_master_i2c_xfers(struct i2c_dev_desc *dev, const struct i2c_msg *msgs, int num)
++static int geni_i3c_master_i2c_xfers(struct i2c_dev_desc *dev, struct i2c_msg *msgs, int num)
+ {
+ 	struct i3c_master_controller *m = i2c_dev_get_master(dev);
+ 	struct geni_i3c_dev *gi3c = to_geni_i3c_master(m);
+@@ -4007,7 +4007,7 @@
+ 	return 0;
+ }
+ 
+-static int geni_i3c_remove(struct platform_device *pdev)
++static void geni_i3c_remove(struct platform_device *pdev)
+ {
+ 	struct geni_i3c_dev *gi3c = platform_get_drvdata(pdev);
+ 	int ret = 0, i;
+@@ -4039,7 +4039,7 @@
+ 		i3c_geni_dev[i] = NULL;
+ 	i3c_nos = 0;
+ 
+-	return 0;
++	return;
+ }
+ 
+ static int geni_i3c_resume_early(struct device *dev)
 --- a/drivers/usb/typec/ucsi/ucsi_qti_glink.c
 +++ b/drivers/usb/typec/ucsi/ucsi_qti_glink.c
 @@ -444,13 +444,14 @@
@@ -1626,26 +1710,6 @@
  }
  
  /*
---- a/drivers/i3c/master/i3c-master-msm-geni.c
-+++ b/drivers/i3c/master/i3c-master-msm-geni.c
-@@ -4007,7 +4007,7 @@
- 	return 0;
- }
- 
--static int geni_i3c_remove(struct platform_device *pdev)
-+static void geni_i3c_remove(struct platform_device *pdev)
- {
- 	struct geni_i3c_dev *gi3c = platform_get_drvdata(pdev);
- 	int ret = 0, i;
-@@ -4039,7 +4039,7 @@
- 		i3c_geni_dev[i] = NULL;
- 	i3c_nos = 0;
- 
--	return 0;
-+	return;
- }
- 
- static int geni_i3c_resume_early(struct device *dev)
 --- a/drivers/usb/phy/phy-msm-ssusb-qmp.c
 +++ b/drivers/usb/phy/phy-msm-ssusb-qmp.c
 @@ -1236,17 +1236,17 @@
