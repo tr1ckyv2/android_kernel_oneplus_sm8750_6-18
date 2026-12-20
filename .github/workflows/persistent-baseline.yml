@@ -240,7 +240,8 @@ jobs:
         shell: bash
     env:
       FEC_PIN: 105feceb38e156f3b529322d85217b65437aa480
-      AOSP_BOOT_ARTIFACT_ID: '17379580089'
+      AOSP_BOOT_RUN_ID: '50657632135'
+      AOSP_BOOT_ARTIFACT_NAME: op13-aosp-boot-50657632135-1
     steps:
       - name: Verify runner and prerequisite tools
         run: |
@@ -323,10 +324,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          artifacts="$RUNNER_TEMP/op13-aosp-boot-artifacts.json"
+          curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$AOSP_BOOT_RUN_ID/artifacts?per_page=100" \
+            -o "$artifacts"
+          artifact_id="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); xs=[a["id"] for a in d.get("artifacts",[]) if a.get("name")==sys.argv[2] and not a.get("expired",False)]; assert len(xs)==1, [(a.get("name"),a.get("expired")) for a in d.get("artifacts",[])]; print(xs[0])' "$artifacts" "$AOSP_BOOT_ARTIFACT_NAME")"
+          echo "aosp-boot run $AOSP_BOOT_RUN_ID artifact $AOSP_BOOT_ARTIFACT_NAME id $artifact_id"
           zip="$RUNNER_TEMP/op13-aosp-boot-artifact.zip"
           curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$AOSP_BOOT_ARTIFACT_ID/zip" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
             -o "$zip"
           python3 -m zipfile -e "$zip" .freebuff/aosp-boot-50657632135
           test -f .freebuff/aosp-boot-50657632135/kernel.release

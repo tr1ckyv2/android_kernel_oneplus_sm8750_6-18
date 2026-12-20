@@ -16,9 +16,8 @@ Notes:
   * system_dlkm is larger than the stock logical partition, so the future
     device step must resize it with fastbootd (16 MiB). vendor_dlkm fits in
     the stock 60,719,104 byte partition.
-  * Hashtree footers include FEC (2 roots) when the libfec 'fec' tool is
-    available (required by default; pass --no-fec only for host fallback).
-    AVB/dm-verity hashtree verification is fully enabled.
+  * Hashtree footers include FEC (2 roots) using the libfec 'fec' tool,
+    which is required. AVB/dm-verity hashtree verification is fully enabled.
   * vbmeta_system/vbmeta_vendor are rebuilt from the stock signed images:
     every descriptor except system_dlkm/vendor_dlkm hashtree stays
     byte-identical; only that hashtree descriptor is replaced. They are
@@ -1011,23 +1010,17 @@ def main():
     parser.add_argument("--out", default=None,
                         help="output package directory (default derived from commit)")
     parser.add_argument("--keep-temp", action="store_true")
-    parser.add_argument("--no-fec", action="store_true",
-                        help="omit FEC (host fallback when libfec fec is absent)")
     args = parser.parse_args()
 
-    generate_fec = not args.no_fec
     fec_tool = shutil.which("fec")
-    if generate_fec:
-        check(fec_tool is not None,
-              "libfec 'fec' tool not found in PATH (use a runner with fec or --no-fec)")
-        probe = subprocess.run(
-            [fec_tool, "--print-fec-size", str(SYSTEM_PARTITION_SIZE),
-             "--roots", str(FEC_ROOTS)], capture_output=True, text=True)
-        check(probe.returncode == 0 and probe.stdout.strip().isdigit(),
-              f"fec --print-fec-size failed: {probe.stdout!r} {probe.stderr!r}")
-        print(f"fec tool: {fec_tool} (roots={FEC_ROOTS})")
-    else:
-        print("warning: --no-fec set; FEC is disabled")
+    check(fec_tool is not None,
+          "libfec 'fec' tool not found in PATH; run on a runner with fec")
+    probe = subprocess.run(
+        [fec_tool, "--print-fec-size", str(SYSTEM_PARTITION_SIZE),
+         "--roots", str(FEC_ROOTS)], capture_output=True, text=True)
+    check(probe.returncode == 0 and probe.stdout.strip().isdigit(),
+          f"fec --print-fec-size failed: {probe.stdout!r} {probe.stderr!r}")
+    print(f"fec tool: {fec_tool} (roots={FEC_ROOTS})")
 
     artifact = Path(args.artifact)
     if not artifact.is_absolute():
@@ -1170,8 +1163,6 @@ def main():
                 ("vendor_dlkm", ven_erofs, ven_meta, VENDOR_PARTITION_SIZE, "vendor_dlkm")]:
             work = temp_dir / f"{partition_name}.img"
             work.write_bytes(erofs_bytes)
-            fec_args = (["--fec_num_roots", str(FEC_ROOTS)]
-                        if generate_fec else ["--do_not_generate_fec"])
             run_avbtool([
                 "add_hashtree_footer", "--image", str(work),
                 "--partition_size", str(part_size),
@@ -1179,7 +1170,7 @@ def main():
                 "--hash_algorithm", "sha256",
                 "--salt", AVB_SALT,
                 "--block_size", str(BLOCK_SIZE),
-                *fec_args,
+                "--fec_num_roots", str(FEC_ROOTS),
                 "--algorithm", "NONE",
                 "--rollback_index", "0",
                 "--rollback_index_location", "0",
@@ -1215,35 +1206,31 @@ def main():
             salt = extract_info_field(info, r"Salt:\s+([0-9a-f]+)", "salt")
             check(tree_offset == len(erofs_bytes),
                   f"{partition_name}: tree offset {tree_offset} != {len(erofs_bytes)}")
-            if generate_fec:
-                check(fec_roots == FEC_ROOTS,
-                      f"{partition_name}: FEC roots {fec_roots} != {FEC_ROOTS}")
-                check(fec_offset == tree_offset + tree_size,
-                      f"{partition_name}: FEC offset {fec_offset} not after tree "
-                      f"{tree_offset + tree_size}")
-                check(fec_size > 0 and fec_offset + fec_size <= part_size,
-                      f"{partition_name}: invalid FEC size {fec_size}")
-                # Recompute FEC bytes independently with the fec CLI and compare.
-                fec_in = temp_dir / f"fec-in-{partition_name}.bin"
-                fec_out = temp_dir / f"fec-out-{partition_name}.bin"
-                fec_in.write_bytes(signed[:fec_offset])
-                fec_proc = subprocess.run(
-                    [fec_tool, "--encode", "--roots", str(FEC_ROOTS),
-                     str(fec_in), str(fec_out)], capture_output=True, text=True)
-                check(fec_proc.returncode == 0,
-                      f"{partition_name}: fec encode failed: {fec_proc.stderr}")
-                fec_blob = fec_out.read_bytes()
-                check(len(fec_blob) >= 60, f"{partition_name}: fec output too small")
-                (magic, _, _, out_roots, out_size, _, _) = struct.unpack(
-                    "<LLLLLQ32s", fec_blob[-60:])
-                check(magic == 0xFECFECFE and out_roots == FEC_ROOTS and
-                      out_size == fec_size, f"{partition_name}: fec footer mismatch")
-                check(fec_blob[:fec_size] ==
-                      signed[fec_offset:fec_offset + fec_size],
-                      f"{partition_name}: FEC parity bytes differ from fec output")
-            else:
-                check(fec_roots == 0 and fec_offset == 0 and fec_size == 0,
-                      f"{partition_name}: unexpected FEC fields")
+            check(fec_roots == FEC_ROOTS,
+                  f"{partition_name}: FEC roots {fec_roots} != {FEC_ROOTS}")
+            check(fec_offset == tree_offset + tree_size,
+                  f"{partition_name}: FEC offset {fec_offset} not after tree "
+                  f"{tree_offset + tree_size}")
+            check(fec_size > 0 and fec_offset + fec_size <= part_size,
+                  f"{partition_name}: invalid FEC size {fec_size}")
+            # Recompute FEC bytes independently with the fec CLI and compare.
+            fec_in = temp_dir / f"fec-in-{partition_name}.bin"
+            fec_out = temp_dir / f"fec-out-{partition_name}.bin"
+            fec_in.write_bytes(signed[:fec_offset])
+            fec_proc = subprocess.run(
+                [fec_tool, "--encode", "--roots", str(FEC_ROOTS),
+                 str(fec_in), str(fec_out)], capture_output=True, text=True)
+            check(fec_proc.returncode == 0,
+                  f"{partition_name}: fec encode failed: {fec_proc.stderr}")
+            fec_blob = fec_out.read_bytes()
+            check(len(fec_blob) >= 60, f"{partition_name}: fec output too small")
+            (magic, _, _, out_roots, out_size, _, _) = struct.unpack(
+                "<LLLLLQ32s", fec_blob[-60:])
+            check(magic == 0xFECFECFE and out_roots == FEC_ROOTS and
+                  out_size == fec_size, f"{partition_name}: fec footer mismatch")
+            check(fec_blob[:fec_size] ==
+                  signed[fec_offset:fec_offset + fec_size],
+                  f"{partition_name}: FEC parity bytes differ from fec output")
             check(salt == AVB_SALT, f"{partition_name}: salt mismatch")
             _, img_hdr, img_descs, _, _ = parse_avb_image(avbmod, avb, work)
             check(img_hdr.algorithm_type == 0 and img_hdr.flags == 0 and
@@ -1258,13 +1245,9 @@ def main():
             check(ht.image_size == len(erofs_bytes), "descriptor image size")
             check(ht.tree_offset == tree_offset and ht.tree_size == tree_size,
                   "descriptor tree fields")
-            if generate_fec:
-                check(ht.fec_num_roots == FEC_ROOTS and
-                      ht.fec_offset == fec_offset and ht.fec_size == fec_size,
-                      "descriptor FEC fields")
-            else:
-                check(ht.fec_num_roots == 0 and ht.fec_offset == 0 and ht.fec_size == 0,
-                      "descriptor FEC fields")
+            check(ht.fec_num_roots == FEC_ROOTS and
+                  ht.fec_offset == fec_offset and ht.fec_size == fec_size,
+                  "descriptor FEC fields")
             check(ht.flags == 0, "descriptor flags")
             dlkm_results[partition_name] = {
                 "file": f"{partition_name}.img",
@@ -1299,8 +1282,8 @@ def main():
                     "fec_num_roots": fec_roots,
                     "fec_offset": fec_offset,
                     "fec_size": fec_size,
-                    "fec_generated": generate_fec,
-                    "fec_parity_recomputed": generate_fec,
+                    "fec_generated": True,
+                    "fec_parity_recomputed": True,
                     "flags": 0,
                     "rollback_index": 0,
                     "rollback_index_location": 0,
@@ -1399,12 +1382,11 @@ def main():
                 "avb_vbmeta_signature_verified": True,
                 "vbmeta_other_descriptors_preserved": True,
                 "avb_verification_enabled": True,
-                "fec_generated": generate_fec,
-                "fec_parity_recomputed": generate_fec,
-                "fec_note": (f"FEC RS parity generated by AOSP libfec 'fec' with {FEC_ROOTS} roots "
-                             "and recomputed byte-for-byte; AVB hashtree verification enabled.")
-                if generate_fec else
-                            ("FEC omitted (--no-fec); AVB hashtree/dm-verity verification enabled."),
+                "fec_generated": True,
+                "fec_parity_recomputed": True,
+                "fec_note": (f"FEC RS parity generated by AOSP libfec 'fec' with "
+                             f"{FEC_ROOTS} roots and recomputed byte-for-byte; "
+                             "AVB hashtree verification enabled."),
             },
             "untested_runtime_surfaces": [
                 "device-side flashing and fastbootd system_dlkm partition resize",
@@ -1458,10 +1440,7 @@ def main():
         print("vbmeta_vendor root digest:",
               [d for d in vbmeta_vendor_meta["descriptors"]
                if d.get("partition_name") == "vendor_dlkm"][0]["root_digest"])
-        if generate_fec:
-            print(f"AVB verification enabled; FEC generated (roots={FEC_ROOTS}, parity verified)")
-        else:
-            print("AVB verification enabled; FEC omitted (--no-fec)")
+        print(f"AVB verification enabled; FEC generated (roots={FEC_ROOTS}, parity verified)")
     finally:
         if not args.keep_temp:
             shutil.rmtree(temp_dir, ignore_errors=True)
@@ -1473,20 +1452,15 @@ def render_readme(manifest):
     venimg = images["vendor_dlkm.img"]
     vsys = images["vbmeta_system.img"]
     vven = images["vbmeta_vendor.img"]
-    if manifest["verification"]["fec_generated"]:
-        fec_block = (
-            f"- system_dlkm/vendor_dlkm FEC: AOSP libfec 'fec' ile RS parite\n"
-            f"  üretildi (roots {sysimg['avb']['fec_num_roots']}); system_dlkm\n"
-            f"  FEC offset {sysimg['avb']['fec_offset']}, size {sysimg['avb']['fec_size']};\n"
-            f"  vendor_dlkm FEC offset {venimg['avb']['fec_offset']}, size {venimg['avb']['fec_size']}.\n"
-            f"  FEC baytları fec aracıyla yeniden hesaplanıp birebir karşılaştırıldı.\n"
-            f"  AVB hashtree/dm-verity doğrulaması açıktır."
-        )
-    else:
-        fec_block = (
-            "- FEC üretilmedi (--no-fec): FEC num roots 0, FEC offset/size 0.\n"
-            "  AVB hashtree/dm-verity doğrulaması açıktır; FEC hata düzeltmesi yoktur."
-        )
+    fec_block = (
+        f"- system_dlkm/vendor_dlkm FEC: AOSP libfec 'fec' ile RS parite\n"
+        f"  üretildi (roots {sysimg['avb']['fec_num_roots']}); system_dlkm\n"
+        f"  FEC offset {sysimg['avb']['fec_offset']}, size {sysimg['avb']['fec_size']};\n"
+        f"  vendor_dlkm FEC offset {venimg['avb']['fec_offset']}, size {venimg['avb']['fec_size']}.\n"
+        f"  FEC baytları CI'da fec aracıyla yeniden hesaplanıp birebir karşılaştırıldı.\n"
+        f"  FEC parite baytlarının yerel doğrulaması libfec 'fec' aracı gerektirir.\n"
+        f"  AVB hashtree/dm-verity doğrulaması açıktır."
+    )
     return f"""OnePlus 13 (dodge) - ACK 6.18 DLKM ve vbmeta test paketi ({manifest['commit']})
 =====================================================================
 
