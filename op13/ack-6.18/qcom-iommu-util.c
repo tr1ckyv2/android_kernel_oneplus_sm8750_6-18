@@ -4,7 +4,8 @@
  * Copyright (c) 2022-2024 Qualcomm Innovation Center, Inc. All rights reserved.
  *
  * ACK 6.18 range and reservation subset of the pinned SM8750 utility.
- * No domain attachment, DMA mapping, page-table, SID or VMID changes.
+ * No domain attachment, DMA mapping, page-table, SID or VMID changes;
+ * early-map stage-1 translation enable is forwarded to arm-smmu.
  */
 #include <linux/device.h>
 #include <linux/dma-map-ops.h>
@@ -24,7 +25,9 @@ EXPORT_SYMBOL_GPL(qcom_iommu_sid_switch);
 
 int qcom_iommu_enable_s1_translation(struct iommu_domain *domain)
 {
-	return 0;
+	if (!domain)
+		return -EINVAL;
+	return arm_smmu_enable_s1_translation(domain);
 }
 EXPORT_SYMBOL_GPL(qcom_iommu_enable_s1_translation);
 

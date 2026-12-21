@@ -31,6 +31,8 @@ enum sid_switch_direction {
 
 int qcom_iommu_sid_switch(struct device *dev, enum sid_switch_direction dir);
 int qcom_iommu_enable_s1_translation(struct iommu_domain *domain);
+/* arm-smmu.c: enable stage-1 translation for a qcom,iommu-earlymap domain. */
+int arm_smmu_enable_s1_translation(struct iommu_domain *domain);
 
 /* Returns a referenced node; callers must of_node_put() the result. */
 struct device_node *qcom_iommu_group_parse_phandle(struct device *dev);

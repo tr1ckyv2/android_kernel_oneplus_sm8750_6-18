@@ -185,6 +185,14 @@ cp "$here/qcom-iommu-util.c" "$here/qcom-iommu-ranges.h" "$tmp/$iommu/"
 cp "$here/qcom-iommu-util.h" "$tmp/include/linux/"
 printf 'obj-$(CONFIG_DODGE_IOMMU_UTIL) += qcom_iommu_util.o\n' >> "$tmp/$iommu/Makefile"
 printf 'qcom_iommu_util-y := qcom-iommu-util.o\n' >> "$tmp/$iommu/Makefile"
+# Preserve bootloader SMR/S2CR mappings and delay stage-1 translation for
+# clients with qcom,handoff-smrs / qcom,iommu-earlymap.
+smmu=drivers/iommu/arm/arm-smmu
+mkdir -p "$tmp/$smmu"
+for file in arm-smmu.c arm-smmu.h; do
+    git -C "$ack" show "HEAD:$smmu/$file" > "$tmp/$smmu/$file"
+done
+git -C "$tmp" apply --whitespace=error "$here/arm-smmu-handoff.patch"
 gh=drivers/virt/gunyah
 mkdir -p "$tmp/$gh" "$tmp/include/linux/gunyah" "$tmp/include/trace/events" "$tmp/include/soc/qcom" "$tmp/arch/arm64/gunyah"
 git -C "$ack" show "HEAD:$gh/Makefile" > "$tmp/$gh/Makefile"
