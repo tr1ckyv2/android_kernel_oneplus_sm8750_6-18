@@ -381,6 +381,8 @@ class TestBundle(unittest.TestCase):
         check = (HERE / "check-dt.py").read_text()
         self.assertIn('rsc + "/drv@2"', check)
         self.assertIn('direct apps_rsc RPMh regulator child', check)
+        self.assertIn('strings("apps_rsc", "compatible", ["qcom,rpmh-rsc"])', check)
+        self.assertIn('determines apps_rsc disabled', check)
         root = self.root / "dt"
         files = {
             "qcom/sun-regulators.dtsi": "&apps_rsc_drv2 {\n\trpmh-regulator-test {\n\t\tcompatible = \"qcom,rpmh-vrm-regulator\";\n\t};\n};\n",

@@ -216,6 +216,11 @@ def check(tree):
     expect("aop_cmd_db_mem", "reg", 0, 0x81c60000, 0, 0x20000)
     # Stop the merged AOP/TME/UEFI dump before the OPLUS UEFI log region.
     expect("aop_tme_uefi_merged_mem", "reg", 0, 0x81c80000, 0, 0x64000)
+    strings("apps_rsc", "compatible", ["qcom,rpmh-rsc"])
+    rsc_props = set(subprocess.check_output(
+        ["fdtget", "-p", str(tree), rsc], text=True).split())
+    if "status" in rsc_props and read(rsc, "status") not in ("ok", "okay"):
+        raise SystemExit(f"{tree.name} determines apps_rsc disabled")
     strings("apps_rsc", "reg-names", ["drv-0 drv-1 drv-2"])
     expect("apps_rsc", "qcom,tcs-offset", 0xd00)
     expect("apps_rsc", "qcom,drv-id", 2)
