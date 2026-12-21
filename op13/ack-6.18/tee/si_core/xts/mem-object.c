@@ -118,7 +118,7 @@ static struct si_object_operations mem_ops = {
 	.dispatch = mo_dispatch
 };
 
-int op_supported(unsigned long op)
+static int op_supported(unsigned long op)
 {
 	switch (op) {
 	case OBJECT_OP_MAP_REGION:

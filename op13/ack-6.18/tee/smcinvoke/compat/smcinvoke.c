@@ -22,6 +22,7 @@
 #include <linux/kref.h>
 #include <linux/signal.h>
 #include <linux/mem-buf.h>
+#include <linux/of.h>
 #include <linux/of_platform.h>
 #include <linux/firmware.h>
 #include <linux/version.h>
