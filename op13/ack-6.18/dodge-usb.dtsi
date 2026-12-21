@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-#include <dt-bindings/phy/phy.h>
+#include <dt-bindings/phy/phy-qcom-qmp.h>
 
 /* Keep the downstream two-node layout and use the ACK legacy wrapper.
  * Only QSCRATCH belongs to the wrapper. DWC3 owns the controller window.
@@ -21,7 +21,8 @@
 
 &dwc3_0 {
 	/delete-property/ usb-phy;
-	phys = <&eusb2_phy0>, <&usb_qmp_dp_phy PHY_TYPE_USB3>;
+	/* qmp_combo_phy_xlate takes the provider index, not a PHY type. */
+	phys = <&eusb2_phy0>, <&usb_qmp_dp_phy QMP_USB43DP_USB3_PHY>;
 	phy-names = "usb2-phy", "usb3-phy";
 };
 

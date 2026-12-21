@@ -97,6 +97,7 @@ static DEFINE_IDR(gh_rm_call_idr);
 static DEFINE_MUTEX(gh_rm_send_lock);
 
 static struct device_node *gh_rm_intc;
+static bool gh_rm_is_guest;
 static struct irq_domain *gh_rm_irq_domain;
 static u32 gh_rm_base_virq;
 
@@ -977,9 +978,9 @@ out:
 	kfree(peers_array);
 }
 
-static int gh_vm_probe(struct device *dev, struct device_node *hyp_root)
+static int gh_vm_probe(struct device *dev)
 {
-	struct device_node *node;
+	struct device_node *node __free(device_node) = NULL;
 	struct gh_vm_property temp_property = {0};
 	int vmid, owner_vmid, ret;
 	const char *vm_name;
@@ -988,9 +989,9 @@ static int gh_vm_probe(struct device *dev, struct device_node *hyp_root)
 
 	gh_init_vm_prop_table();
 
-	node = of_find_compatible_node(hyp_root, NULL, "qcom,gunyah-vm-id-1.0");
+	node = of_find_compatible_node(NULL, NULL, "qcom,gunyah-vm-id-1.0");
 	if (IS_ERR_OR_NULL(node)) {
-		node = of_find_compatible_node(hyp_root, NULL, "qcom,haven-vm-id-1.0");
+		node = of_find_compatible_node(NULL, NULL, "qcom,haven-vm-id-1.0");
 		if (IS_ERR_OR_NULL(node)) {
 			dev_err(dev, "Could not find vm-id node\n");
 			return -ENODEV;
@@ -1037,7 +1038,10 @@ static int gh_vm_probe(struct device *dev, struct device_node *hyp_root)
 
 		/* check peer to see if any VM has been bootup */
 		gh_vm_check_peer(dev, node);
-		gh_rm_register_notifier(&gh_vm_status_nb);
+		ret = gh_rm_register_notifier(&gh_vm_status_nb);
+		if (ret)
+			return ret;
+		gh_rm_is_guest = true;
 		gh_rm_core_initialized = true;
 		/* Query RM for available resources */
 		schedule_work(&gh_rm_get_svm_res_work);
@@ -1056,12 +1060,24 @@ static const struct auxiliary_device_id gh_rm_drv_id_table[] = {
 	{ }
 };
 
+static void gh_rm_release_vm(void)
+{
+	if (gh_rm_is_guest) {
+		gh_guest_pops_remove();
+		gh_rm_unregister_notifier(&gh_vm_status_nb);
+		cancel_work_sync(&gh_rm_get_svm_res_work);
+		gh_rm_is_guest = false;
+	}
+	gh_rm_core_initialized = false;
+	gunyah_rm_notifier_unregister(rm, &gh_rm_core_notifier_blk);
+}
+
 static int gh_rm_drv_probe(struct auxiliary_device *adev,
 				const struct auxiliary_device_id *adev_id)
 {
 	struct device *dev = &adev->dev;
 	struct device *rm_dev = adev->dev.parent;
-	struct device_node *node;
+	struct device_node *node __free(device_node) = NULL;
 	int ret;
 
 	/* ACK rsc_mgr hands the RM pointer through platform_data. */
@@ -1075,7 +1091,7 @@ static int gh_rm_drv_probe(struct auxiliary_device *adev,
 	 * ACK's misc device has no of_node. Use the hypervisor node for the
 	 * RM properties, matching the downstream binding.
 	 */
-	node = rm_dev->of_node;
+	node = of_node_get(rm_dev->of_node);
 	if (!node)
 		node = of_find_node_by_path("/hypervisor");
 	if (!node) {
@@ -1112,29 +1128,41 @@ static int gh_rm_drv_probe(struct auxiliary_device *adev,
 	ret = gunyah_rm_notifier_register(rm, &gh_rm_core_notifier_blk);
 	if (ret) {
 		dev_err(dev, "Failed to register to RM notifier %d\n", ret);
-		return ret;
+		goto put_intc;
 	}
 
-	/* Probe the vmid */
-	ret = gh_vm_probe(dev, node->parent);
+	ret = gh_vm_probe(dev);
 	if (ret < 0 && ret != -ENODEV)
-		return ret;
-
-	ret = gh_guest_pops_init();
-	if (ret < 0 && ret != -ENODEV)
-		return ret;
+		goto release_vm;
 
 	ret = gh_rm_setup_feature_scm_assign();
 	if (ret)
-		return ret;
+		goto release_vm;
+
+	/* Only a VM with an owner can receive guest power requests. */
+	if (gh_rm_is_guest) {
+		ret = gh_guest_pops_init();
+		if (ret)
+			dev_warn(dev, "Guest power events unavailable: %d\n", ret);
+	}
 
 	return 0;
+
+release_vm:
+	gh_rm_release_vm();
+put_intc:
+	of_node_put(gh_rm_intc);
+	gh_rm_intc = NULL;
+	gh_rm_irq_domain = NULL;
+	return ret;
 }
 
 static void gh_rm_drv_remove(struct auxiliary_device *adev)
 {
-	gh_guest_pops_remove();
-	gunyah_rm_notifier_unregister(rm, &gh_rm_core_notifier_blk);
+	gh_rm_release_vm();
+	of_node_put(gh_rm_intc);
+	gh_rm_intc = NULL;
+	gh_rm_irq_domain = NULL;
 	idr_destroy(&gh_rm_call_idr);
 }
 

@@ -342,7 +342,12 @@ def check(tree):
     expect("usb0", "power-domains", "gcc", 4)
     expect("usb0", "interconnects", "aggre1_noc", 5, 7, "mc_virt", 1, 7,
            "gem_noc", 2, 7, "config_noc", 27, 7)
-    expect("dwc3_0", "phys", "eusb2_phy0", "usb_qmp_dp_phy", 4)
+    # ACK qmp_combo_phy_xlate accepts USB3 index 0 and DP index 1.
+    strings("dwc3_0", "phy-names", ["usb2-phy usb3-phy"])
+    strings("usb_qmp_dp_phy", "compatible", ["qcom,sm8750-qmp-usb3-dp-phy"])
+    expect("eusb2_phy0", "#phy-cells", 0)
+    expect("usb_qmp_dp_phy", "#phy-cells", 1)
+    expect("dwc3_0", "phys", "eusb2_phy0", "usb_qmp_dp_phy", 0)
     expect("eusb2_phy0", "phys", "pmih010x_eusb2_repeater")
     expect("eusb2_phy0", "clocks", "tcsrcc", 2)
     expect("usb_qmp_dp_phy", "resets", "gcc", 25, "gcc", 23)

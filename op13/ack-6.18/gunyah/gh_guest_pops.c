@@ -25,11 +25,7 @@
 static struct input_dev *gh_vm_poff_input;
 static struct notifier_block rm_nb;
 
-static const struct kobj_type gh_guest_kobj_type = {
-	.sysfs_ops = &kobj_sysfs_ops,
-};
-static struct kobject gh_guest_kobj;
-
+static struct kobject *gh_guest_kobj;
 static struct wakeup_source *ws;
 
 static int gh_guest_pops_handle_stop_shutdown(u32 stop_reason)
@@ -121,25 +117,31 @@ static int gh_guest_pops_init_poff(void)
 	if (ret)
 		goto fail_register;
 
-	rm_nb.notifier_call = gh_guest_pops_rm_notifer_fn;
-	ret = gh_rm_register_notifier(&rm_nb);
-	if (ret)
-		goto fail_init;
-
+	/* The notifier can run as soon as registration succeeds. */
 	ws = wakeup_source_register(NULL, "gh_guest_pops_ws");
 	if (!ws) {
 		ret = -ENOMEM;
-		goto fail_ws;
+		goto fail_input;
 	}
+
+	rm_nb.notifier_call = gh_guest_pops_rm_notifer_fn;
+	ret = gh_rm_register_notifier(&rm_nb);
+	if (ret)
+		goto fail_notifier;
 
 	return 0;
 
-fail_ws:
-	gh_rm_unregister_notifier(&rm_nb);
-fail_init:
+fail_notifier:
+	wakeup_source_unregister(ws);
+	ws = NULL;
+fail_input:
+	/* Unregister drops the reference for a registered input device. */
 	input_unregister_device(gh_vm_poff_input);
+	gh_vm_poff_input = NULL;
+	return ret;
 fail_register:
 	input_free_device(gh_vm_poff_input);
+	gh_vm_poff_input = NULL;
 	return ret;
 }
 
@@ -179,50 +181,13 @@ static struct attribute_group attr_group = {
 	.attrs = attrs,
 };
 
-static int gh_guest_sysfs_init(void)
-{
-	int ret = 0;
-
-	ret = kobject_init_and_add(&gh_guest_kobj, &gh_guest_kobj_type,
-			kernel_kobj, "%s", "vm_set_status");
-	if (ret) {
-		pr_err("sysfs create and add failed\n");
-		ret = -ENOMEM;
-		goto error_return;
-	}
-
-	ret = sysfs_create_group(&gh_guest_kobj, &attr_group);
-	if (ret) {
-		pr_err("sysfs create group failed %d\n", ret);
-		goto error_return;
-	}
-
-	return 0;
-
-error_return:
-	if (kobject_name(&gh_guest_kobj) != NULL) {
-		kobject_del(&gh_guest_kobj);
-		kobject_put(&gh_guest_kobj);
-		memset(&gh_guest_kobj, 0, sizeof(gh_guest_kobj));
-	}
-
-	return ret;
-}
-
-static void gh_guest_sysfs_cleanup(void)
-{
-	sysfs_remove_group(&gh_guest_kobj, &attr_group);
-	kobject_del(&gh_guest_kobj);
-	kobject_put(&gh_guest_kobj);
-	memset(&gh_guest_kobj, 0, sizeof(gh_guest_kobj));
-}
-
 static void gh_guest_pops_exit_poff(void)
 {
 	gh_rm_unregister_notifier(&rm_nb);
-
+	wakeup_source_unregister(ws);
+	ws = NULL;
 	input_unregister_device(gh_vm_poff_input);
-	input_free_device(gh_vm_poff_input);
+	gh_vm_poff_input = NULL;
 }
 
 int gh_guest_pops_init(void)
@@ -230,32 +195,41 @@ int gh_guest_pops_init(void)
 	int ret;
 
 	ret = gh_guest_pops_init_poff();
-	if (ret) {
-		pr_err("Failed to initialize guest poweroff driver\n");
-		return 0;
+	if (ret)
+		return ret;
+
+	gh_guest_kobj = kobject_create_and_add("vm_set_status", kernel_kobj);
+	if (!gh_guest_kobj) {
+		ret = -ENOMEM;
+		goto fail_poff;
 	}
 
-	ret = gh_guest_sysfs_init();
-	if (ret) {
-		pr_err("Failed to init sysfs of guest_pops\n");
-		gh_guest_pops_exit_poff();
-		return 0;
-	}
+	ret = sysfs_create_group(gh_guest_kobj, &attr_group);
+	if (ret)
+		goto fail_kobj;
 
 	ret = gh_rm_vm_set_os_status(GH_RM_OS_STATUS_BOOT);
-	if (ret) {
-		pr_err("Failed to set the OS status\n");
-		gh_guest_pops_exit_poff();
-		gh_guest_sysfs_cleanup();
-	}
+	if (!ret)
+		return 0;
 
-	return 0;
+	sysfs_remove_group(gh_guest_kobj, &attr_group);
+fail_kobj:
+	kobject_put(gh_guest_kobj);
+	gh_guest_kobj = NULL;
+fail_poff:
+	gh_guest_pops_exit_poff();
+	return ret;
 }
 
 void gh_guest_pops_remove(void)
 {
+	if (!gh_guest_kobj)
+		return;
+
+	sysfs_remove_group(gh_guest_kobj, &attr_group);
+	kobject_put(gh_guest_kobj);
+	gh_guest_kobj = NULL;
 	gh_guest_pops_exit_poff();
-	gh_guest_sysfs_cleanup();
 }
 
 MODULE_LICENSE("GPL");
