@@ -391,6 +391,36 @@ wave1_makefile drivers/leds/Makefile \
     'obj-$(CONFIG_LEDS_QPNP_VIBRATOR_LDO) += leds-qpnp-vibrator-ldo.o'
 git -C "$tmp" apply --whitespace=error "$here/dlkm-wave1.patch"
 
+# TEE/KeyMint stack: QTEE shared memory bridge, QSEECOM proxy, SI-CORE and
+# the SMC Invoke compatibility driver. The ACK SCM driver is extended with
+# the downstream SMC Invoke and shm bridge entry points.
+tee_fw=drivers/firmware/qcom
+mkdir -p "$tmp/$tee_fw/si_core/xts" \
+    "$tmp/drivers/misc/smcinvoke/compat" "$tmp/drivers/misc/smcinvoke/misc" \
+    "$tmp/include/linux/firmware/qcom" "$tmp/include/linux" \
+    "$tmp/include/soc/qcom" "$tmp/include/uapi/linux"
+cp "$here/tee/si_core/"*.c "$here/tee/si_core/"*.h \
+   "$here/tee/si_core/Makefile" "$here/tee/si_core/Kconfig" "$tmp/$tee_fw/si_core/"
+cp "$here/tee/si_core/xts/"*.c "$tmp/$tee_fw/si_core/xts/"
+cp "$here/tee/qtee_shmbridge.c" "$here/tee/qtee_shmbridge_internal.h" "$tmp/$tee_fw/"
+cp "$here/tee/qseecom_proxy.c" "$tmp/drivers/misc/"
+cp "$here/tee/headers/include/linux/firmware/qcom/"*.h "$tmp/include/linux/firmware/qcom/"
+cp "$here/tee/headers/include/linux/"*.h "$tmp/include/linux/"
+cp "$here/tee/headers/include/soc/qcom/"*.h "$tmp/include/soc/qcom/"
+cp "$here/tee/headers/include/uapi/linux/"*.h "$tmp/include/uapi/linux/"
+cp "$here/tee/smcinvoke/"*.h "$tmp/drivers/misc/smcinvoke/"
+cp "$here/tee/smcinvoke/misc/"*.h "$tmp/drivers/misc/smcinvoke/misc/"
+cp "$here/tee/smcinvoke/compat/"*.c "$here/tee/smcinvoke/compat/"*.h \
+   "$tmp/drivers/misc/smcinvoke/compat/"
+cp "$here/tee/smcinvoke/Makefile" "$tmp/drivers/misc/smcinvoke/"
+for path in $tee_fw/qcom_scm.c $tee_fw/qcom_scm-smc.c \
+            include/linux/firmware/qcom/qcom_scm.h \
+            $tee_fw/Makefile $tee_fw/Kconfig drivers/misc/Makefile; do
+    git -C "$ack" show "HEAD:$path" > "$tmp/$path"
+    sed -i 's/\r$//' "$tmp/$path"
+done
+git -C "$tmp" apply --whitespace=error "$here/tee/tee-port.patch"
+
 while IFS= read -r -d '' path; do
     dest="$ack/${path#"$tmp"/}"
     if ! cmp -s "$path" "$dest"; then
