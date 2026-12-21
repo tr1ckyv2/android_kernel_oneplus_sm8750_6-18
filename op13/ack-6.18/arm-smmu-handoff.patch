@@ -1,5 +1,5 @@
 diff --git a/drivers/iommu/arm/arm-smmu/arm-smmu.c b/drivers/iommu/arm/arm-smmu/arm-smmu.c
-index 488632b..3239575 100644
+index 488632b..e5a638d 100644
 --- a/drivers/iommu/arm/arm-smmu/arm-smmu.c
 +++ b/drivers/iommu/arm/arm-smmu/arm-smmu.c
 @@ -20,6 +20,7 @@
@@ -167,7 +167,7 @@ index 488632b..3239575 100644
  static void arm_smmu_device_reset(struct arm_smmu_device *smmu)
  {
  	int i;
-@@ -1736,6 +1811,80 @@ static int arm_smmu_id_size_to_bits(int size)
+@@ -1736,6 +1811,85 @@ static int arm_smmu_id_size_to_bits(int size)
  	}
  }
  
@@ -206,6 +206,7 @@ index 488632b..3239575 100644
 +	for (i = 0; i < num_handoff_smrs; i++) {
 +		handoff_smrs[i].id = of_read_number(cell++, 1);
 +		handoff_smrs[i].mask = of_read_number(cell++, 1);
++		handoff_smrs[i].valid = true;
 +	}
 +
 +	for (i = 0; i < smmu->num_mapping_groups; i++) {
@@ -216,12 +217,15 @@ index 488632b..3239575 100644
 +		s2cr = arm_smmu_gr0_read(smmu, ARM_SMMU_GR0_S2CR(i));
 +
 +		smrs.id = FIELD_GET(ARM_SMMU_SMR_ID, smr);
-+		smrs.mask = FIELD_GET(ARM_SMMU_SMR_MASK, smr);
++		smrs.mask = FIELD_GET(ARM_SMMU_SMR_MASK,
++				      smr & ~ARM_SMMU_SMR_VALID);
 +		smrs.valid = !!(smr & ARM_SMMU_SMR_VALID);
 +		if (!smrs.valid)
 +			continue;
 +
 +		for (j = 0; j < num_handoff_smrs; j++) {
++			if (!handoff_smrs[j].valid)
++				continue;
 +			if ((handoff_smrs[j].mask & smrs.mask) != smrs.mask ||
 +			    ((handoff_smrs[j].id ^ smrs.id) & ~handoff_smrs[j].mask))
 +				continue;
@@ -234,6 +238,7 @@ index 488632b..3239575 100644
 +			smmu->s2crs[i].pinned = true;
 +			bitmap_set(smmu->context_map, smmu->s2crs[i].cbndx, 1);
 +			dev_dbg(dev, "preserved smr=0x%x s2cr=0x%x\n", smr, s2cr);
++			handoff_smrs[j].valid = false;
 +			count++;
 +			break;
 +		}
@@ -248,7 +253,7 @@ index 488632b..3239575 100644
  static int arm_smmu_device_cfg_probe(struct arm_smmu_device *smmu)
  {
  	unsigned int size;
-@@ -2221,6 +2370,10 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
+@@ -2221,6 +2375,10 @@ static int arm_smmu_device_probe(struct platform_device *pdev)
  					i, irq);
  	}
  
