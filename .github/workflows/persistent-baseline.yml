@@ -99,7 +99,7 @@ jobs:
           ln -s "$dest" "$link"
 
       - name: Update pinned external module checkout
-        if: env.TARGET == 'baseline-6.6'
+        if: env.TARGET != 'dlkm-fec'
         run: |
           set -euo pipefail
           cache="$HOME/.cache/op13-618/repos"
