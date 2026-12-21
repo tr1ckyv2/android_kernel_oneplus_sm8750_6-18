@@ -17,6 +17,7 @@
 #include "smcinvoke_object.h"
 #include "IClientEnv.h"
 #if IS_ENABLED(CONFIG_QSEECOM_COMPAT)
+#include "misc/qseecom_priv.h"
 #include "../IQSEEComCompat.h"
 #include "../IQSEEComCompatAppLoader.h"
 #include "linux/qseecom_api.h"

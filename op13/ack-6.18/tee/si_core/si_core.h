@@ -36,6 +36,11 @@ static inline void destroy_si_core_wq(void) { }
 #endif /* CONFIG_QCOM_SI_CORE_WQ */
 
 void release_user_object(struct si_object *object);
+struct si_object *erase_si_object(u32 idx);
+
+struct kobject;
+struct kobj_attribute;
+ssize_t release_show(struct kobject *kobj, struct kobj_attribute *attr, char *buf);
 
 /* ASYNC message management API. */
 

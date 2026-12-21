@@ -189,7 +189,12 @@ static inline void Object_replace(struct Object *loc, struct Object objNew)
 #define SMCINVOKE_INTERFACE_MAX_RETRY       5
 #define SMCINVOKE_INTERFACE_BUSY_WAIT_MS    5
 
+struct file;
+int smcinvoke_release_filp(struct file *filp);
 int smcinvoke_release_from_kernel_client(int fd);
+int getObjectFromHandle(int handle, struct Object *obj);
+int getHandleFromObject(struct Object obj, int *handle);
+int get_root_obj(struct Object *rootObj);
 
 int get_root_fd(int *root_fd);
 int process_invoke_request_from_kernel_client(

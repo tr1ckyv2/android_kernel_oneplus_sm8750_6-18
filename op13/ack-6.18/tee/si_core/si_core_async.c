@@ -313,7 +313,8 @@ static void call_prepare(struct si_object_invoke_ctx *oic,
 	}
 }
 
-void prepare_objects(struct si_object_invoke_ctx *oic, struct si_buffer async_buffer)
+static void prepare_objects(struct si_object_invoke_ctx *oic,
+	struct si_buffer async_buffer)
 {
 	int i;
 
