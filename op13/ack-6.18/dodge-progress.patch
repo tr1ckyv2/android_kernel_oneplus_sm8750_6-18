@@ -28,8 +28,76 @@ index 56e69b2..a764c46 100644
  }
  
  static inline bool cpu_can_disable(unsigned int cpu)
+diff --git a/drivers/firmware/psci/psci.c b/drivers/firmware/psci/psci.c
+index 38ca190..2d32190 100644
+--- a/drivers/firmware/psci/psci.c
++++ b/drivers/firmware/psci/psci.c
+@@ -10,6 +10,7 @@
+ #include <linux/arm-smccc.h>
+ #include <linux/cpuidle.h>
+ #include <linux/debugfs.h>
++#include <linux/dodge-progress.h>
+ #include <linux/errno.h>
+ #include <linux/linkage.h>
+ #include <linux/of.h>
+@@ -78,6 +79,7 @@ struct psci_0_1_function_ids get_psci_0_1_function_ids(void)
+ 
+ static u32 psci_cpu_suspend_feature;
+ static bool psci_system_reset2_supported;
++static bool psci_dodge_ramoops;
+ static bool psci_system_off2_hibernate_supported;
+ 
+ static inline bool psci_has_ext_power_state(void)
+@@ -309,14 +311,33 @@ static int get_set_conduit_method(const struct device_node *np)
+ static int psci_sys_reset(struct notifier_block *nb, unsigned long action,
+ 			  void *data)
+ {
+-	if ((reboot_mode == REBOOT_WARM || reboot_mode == REBOOT_SOFT) &&
+-	    psci_system_reset2_supported) {
++	/* Keep explicit reboot= policy and named bootloader targets intact. */
++	const char *cmd = data;
++	bool retain = psci_dodge_ramoops && psci_system_reset2_supported &&
++		      reboot_default &&
++		      reboot_mode == REBOOT_COLD &&
++		      (!cmd || !*cmd || !strcmp(cmd, "recovery"));
++	bool warm = retain || reboot_mode == REBOOT_WARM || reboot_mode == REBOOT_SOFT;
++
++	if (psci_dodge_ramoops) {
++		pr_emerg("DODGE-RESET: reset2=%d retain=%d mode=%d " DODGE_RAMCHECK_SAMPLE,
++			 psci_system_reset2_supported, retain, reboot_mode);
++		/* Complete outstanding writes to the WC ramoops mapping. */
++		mb();
++	}
++	if (warm && psci_system_reset2_supported) {
+ 		/*
+ 		 * reset_type[31] = 0 (architectural)
+ 		 * reset_type[30:0] = 0 (SYSTEM_WARM_RESET)
+ 		 * cookie = 0 (ignored by the implementation)
+ 		 */
+ 		invoke_psci_fn(PSCI_FN_NATIVE(1_1, SYSTEM_RESET2), 0, 0, 0);
++		/* A successful reset never returns. Firmware may refuse it. */
++		if (retain) {
++			pr_emerg("DODGE-RESET: SYSTEM_RESET2 returned, falling back\n");
++			mb();
++			invoke_psci_fn(PSCI_0_2_FN_SYSTEM_RESET, 0, 0, 0);
++		}
+ 	} else {
+ 		invoke_psci_fn(PSCI_0_2_FN_SYSTEM_RESET, 0, 0, 0);
+ 	}
+@@ -811,6 +832,11 @@ int __init psci_dt_init(void)
+ 
+ 	init_fn = (psci_initcall_t)matched_np->data;
+ 	ret = init_fn(np);
++	if (!ret && of_property_read_bool(np, "oneplus,ramoops-warm-reset")) {
++		psci_dodge_ramoops = true;
++		pr_info("Dodge ramoops: SYSTEM_RESET2 %s\n",
++			psci_system_reset2_supported ? "available" : "unavailable");
++	}
+ 
+ 	of_node_put(np);
+ 	return ret;
 diff --git a/fs/pstore/ram.c b/fs/pstore/ram.c
-index bc68b4d..e8c0f24 100644
+index bc68b4d..5fe24db 100644
 --- a/fs/pstore/ram.c
 +++ b/fs/pstore/ram.c
 @@ -22,6 +22,7 @@
@@ -40,15 +108,43 @@ index bc68b4d..e8c0f24 100644
  #include "internal.h"
  #include "ram_internal.h"
  
-@@ -728,6 +729,7 @@ static int ramoops_probe(struct platform_device *pdev)
+@@ -107,6 +108,7 @@ struct ramoops_context {
+ };
+ 
+ static struct platform_device *dummy;
++static bool ramoops_use_dodge_dt;
+ 
+ static int ramoops_pstore_open(struct pstore_info *psi)
+ {
+@@ -605,6 +607,8 @@ static int ramoops_init_prz(const char *name,
+ 	if (IS_ERR(*prz)) {
+ 		int err = PTR_ERR(*prz);
+ 
++		/* The shared error path frees all non-NULL zone pointers. */
++		*prz = NULL;
+ 		dev_err(dev, "failed to request %s mem region (0x%zx@0x%llx): %d\n",
+ 			name, sz, (unsigned long long)*paddr, err);
+ 		return err;
+@@ -728,13 +732,17 @@ static int ramoops_probe(struct platform_device *pdev)
  	struct ramoops_context *cxt = &oops_cxt;
  	size_t dump_mem_sz;
  	phys_addr_t paddr;
 +	bool dmesg_last = of_property_read_bool(dev_of_node(dev), "oneplus,dmesg-last");
  	int err = -EINVAL;
  
++	if (ramoops_use_dodge_dt && !dmesg_last)
++		return -ENODEV;
++
  	/*
-@@ -786,12 +788,28 @@ static int ramoops_probe(struct platform_device *pdev)
+ 	 * Only a single ramoops area allowed at a time, so fail extra
+ 	 * probes.
+ 	 */
+-	if (cxt->max_dump_cnt) {
++	if (cxt->max_dump_cnt || cxt->cprz || cxt->mprz || cxt->fprzs) {
+ 		pr_err("already initialized\n");
+ 		goto fail_out;
+ 	}
+@@ -786,12 +794,28 @@ static int ramoops_probe(struct platform_device *pdev)
  
  	dump_mem_sz = cxt->size - cxt->console_size - cxt->ftrace_size
  			- cxt->pmsg_size;
@@ -77,17 +173,46 @@ index bc68b4d..e8c0f24 100644
  	err = ramoops_init_prz("console", dev, cxt, &cxt->cprz, &paddr,
  			       cxt->console_size, 0);
  	if (err)
-@@ -973,11 +991,27 @@ static void __init ramoops_register_dummy(void)
+@@ -847,6 +871,14 @@ static int ramoops_probe(struct platform_device *pdev)
+ 		}
+ 	}
+ 
++	/* The old log is saved and no console writer is registered yet. */
++	if (dmesg_last && cxt->cprz) {
++		if (!persistent_ram_check_console(cxt->cprz))
++			dev_warn(dev, "DODGE-RAMCHECK live readback failed\n");
++		else
++			dev_info(dev, "DODGE-RAMCHECK live readback OK\n");
++	}
++
+ 	err = pstore_register(&cxt->pstore);
+ 	if (err) {
+ 		pr_err("registering with pstore failed\n");
+@@ -910,6 +942,8 @@ static struct platform_driver ramoops_driver = {
+ 
+ static inline void ramoops_unregister_dummy(void)
+ {
++	if (!dummy)
++		return;
+ 	platform_device_unregister(dummy);
+ 	dummy = NULL;
+ }
+@@ -973,11 +1007,33 @@ static void __init ramoops_register_dummy(void)
  	}
  }
  
 +static bool __init ramoops_dt_has_dmesg_last(void)
 +{
-+	struct device_node *np = of_find_compatible_node(NULL, NULL, "ramoops");
-+	bool found = np && of_property_read_bool(np, "oneplus,dmesg-last");
++	struct device_node *np;
 +
-+	of_node_put(np);
-+	return found;
++	for_each_compatible_node(np, NULL, "ramoops") {
++		if (of_device_is_available(np) &&
++		    of_property_read_bool(np, "oneplus,dmesg-last")) {
++			of_node_put(np);
++			return true;
++		}
++	}
++	return false;
 +}
 +
  static int __init ramoops_init(void)
@@ -101,12 +226,13 @@ index bc68b4d..e8c0f24 100644
 +	 * layout overrides the dodge DT layout and a second DT probe later
 +	 * reinitializes the same zones.  Let the dodge DT node own the area.
 +	 */
-+	if (!ramoops_dt_has_dmesg_last())
++	ramoops_use_dodge_dt = ramoops_dt_has_dmesg_last();
++	if (!ramoops_use_dodge_dt)
 +		ramoops_register_dummy();
  	ret = platform_driver_register(&ramoops_driver);
  	if (ret != 0)
  		ramoops_unregister_dummy();
-@@ -993,6 +1027,24 @@ static void __exit ramoops_exit(void)
+@@ -993,6 +1049,24 @@ static void __exit ramoops_exit(void)
  }
  module_exit(ramoops_exit);
  
@@ -131,6 +257,60 @@ index bc68b4d..e8c0f24 100644
  MODULE_LICENSE("GPL");
  MODULE_AUTHOR("Marco Stornelli <marco.stornelli@gmail.com>");
  MODULE_DESCRIPTION("RAM Oops/Panic logger/driver");
+diff --git a/fs/pstore/ram_core.c b/fs/pstore/ram_core.c
+index 95675d4..2b9e945 100644
+--- a/fs/pstore/ram_core.c
++++ b/fs/pstore/ram_core.c
+@@ -6,6 +6,7 @@
+ #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
+ 
+ #include <linux/device.h>
++#include <linux/dodge-progress.h>
+ #include <linux/err.h>
+ #include <linux/errno.h>
+ #include <linux/init.h>
+@@ -353,6 +354,29 @@ int notrace persistent_ram_write(struct persistent_ram_zone *prz,
+ 	return count;
+ }
+ 
++/*
++ * Dodge console only, after ZAP_OLD and before pstore registration. Use
++ * the real write path without disturbing old_log or the pmsg byte stream.
++ * Leave the sample in the console for comparison after a warm restart.
++ */
++bool persistent_ram_check_console(struct persistent_ram_zone *prz)
++{
++	static const char sample[] = DODGE_RAMCHECK_SAMPLE;
++	char copy[sizeof(sample) - 1];
++
++	if (prz->buffer_size <= sizeof(copy) ||
++	    buffer_size(prz) || buffer_start(prz))
++		return false;
++
++	persistent_ram_write(prz, sample, sizeof(copy));
++	mb();
++	memcpy_fromio(copy, prz->buffer->data, sizeof(copy));
++	return prz->buffer->sig == PERSISTENT_RAM_SIG &&
++	       buffer_size(prz) == sizeof(copy) &&
++	       buffer_start(prz) == sizeof(copy) &&
++	       !memcmp(copy, sample, sizeof(copy));
++}
++
+ int notrace persistent_ram_write_user(struct persistent_ram_zone *prz,
+ 	const void __user *s, unsigned int count)
+ {
+diff --git a/fs/pstore/ram_internal.h b/fs/pstore/ram_internal.h
+index 5f69469..a2ea268 100644
+--- a/fs/pstore/ram_internal.h
++++ b/fs/pstore/ram_internal.h
+@@ -84,6 +84,7 @@ struct persistent_ram_zone *persistent_ram_new(phys_addr_t start, size_t size,
+ 			unsigned int memtype, u32 flags, char *label);
+ void persistent_ram_free(struct persistent_ram_zone **_prz);
+ void persistent_ram_zap(struct persistent_ram_zone *prz);
++bool persistent_ram_check_console(struct persistent_ram_zone *prz);
+ 
+ int persistent_ram_write(struct persistent_ram_zone *prz, const void *s,
+ 			 unsigned int count);
 diff --git a/init/main.c b/init/main.c
 index 3516a71..30afb85 100644
 --- a/init/main.c

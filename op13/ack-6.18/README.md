@@ -128,8 +128,48 @@ requires a reader with the new layout. Capture pstore on the first
 available recovery boot, before starting Android again. A 10-second
 panic timeout is the kernel default. Boot arguments, userspace and
 watchdog resets can override it. The pstore kmsg budget is 128 KiB.
-The build checks both settings after olddefconfig, builds the patched
-ramoops object and checks the reservation in every merged tree.
+The build checks both settings after olddefconfig, compiles the patched
+ramoops and PSCI objects and checks the reservation and reset policy in
+every merged tree.
+
+#### Checking retention across a restart
+
+Only the active Dodge DT owns the reservation when it advertises
+`oneplus,dmesg-last`. The driver ignores disabled candidates and legacy
+command-line devices in this case. After copying out any previous console
+it writes a known sample through the normal console ring and reads it back
+before registering pstore. Look for `DODGE-RAMCHECK live readback OK` in
+the running 6.18 kernel's dmesg. This only checks the initial sample.
+
+The Dodge PSCI node opts in with `oneplus,ramoops-warm-reset`. On a default
+Linux restart with no target, an empty target or `recovery`, the driver
+requests SYSTEM_RESET2 warm reset if advertised. Explicit reboot policy
+and other named targets keep their usual behavior. If the new request
+returns, the driver falls back to SYSTEM_RESET. The `DODGE-RESET` message
+records intent before calling firmware. The message contains another
+sample in case the initial one has scrolled out. A barrier orders writes
+before the reset call. Firmware, watchdog resets and forced power cycles
+can still clear or damage DRAM. A stock DT lacks this opt-in.
+
+With Python 3.10+ and adb on PATH, run from this directory. Each capture
+requires a new destination. Neither command reboots the phone.
+
+```sh
+# Optional, while testing 6.18 with an authorized adb and dmesg access
+python ramoops.py --live live-618.txt
+# In the first available recovery, before another restart
+python ramoops.py --pull recovery-01
+# Offline analysis of existing raw files
+python ramoops.py console-ramoops-0 pmsg-ramoops-0
+```
+
+Keep the original binary files. The checker estimates directional bit
+changes only in likely matches for the known sample or repeated message
+prefixes. A missing match is inconclusive. A readable console can still
+wrap and lose older lines. Compare live output with the recovery copy
+from the same test. A healthy live sample followed by damaged retained
+bytes narrows the problem to the interval after the readback, including
+firmware reset and the recovery reader.
 
 The base DT trims the merged AOP/TME/UEFI dump region to end at 0x81ce4000 so
 it does not overlap the OPLUS `botloader_mem` UEFI log region. The overlap

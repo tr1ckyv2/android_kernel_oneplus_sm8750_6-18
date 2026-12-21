@@ -29,6 +29,7 @@ coverage = load("boot-readiness")
 partition = load("boot-partition-plan")
 port_inputs = load("port_inputs")
 dt = load("check-dt")
+ramoops = load("ramoops")
 RELEASE = "6.18.0-dodge-test"
 
 
@@ -452,9 +453,42 @@ class TestBundle(unittest.TestCase):
         for option in ("PANIC_TIMEOUT=10", "PSTORE_DEFAULT_KMSG_BYTES=131072",
                        "PSTORE=y", "PSTORE_RAM=y", "PSTORE_CONSOLE=y", "PSTORE_PMSG=y"):
             self.assertIn("CONFIG_" + option, config)
-        self.assertIn("PSTORE_RAM fs/pstore/ram.o", (HERE / "objects.list").read_text())
+        objects = (HERE / "objects.list").read_text().splitlines()
+        for obj in ("PSTORE_RAM fs/pstore/ram.o", "PSTORE_RAM fs/pstore/ram_core.o",
+                    "ARM_PSCI_FW drivers/firmware/psci/psci.o"):
+            self.assertIn(obj, objects)
         for name in ("dodge-soc.dtsi", "dodge-progress.patch"):
             self.assertIn("oneplus,dmesg-last", (HERE / name).read_text())
+            self.assertIn("oneplus,ramoops-warm-reset", (HERE / name).read_text())
+
+    def test_ramoops_sample(self):
+        header = (HERE / "dodge-progress.h").read_text()
+        sample = ramoops.SAMPLE
+        self.assertIn(sample.rstrip().decode(), header.replace('" \\\n\t"', ''))
+        self.assertEqual(ramoops.measure(sample * 2, sample), (2, 0, 0))
+        damaged = bytearray(sample)
+        damaged[0] ^= 0x05  # D (0x44) loses bit 2 and gains bit 0.
+        rotated = damaged[13:] + damaged[:13]
+        self.assertEqual(ramoops.measure(rotated, sample), (1, 1, 1))
+        for data in (b"", b"\0" * 1024, b"\xff" * 1024, b"Android init " * 100):
+            self.assertEqual(ramoops.measure(data, sample), (0, 0, 0))
+
+    def test_ramoops_snapshot(self):
+        dest = self.root / "capture"
+
+        def pull(argv, check):
+            self.assertEqual(argv, ["adb", "pull", "/sys/fs/pstore", str(dest)])
+            (dest / "pstore").mkdir()
+            (dest / "pstore/pmsg-ramoops-0").write_bytes(b"\0\r\n\xff")
+
+        with patch.object(sys, "argv", ["ramoops.py", "--pull", str(dest)]), \
+                patch.object(subprocess, "run", side_effect=pull), \
+                patch.object(ramoops, "report") as report:
+            ramoops.main()
+            report.assert_called_once_with(dest / "pstore/pmsg-ramoops-0")
+            with self.assertRaises(FileExistsError):
+                ramoops.main()
+        self.assertEqual((dest / "pstore/pmsg-ramoops-0").read_bytes(), b"\0\r\n\xff")
 
     def test_native_source_report_ignores_uncommitted_ports(self):
         repo = self.root / "ack"

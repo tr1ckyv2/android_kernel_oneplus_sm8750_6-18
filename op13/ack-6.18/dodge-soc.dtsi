@@ -185,6 +185,11 @@
  * records. The dodge ramoops patch puts these after the console and pmsg.
  */
 &soc {
+	/* Prefer an architectural warm reset when firmware supports it. */
+	psci {
+		oneplus,ramoops-warm-reset;
+	};
+
 	qcom_ramoops {
 		status = "disabled";
 	};

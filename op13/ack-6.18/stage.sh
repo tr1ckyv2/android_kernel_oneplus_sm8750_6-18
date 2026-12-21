@@ -220,7 +220,8 @@ git -C "$ack" show "HEAD:$qr/Makefile" > "$tmp/$qr/Makefile"
 git -C "$ack" show "HEAD:$qr/Kconfig" > "$tmp/$qr/Kconfig"
 printf '\nobj-$(CONFIG_QRTR_GUNYAH) += qrtr-gunyah.o\nqrtr-gunyah-y := gunyah.o\n' >> "$tmp/$qr/Makefile"
 printf '\nconfig QRTR_GUNYAH\n\ttristate "Gunyah IPC Router transport"\n\tdepends on QRTR && GH_RM_DRV && GH_DBL\n\thelp\n\t  QRTR transport over Gunyah doorbells and shared memory.\n' >> "$tmp/$qr/Kconfig"
-for path in fs/pstore/ram.c init/main.c arch/arm64/kernel/setup.c; do
+for path in fs/pstore/{ram.c,ram_core.c,ram_internal.h} init/main.c \
+    arch/arm64/kernel/setup.c drivers/firmware/psci/psci.c; do
     mkdir -p "$tmp/$(dirname "$path")"
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
 done

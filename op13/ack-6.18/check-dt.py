@@ -114,6 +114,12 @@ def check(tree):
         raise SystemExit(f"{tree.name} unsafe ramoops reservation")
     if read(path("soc") + "/qcom_ramoops", "status") != "disabled":
         raise SystemExit(f"{tree.name} duplicate legacy ramoops device")
+    psci = path("soc") + "/psci"
+    props = properties(psci)
+    if ("oneplus,ramoops-warm-reset" not in props or
+            not available(psci, props, read) or
+            "arm,psci-1.0" not in read(psci, "compatible").split()):
+        raise SystemExit(f"{tree.name} missing Dodge PSCI reset policy")
 
     # ACK nvmem rejects bits = <5 5> on a one-byte cell. The vendor nvmem
     # code read two bytes, so keep two bytes for sm1510_present.
