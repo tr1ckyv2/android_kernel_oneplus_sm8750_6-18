@@ -1,3 +1,35 @@
+diff --git a/arch/arm64/kernel/setup.c b/arch/arm64/kernel/setup.c
+index 56e69b2..a764c46 100644
+--- a/arch/arm64/kernel/setup.c
++++ b/arch/arm64/kernel/setup.c
+@@ -55,6 +55,8 @@
+ #include <asm/xen/hypervisor.h>
+ #include <asm/mmu_context.h>
+ 
++#include <linux/dodge-progress.h>
++
+ static int num_standard_resources;
+ static struct resource *standard_resources;
+ 
+@@ -333,6 +335,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 	arm64_memblock_init();
+ 
+ 	paging_init();
++	dodge_progress("setup:paging");
+ 
+ 	acpi_table_upgrade();
+ 
+@@ -376,6 +379,8 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 			"This indicates a broken bootloader or old kernel\n",
+ 			boot_args[1], boot_args[2], boot_args[3]);
+ 	}
++
++	dodge_progress("setup:done");
+ }
+ 
+ static inline bool cpu_can_disable(unsigned int cpu)
+diff --git a/fs/pstore/ram.c b/fs/pstore/ram.c
+index bc68b4d..e8c0f24 100644
 --- a/fs/pstore/ram.c
 +++ b/fs/pstore/ram.c
 @@ -22,6 +22,7 @@
@@ -8,7 +40,7 @@
  #include "internal.h"
  #include "ram_internal.h"
  
-@@ -728,6 +729,7 @@
+@@ -728,6 +729,7 @@ static int ramoops_probe(struct platform_device *pdev)
  	struct ramoops_context *cxt = &oops_cxt;
  	size_t dump_mem_sz;
  	phys_addr_t paddr;
@@ -16,7 +48,7 @@
  	int err = -EINVAL;
  
  	/*
-@@ -786,12 +788,28 @@
+@@ -786,12 +788,28 @@ static int ramoops_probe(struct platform_device *pdev)
  
  	dump_mem_sz = cxt->size - cxt->console_size - cxt->ftrace_size
  			- cxt->pmsg_size;
@@ -45,7 +77,36 @@
  	err = ramoops_init_prz("console", dev, cxt, &cxt->cprz, &paddr,
  			       cxt->console_size, 0);
  	if (err)
-@@ -993,6 +1011,24 @@
+@@ -973,11 +991,27 @@ static void __init ramoops_register_dummy(void)
+ 	}
+ }
+ 
++static bool __init ramoops_dt_has_dmesg_last(void)
++{
++	struct device_node *np = of_find_compatible_node(NULL, NULL, "ramoops");
++	bool found = np && of_property_read_bool(np, "oneplus,dmesg-last");
++
++	of_node_put(np);
++	return found;
++}
++
+ static int __init ramoops_init(void)
+ {
+ 	int ret;
+ 
+-	ramoops_register_dummy();
++	/*
++	 * Legacy ramoops.* command line parameters create a dummy platform
++	 * device at postcore_initcall, before the DT node is populated.  Its
++	 * layout overrides the dodge DT layout and a second DT probe later
++	 * reinitializes the same zones.  Let the dodge DT node own the area.
++	 */
++	if (!ramoops_dt_has_dmesg_last())
++		ramoops_register_dummy();
+ 	ret = platform_driver_register(&ramoops_driver);
+ 	if (ret != 0)
+ 		ramoops_unregister_dummy();
+@@ -993,6 +1027,24 @@ static void __exit ramoops_exit(void)
  }
  module_exit(ramoops_exit);
  
@@ -70,6 +131,8 @@
  MODULE_LICENSE("GPL");
  MODULE_AUTHOR("Marco Stornelli <marco.stornelli@gmail.com>");
  MODULE_DESCRIPTION("RAM Oops/Panic logger/driver");
+diff --git a/init/main.c b/init/main.c
+index 3516a71..30afb85 100644
 --- a/init/main.c
 +++ b/init/main.c
 @@ -38,6 +38,7 @@
@@ -80,7 +143,7 @@
  #include <linux/start_kernel.h>
  #include <linux/security.h>
  #include <linux/smp.h>
-@@ -713,6 +714,8 @@
+@@ -713,6 +714,8 @@ static noinline void __ref __noreturn rest_init(void)
  	struct task_struct *tsk;
  	int pid;
  
@@ -89,7 +152,7 @@
  	rcu_scheduler_starting();
  	/*
  	 * We need to spawn init first so that it obtains pid 1, however
-@@ -1052,6 +1055,7 @@
+@@ -1052,6 +1055,7 @@ void start_kernel(void)
  	setup_arch_task_struct_size();
  #endif
  	setup_arch(&command_line);
@@ -97,7 +160,7 @@
  	/* Static keys and static calls are needed by LSMs */
  	jump_label_init();
  	static_call_init();
-@@ -1091,6 +1095,7 @@
+@@ -1091,6 +1095,7 @@ void start_kernel(void)
  	sort_main_extable();
  	trap_init();
  	mm_core_init();
@@ -105,7 +168,7 @@
  	maple_tree_init();
  	poking_init();
  	ftrace_init();
-@@ -1597,6 +1602,8 @@
+@@ -1597,6 +1602,8 @@ static int __ref kernel_init(void *unused)
  {
  	int ret;
  
@@ -114,7 +177,7 @@
  	/*
  	 * Wait until kthreadd is all set-up.
  	 */
-@@ -1685,6 +1692,7 @@
+@@ -1685,6 +1692,7 @@ void __init console_on_rootfs(void)
  
  static noinline void __init kernel_init_freeable(void)
  {
@@ -122,7 +185,7 @@
  	/* Now the scheduler is fully set up and can do blocking allocations */
  	gfp_allowed_mask = __GFP_BITS_MASK;
  
-@@ -1701,11 +1709,14 @@
+@@ -1701,11 +1709,14 @@ static noinline void __init kernel_init_freeable(void)
  
  	init_mm_internals();
  
@@ -137,7 +200,7 @@
  
  	workqueue_init_topology();
  	async_init();
-@@ -1713,10 +1724,12 @@
+@@ -1713,10 +1724,12 @@ static noinline void __init kernel_init_freeable(void)
  	page_alloc_init_late();
  
  	do_basic_setup();
@@ -150,31 +213,3 @@
  	console_on_rootfs();
  
  	/*
---- a/arch/arm64/kernel/setup.c
-+++ b/arch/arm64/kernel/setup.c
-@@ -55,6 +55,8 @@
- #include <asm/xen/hypervisor.h>
- #include <asm/mmu_context.h>
- 
-+#include <linux/dodge-progress.h>
-+
- static int num_standard_resources;
- static struct resource *standard_resources;
- 
-@@ -333,6 +335,7 @@
- 	arm64_memblock_init();
- 
- 	paging_init();
-+	dodge_progress("setup:paging");
- 
- 	acpi_table_upgrade();
- 
-@@ -376,6 +379,8 @@
- 			"This indicates a broken bootloader or old kernel\n",
- 			boot_args[1], boot_args[2], boot_args[3]);
- 	}
-+
-+	dodge_progress("setup:done");
- }
- 
- static inline bool cpu_can_disable(unsigned int cpu)
