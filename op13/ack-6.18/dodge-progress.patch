@@ -8,12 +8,47 @@
  #include "internal.h"
  #include "ram_internal.h"
  
-@@ -993,6 +994,26 @@
+@@ -728,6 +729,7 @@
+ 	struct ramoops_context *cxt = &oops_cxt;
+ 	size_t dump_mem_sz;
+ 	phys_addr_t paddr;
++	bool dmesg_last = of_property_read_bool(dev_of_node(dev), "oneplus,dmesg-last");
+ 	int err = -EINVAL;
+ 
+ 	/*
+@@ -786,12 +788,28 @@
+ 
+ 	dump_mem_sz = cxt->size - cxt->console_size - cxt->ftrace_size
+ 			- cxt->pmsg_size;
++	/*
++	 * Dodge recovery reads its console at the reservation base. Keep
++	 * that ring in place and allocate complete crash records at the end.
++	 * Other trees retain the standard dmesg-first layout.
++	 */
++	if (dmesg_last) {
++		if (!cxt->record_size || !dump_mem_sz || dump_mem_sz > cxt->size ||
++		    dump_mem_sz % cxt->record_size) {
++			dev_err(dev, "invalid trailing ramoops record area\n");
++			err = -EINVAL;
++			goto fail_out;
++		}
++		paddr += cxt->size - dump_mem_sz;
++	}
+ 	err = ramoops_init_przs("dmesg", dev, cxt, &cxt->dprzs, &paddr,
+ 				dump_mem_sz, cxt->record_size,
+ 				&cxt->max_dump_cnt, 0, 0);
+ 	if (err)
+ 		goto fail_init;
+ 
++	if (dmesg_last)
++		paddr = cxt->phys_addr;
+ 	err = ramoops_init_prz("console", dev, cxt, &cxt->cprz, &paddr,
+ 			       cxt->console_size, 0);
+ 	if (err)
+@@ -993,6 +1011,24 @@
  }
  module_exit(ramoops_exit);
  
-+#include <linux/dodge-progress.h>
-+
 +#define DODGE_MARK_INIT(level, name) \
 +	static int __init dodge_mark_##name(void) \
 +	{ \

@@ -92,12 +92,18 @@ listesi yoktur. DTBO kernel/merge script yolundan üretilir.
   cihaz olmadan sınanmaz. Cihazdaki 23821/23893 ve T0/standart seçimi
   doğrulanmalıdır.
 
+DTBO boyutları ve SHA256 değerleri RPMh taşımasını içeren
+[50706528832 numaralı derlemeden](https://github.com/tr1ckyv2/android_kernel_oneplus_sm8750_6-18/actions/runs/50706528832)
+alındı. Kaynak commit `97807f9c7`, cihaz ağacı `d77b6851f`. Dört dosya da
+yerel derlemeyle birebir eşleşti. Modül karşılaştırmalarında kullanılan
+`50640503014` referansı korunuyor.
+
 | # | DTBO dosyası | Boyut | SHA256 (kısa) |
 |---:|---|---:|---|
-| 0 | `dodge-23821-sun-overlay-T0.dtbo` | 649797 | `132cdc3145cd1860...` |
-| 1 | `dodge-23821-sun-overlay.dtbo` | 651074 | `3feb726c821dcb0c...` |
-| 2 | `dodge-23893-sun-overlay-T0.dtbo` | 648984 | `f0b917928b3a05d5...` |
-| 3 | `dodge-23893-sun-overlay.dtbo` | 650421 | `6665278f17fe868a...` |
+| 0 | `dodge-23821-sun-overlay-T0.dtbo` | 649792 | `bb4577a45178a720...` |
+| 1 | `dodge-23821-sun-overlay.dtbo` | 651069 | `b36b6fcd889af946...` |
+| 2 | `dodge-23893-sun-overlay-T0.dtbo` | 648979 | `bbe734025b32a999...` |
+| 3 | `dodge-23893-sun-overlay.dtbo` | 650416 | `2be3651d4a57a1a4...` |
 
 ## DLKM yerleşimi taslağı
 

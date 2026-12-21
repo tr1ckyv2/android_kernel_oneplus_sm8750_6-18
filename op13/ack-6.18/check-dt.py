@@ -11,11 +11,40 @@ import tempfile
 from port_inputs import bindings, write_bindings
 
 
+def available(node, props, read):
+    # of_device_is_available() accepts an omitted status or "ok"/"okay".
+    return "status" not in props or read(node, "status") in ("ok", "okay")
+
+
+def check_ufs_supplier(tree, node, active_regs, properties, read):
+    resource, _, leaf = node.rpartition("/")
+    if not leaf or resource not in active_regs:
+        raise SystemExit(
+            f"{tree.name} UFS supplier {node} needs an enabled "
+            "direct apps_rsc RPMh regulator child")
+    if (read(resource, "compatible") != "qcom,rpmh-vrm-regulator" or
+            read(resource, "qcom,resource-name") != resource.split("rpmh-regulator-")[-1]):
+        raise SystemExit(f"{tree.name} unexpected UFS RPMh resource {resource}")
+    # rpmh_regulator_allocate_vreg() skips unavailable children and nodes
+    # with their own compatible. A valid phandle alone cannot supply UFS.
+    props = properties(node)
+    if not available(node, props, read):
+        raise SystemExit(f"{tree.name} disabled UFS regulator {node}")
+    if ("compatible" in props or "regulator-name" not in props or
+            not read(node, "regulator-name")):
+        raise SystemExit(f"{tree.name} invalid UFS regulator {node}")
+
+
 def check(tree):
     @functools.lru_cache(None)
     def read(path, key, kind="s"):
         return subprocess.check_output(
             ["fdtget", "-t", kind, tree, path, key], text=True).strip()
+
+    @functools.lru_cache(None)
+    def properties(node):
+        return set(subprocess.check_output(
+            ["fdtget", "-p", tree, node], text=True).split())
 
     def path(label):
         return read("/__symbols__", label)
@@ -68,18 +97,20 @@ def check(tree):
             {"qcom,token", "qcom,uncached-heap"} & display_props):
         raise SystemExit(f"{tree.name} display heap is not the verified non-secure CMA pool")
 
-    # Match the recovery's console/pmsg partition of the persistent RAM.
+    # The recovery console stays first. Four 256 KiB crash records follow
+    # the shortened pmsg ring in the same no-map reservation.
     expect("reserved_memory", "#address-cells", 2)
     expect("reserved_memory", "#size-cells", 2)
     strings("ramoops_mem", "compatible", ["ramoops"])
     expect("ramoops_mem", "reg", 8, 0x80000000, 0, 0x240000)
-    for key, value in (("console-size", 0x40000), ("pmsg-size", 0x200000),
-                       ("record-size", 0), ("ftrace-size", 0),
+    for key, value in (("console-size", 0x40000), ("pmsg-size", 0x100000),
+                       ("record-size", 0x40000), ("ftrace-size", 0),
                        ("mem-type", 0), ("ecc-size", 0)):
         expect("ramoops_mem", key, value)
-    props = subprocess.check_output(
-        ["fdtget", "-p", tree, path("ramoops_mem")], text=True).split()
-    if "no-map" not in props or "size" in props or "alloc-ranges" in props:
+    props = properties(path("ramoops_mem"))
+    if (not {"no-map", "oneplus,dmesg-last"} <= props or
+            {"size", "alloc-ranges", "reusable"} & props or
+            not available(path("ramoops_mem"), props, read)):
         raise SystemExit(f"{tree.name} unsafe ramoops reservation")
     if read(path("soc") + "/qcom_ramoops", "status") != "disabled":
         raise SystemExit(f"{tree.name} duplicate legacy ramoops device")
@@ -121,10 +152,14 @@ def check(tree):
     for i in range(8):
         expect(f"CPU{i}", "clocks", "scmi_perf", int(i >= 6))
 
-    for node in ("apps_bcm_voter", "rpmhcc", "rpmhpd"):
-        if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
-            raise SystemExit(f"RSC cannot populate {node}")
     rsc = path("apps_rsc")
+    strings("apps_rsc", "compatible", ["qcom,rpmh-rsc"])
+    if not available(rsc, properties(rsc), read):
+        raise SystemExit(f"{tree.name} disabled apps_rsc")
+    for node in ("apps_bcm_voter", "rpmhcc", "rpmhpd"):
+        if (path(node).rsplit("/", 1)[0] != rsc or
+                not available(path(node), properties(path(node)), read)):
+            raise SystemExit(f"RSC cannot populate {node}")
     rsc_children = subprocess.check_output(
         ["fdtget", "-l", str(tree), rsc], text=True).split()
     drv_children = subprocess.check_output(
@@ -148,10 +183,10 @@ def check(tree):
     if len(direct_regs) != 78:
         raise SystemExit(
             f"{tree.name} expected 78 direct RPMh regulators, found {len(direct_regs)}")
+    active_regs = set()
     for name in sorted(direct_regs):
         node = rsc + "/" + name
-        props = set(subprocess.check_output(
-            ["fdtget", "-p", str(tree), node], text=True).split())
+        props = properties(node)
         if "compatible" not in props:
             raise SystemExit(f"{tree.name} missing compatible at {node}")
         actual = read(node, "compatible")
@@ -160,8 +195,8 @@ def check(tree):
                 f"{tree.name} wrong compatible at {node}: {actual}")
         if "qcom,resource-name" not in props or not read(node, "qcom,resource-name"):
             raise SystemExit(f"{tree.name} missing RPMh resource-name at {node}")
-        if "status" in props and read(node, "status") not in ("ok", "okay"):
-            continue
+        if available(node, props, read):
+            active_regs.add(node)
     for name, compatible in (
             ("rpmh-regulator-cxlvl", "qcom,rpmh-arc-regulator"),
             ("rpmh-regulator-mmcxlvl", "qcom,rpmh-arc-regulator"),
@@ -172,9 +207,9 @@ def check(tree):
             ("rpmh-regulator-ldog3", "qcom,rpmh-vrm-regulator"),
             ("rpmh-regulator-ldob9", "qcom,rpmh-vrm-regulator"),
             ("rpmh-regulator-vrm-wcal", "qcom,rpmh-pbs-regulator")):
-        if name not in direct_regs:
+        if rsc + "/" + name not in active_regs:
             raise SystemExit(
-                f"{tree.name} missing direct legacy regulator node {name}")
+                f"{tree.name} missing or disabled legacy regulator node {name}")
         node = rsc + "/" + name
         actual = read(node, "compatible")
         if actual != compatible:
@@ -216,11 +251,6 @@ def check(tree):
     expect("aop_cmd_db_mem", "reg", 0, 0x81c60000, 0, 0x20000)
     # Stop the merged AOP/TME/UEFI dump before the OPLUS UEFI log region.
     expect("aop_tme_uefi_merged_mem", "reg", 0, 0x81c80000, 0, 0x64000)
-    strings("apps_rsc", "compatible", ["qcom,rpmh-rsc"])
-    rsc_props = set(subprocess.check_output(
-        ["fdtget", "-p", str(tree), rsc], text=True).split())
-    if "status" in rsc_props and read(rsc, "status") not in ("ok", "okay"):
-        raise SystemExit(f"{tree.name} determines apps_rsc disabled")
     strings("apps_rsc", "reg-names", ["drv-0 drv-1 drv-2"])
     expect("apps_rsc", "qcom,tcs-offset", 0xd00)
     expect("apps_rsc", "qcom,drv-id", 2)
@@ -285,7 +315,7 @@ def check(tree):
     expect("ufsphy_mem", "resets", "ufshc_mem", 0)
     expect("ufsphy_mem", "power-domains", "gcc", 2)
     expect("ufsphy_mem", "clocks", "rpmhcc", 0, "gcc", 144, "tcsrcc", 1)
-    ufs_suppliers = {}
+    ufs_suppliers = set()
     for consumer, prop, label in (
             ("ufshc_mem", "vcc-supply", "pm_humu_l17"),
             ("ufshc_mem", "vccq-supply", "pm_v8d_l1"),
@@ -297,19 +327,8 @@ def check(tree):
             ("ufsphy_mem", "vdda-qref-supply", "pm_v8i_l3"),
             ("ufsphy_mem", "vdda-refgen-supply", "pm_v6f_l1")):
         expect(consumer, prop, label)
-        parent, _, leaf = path(label).rpartition("/")
-        aggregate, _, name = parent.rpartition("/")
-        if aggregate != rsc or name not in direct_regs or not leaf:
-            raise SystemExit(
-                f"{tree.name} {consumer}.{prop} supplier {label} is not "
-                f"a direct apps_rsc RPMh regulator child")
-        aggregate_props = set(subprocess.check_output(
-            ["fdtget", "-p", str(tree), aggregate], text=True).split())
-        if ("status" in aggregate_props and
-                read(aggregate + "/" + name, "status") not in ("ok", "okay")):
-            raise SystemExit(
-                f"{tree.name} {consumer}.{prop} supplier {label} is disabled")
-        ufs_suppliers[label] = name
+        check_ufs_supplier(tree, path(label), active_regs, properties, read)
+        ufs_suppliers.add(ph(label))
     if len(ufs_suppliers) != 8:
         raise SystemExit(f"{tree.name} expected 8 distinct UFS supply regulators")
     strings("usb0", "compatible", ["qcom,dwc3"])
@@ -489,6 +508,8 @@ def check(tree):
                         ("qcom,dispcc", "dispcc"), ("qcom,camcc", "camcc"),
                         ("qcom,cambistmclkcc", "cambistmclkcc"), ("qcom,mccc", "mccc")):
         expect("debugcc", prop, label)
+    return (f"RPMh active={len(active_regs)}/{len(direct_regs)} "
+            f"UFS regulators={len(ufs_suppliers)}")
 
 
 def main():
@@ -510,8 +531,8 @@ def main():
         merged = Path(temp) / f"{board}-{overlay}.dtb"
         subprocess.run([args.overlay_tool, "-i", args.dist / (board + ".dtb"),
                         "-o", merged, args.dist / overlay], check=True)
-        check(merged)
-        return f"PASS {board} + {overlay}", bindings(merged, f"{board}+{overlay}")
+        summary = check(merged)
+        return f"PASS {board} + {overlay} {summary}", bindings(merged, f"{board}+{overlay}")
 
     cases = [(board, project, ids, suffix)
              for board in ("sun", "sun-v2", "sun-tp", "sun-tp-v2",

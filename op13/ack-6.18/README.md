@@ -15,8 +15,10 @@ defines four targets. The default branch still runs the original baseline.
   listed ARM64 objects, builds eight DTBs and four DTBOs and applies all
   32 combinations. The resulting trees are checked in temporary storage.
 * `ack-image` performs those checks before building Image and in-tree modules.
-* `aosp-boot` also installs the same-build modules and generates audited AOSP
-  first-stage module inputs and coverage reports (not flashable images).
+* `aosp-boot` also installs the same-build modules and validates the AOSP
+  first-stage inputs and pinned DTBO sizes and hashes. The artifact includes
+  `packaging-manifest.json` and `packaging-readiness.tsv`. These are staging
+  reports. The job does not produce flashable images.
 * `baseline-6.6` builds LineageOS 6.6 with the original toolchain.
 
 For local use, put sm8750, sm8750-devicetrees and sm8750-modules side by side
@@ -105,14 +107,30 @@ continue to build against our own kernel configuration. This is a source
 integration step, not a wholesale import of the vendor runtime stack.
 For local builds use `CACHE_REFERENCE_SOURCES=true`.
 
-The updated DT declares the standard upstream ramoops device in reserved
-memory, preserving the recovery-observed 0x240000 region at 0x880000000
-and the vendor console (0x40000) and pmsg (0x200000) layout. The original
-Qualcomm ramoops device is disabled in the staged DT to avoid duplication.
-The console uses write-combined memory as in the reference diagnostic
-approach. `DODGE-STAGE` checkpoints use printk, avoiding direct writes
-through a guessed linear mapping. The four PSTORE options must be built in.
-The merged-DT checker verifies the reservation, no-map and layout.
+### Early boot records
+
+The staged DT retains the recovery-observed no-map region of 0x240000 bytes
+at 0x880000000. The legacy Qualcomm ramoops node stays disabled. Upstream
+ramoops normally allocates crash records first. The dodge patch honors
+`oneplus,dmesg-last` to keep the recovery console at the original offset.
+Trees without the property retain the upstream allocation order.
+
+| Offset | Size | Use on 6.18 |
+|---|---|---|
+| 0x000000 | 0x040000 | Console with printk and `DODGE-STAGE` checkpoints |
+| 0x040000 | 0x100000 | Android pmsg |
+| 0x140000 | 0x100000 | Four 0x40000-byte oops/panic slots |
+
+Use the kernel and DTs from the same build. The 6.6 recovery can read
+the console at the original offset. It still treats the last 2 MiB as
+pmsg and can overwrite the new crash area. Reading `dmesg-ramoops-*`
+requires a reader with the new layout. Capture pstore on the first
+available recovery boot, before starting Android again. A 10-second
+panic timeout is the kernel default. Boot arguments, userspace and
+watchdog resets can override it. The pstore kmsg budget is 128 KiB.
+The build checks both settings after olddefconfig, builds the patched
+ramoops object and checks the reservation in every merged tree.
+
 The base DT trims the merged AOP/TME/UEFI dump region to end at 0x81ce4000 so
 it does not overlap the OPLUS `botloader_mem` UEFI log region. The overlap
 warning reported by `of_reserved_mem` is only a diagnostic and does not
@@ -144,7 +162,10 @@ The UFS DDR path keeps the always tag and CPU configuration uses active-only.
 Separate camera, display and PCIe offload votes remain unported.
 
 The AP RSC hosts RPMh clocks, the BCM voter, RPMh power domains and regulator
-banks. GCC uses CX and MX as parents based on the Sun GCC voltage votes.
+banks. The overlay report separates enabled banks from all 78 direct
+children. The UFS checks follow nine supply properties to eight distinct
+phandles and verify both the bank and the leaf against the legacy driver.
+GCC uses CX and MX as parents based on the Sun GCC voltage votes.
 The UFS OPPs cover 100 and 403 MHz with the vendor nine-clock layout, including
 the host's ICE clock. SCM has a crypto to DDR path. The OnePlus QMP variant
 adds QREF and REFGEN to the PHY bulk sequence. The host holds the shared reset

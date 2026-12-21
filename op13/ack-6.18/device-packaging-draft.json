@@ -113,11 +113,16 @@
       ],
       "evidence": "Decoded little-endian FDT cells from all 4 translated overlay files; base DTBs cover matching Sun/SunP msm-id values."
     },
+    "entries_source": {
+      "ci_run": "50706528832",
+      "lineage_revision": "97807f9c71fc77fa798ccf456d68542a3d20d99b",
+      "device_tree_revision": "d77b6851f0db0d2dcf8cae500489316353ee51d6"
+    },
     "entries_draft": [
-      {"index": 0, "file": "dodge-23821-sun-overlay-T0.dtbo", "size": 649797, "sha256": "132cdc3145cd18608bab3d5bef00f936b62dd1884f68db51d1cdb8b79d96c2a5", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]},
-      {"index": 1, "file": "dodge-23821-sun-overlay.dtbo", "size": 651074, "sha256": "3feb726c821dcb0ca7382928c4715ae1a29d31644a13c1a10f6f3ac91158cd90", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]},
-      {"index": 2, "file": "dodge-23893-sun-overlay-T0.dtbo", "size": 648984, "sha256": "f0b917928b3a05d53e6e20aa55d7ad4fc62a74fb4275b5a1583855cd4800235a", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]},
-      {"index": 3, "file": "dodge-23893-sun-overlay.dtbo", "size": 650421, "sha256": "6665278f17fe868a982c3496f266948193f2adcdf9474f381c5c93a9a73b478e", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]}
+      {"index": 0, "file": "dodge-23821-sun-overlay-T0.dtbo", "size": 649792, "sha256": "bb4577a45178a720933453a2e87dda70e043095400e052681386328d3b2260b9", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]},
+      {"index": 1, "file": "dodge-23821-sun-overlay.dtbo", "size": 651069, "sha256": "b36b6fcd889af9462eb4ee6828813b34ad4f19ee85f5f0a5c5e1880171987e7f", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]},
+      {"index": 2, "file": "dodge-23893-sun-overlay-T0.dtbo", "size": 648979, "sha256": "bbe734025b32a999c361196313cf524a4450e85af148ade2e1b26791603d181b", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]},
+      {"index": 3, "file": "dodge-23893-sun-overlay.dtbo", "size": 650416, "sha256": "2be3651d4a57a1a49bdafdb69e9826d52548474074249dbeaaabff10495b625b", "id": 0, "rev": 0, "custom": [0, 0, 0, 0]}
     ]
   },
   "dlkm": {

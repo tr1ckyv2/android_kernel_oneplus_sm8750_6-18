@@ -13,6 +13,7 @@ SM_DEBUGCC_SUN drivers/clk/qcom/debugcc-sun.o
 INTERCONNECT_QCOM_SM8750 drivers/interconnect/qcom/sm8750.o
 INTERCONNECT_QCOM_RPMH drivers/interconnect/qcom/icc-rpmh.o
 INTERCONNECT_QCOM_BCM_VOTER drivers/interconnect/qcom/bcm-voter.o
+PSTORE_RAM fs/pstore/ram.o
 QCOM_RPMH drivers/soc/qcom/rpmh-rsc.o
 QCOM_COMMAND_DB drivers/soc/qcom/cmd-db.o
 QCOM_LLCC drivers/soc/qcom/llcc-qcom.o

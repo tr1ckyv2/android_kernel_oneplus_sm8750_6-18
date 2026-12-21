@@ -102,6 +102,9 @@ make "${args[@]}" gki_defconfig
 (cd "$out" && bash "$ack/scripts/kconfig/merge_config.sh" -m .config "$here/dodge.config")
 make "${args[@]}" olddefconfig
 grep -qx CONFIG_DEBUG_INFO_BTF=y "$out/.config" || { echo "BTF unexpectedly disabled" >&2; exit 1; }
+for setting in PANIC_TIMEOUT=10 PSTORE_DEFAULT_KMSG_BYTES=131072; do
+    grep -qx "CONFIG_$setting" "$out/.config" || { echo "Missing CONFIG_$setting" >&2; exit 1; }
+done
 for key in PSTORE PSTORE_RAM PSTORE_CONSOLE PSTORE_PMSG \
     BLK_DEV_DM DM_VERITY DM_CRYPT DM_DEFAULT_KEY EXT4_FS F2FS_FS EROFS_FS \
     FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT ANDROID_BINDER_IPC ANDROID_BINDERFS; do
@@ -281,6 +284,15 @@ if [[ "${BUILD_IMAGE:-false}" == true ]]; then
             "$DIST_DIR/vendor-modules/device-module-check.sh"
         python3 "$here/service-modules.py" "$DIST_DIR"
         echo "Verified OnePlus service module CRCs, vermagic and load order"
+        # Run the same staging checks used before repacking. Keep the
+        # reports without duplicating the module tree in the CI artifact.
+        (
+            staging="$(mktemp -d)"
+            trap 'rm -rf -- "$staging"' EXIT
+            python3 "$here/device-package.py" "$DIST_DIR" --out "$staging/inputs"
+            cp "$staging/inputs/packaging-manifest.json" \
+               "$staging/inputs/packaging-readiness.tsv" "$DIST_DIR/"
+        )
         if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             echo "Verified OnePlus service module CRCs, vermagic and load order" \
                 >> "$GITHUB_STEP_SUMMARY"

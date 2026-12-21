@@ -28,6 +28,7 @@ bundle = load("aosp-boot-bundle")
 coverage = load("boot-readiness")
 partition = load("boot-partition-plan")
 port_inputs = load("port_inputs")
+dt = load("check-dt")
 RELEASE = "6.18.0-dodge-test"
 
 
@@ -382,7 +383,7 @@ class TestBundle(unittest.TestCase):
         self.assertIn('rsc + "/drv@2"', check)
         self.assertIn('direct apps_rsc RPMh regulator child', check)
         self.assertIn('strings("apps_rsc", "compatible", ["qcom,rpmh-rsc"])', check)
-        self.assertIn('determines apps_rsc disabled', check)
+        self.assertIn('disabled apps_rsc', check)
         root = self.root / "dt"
         files = {
             "qcom/sun-regulators.dtsi": "&apps_rsc_drv2 {\n\trpmh-regulator-test {\n\t\tcompatible = \"qcom,rpmh-vrm-regulator\";\n\t};\n};\n",
@@ -413,6 +414,47 @@ class TestBundle(unittest.TestCase):
             capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Expected one &apps_rsc_drv2 block", result.stderr)
+
+    def test_ufs_resource_and_leaf_must_both_be_available(self):
+        tree = self.root / "test.dtb"
+        bank = "/soc/rsc@16500000/rpmh-regulator-ldob17"
+        leaf = bank + "/regulator-pm-humu-l17"
+        nodes = {
+            bank: {"compatible": "qcom,rpmh-vrm-regulator", "qcom,resource-name": "ldob17"},
+            leaf: {"regulator-name": "pm_humu_l17"},
+        }
+
+        def read(node, key):
+            return nodes[node][key]
+
+        def verify():
+            active = {bank} if dt.available(bank, nodes[bank], read) else set()
+            dt.check_ufs_supplier(tree, leaf, active, nodes.__getitem__, read)
+
+        verify()  # Both status properties omitted.
+        for node in (bank, leaf):
+            for status in ("ok", "okay"):
+                with patch.dict(nodes[node], status=status):
+                    verify()
+            for status in ("disabled", "reserved", "fail"):
+                with self.subTest(node=node, status=status), patch.dict(nodes[node], status=status):
+                    with self.assertRaisesRegex(SystemExit, "UFS"):
+                        verify()
+        with patch.dict(nodes[leaf], compatible="other-driver"):
+            with self.assertRaisesRegex(SystemExit, "invalid UFS regulator"):
+                verify()
+        with patch.dict(nodes[bank], {"qcom,resource-name": "ldob9"}):
+            with self.assertRaisesRegex(SystemExit, "unexpected UFS RPMh resource"):
+                verify()
+
+    def test_dodge_boot_diagnostics(self):
+        config = (HERE / "dodge.config").read_text().splitlines()
+        for option in ("PANIC_TIMEOUT=10", "PSTORE_DEFAULT_KMSG_BYTES=131072",
+                       "PSTORE=y", "PSTORE_RAM=y", "PSTORE_CONSOLE=y", "PSTORE_PMSG=y"):
+            self.assertIn("CONFIG_" + option, config)
+        self.assertIn("PSTORE_RAM fs/pstore/ram.o", (HERE / "objects.list").read_text())
+        for name in ("dodge-soc.dtsi", "dodge-progress.patch"):
+            self.assertIn("oneplus,dmesg-last", (HERE / name).read_text())
 
     def test_native_source_report_ignores_uncommitted_ports(self):
         repo = self.root / "ack"

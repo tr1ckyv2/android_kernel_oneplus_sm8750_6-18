@@ -359,10 +359,33 @@ grep -nEi 'libfs_avb|verity|dm-verity|avb|panic|Oops|BUG:|Call trace|blocked|DOD
 
 # pstore/ramoops (varsa; yazma yok):
 adb shell 'ls -la /sys/fs/pstore' > "$E/56-pstore-list.txt" 2>&1 || true
-adb shell 'cat /sys/fs/pstore/console-ramoops* /sys/fs/pstore/pmsg-ramoops* 2>/dev/null' \
+adb pull /sys/fs/pstore "$E/pstore" > "$E/56-pstore-pull.txt" 2>&1 || true
+adb shell 'cat /sys/fs/pstore/console-ramoops* /sys/fs/pstore/dmesg-ramoops* /sys/fs/pstore/pmsg-ramoops* 2>/dev/null' \
   > "$E/57-pstore.txt" 2>&1 || true
 grep -n 'DODGE-STAGE' "$E/57-pstore.txt" > "$E/58-dodge-stage.txt" || true
 ```
+
+### Boot döngüsünde ilk recovery oturumu
+
+Android'i yeniden başlatmadan ilk erişilebilir recovery oturumunda kayıtları
+al. Windows CMD'de `platform-tools` dizininde her komutu ayrı satırda çalıştır.
+Önce `adb devices -l` ile recovery bağlantısını doğrula. Her denemede yeni
+bir klasör ve dosya numarası kullan.
+
+```bat
+adb pull /sys/fs/pstore .\pstore-618-01
+adb shell uname -r > recovery-kernel-01.txt
+adb shell "getprop ro.boot.bootreason" > bootreason-01.txt
+adb shell "grep pstore /proc/mounts && ls -la /sys/fs/pstore" > pstore-status-01.txt 2>&1
+adb shell dmesg > recovery-dmesg-01.txt 2>&1
+```
+
+Recovery'nin `uname` ve `dmesg` çıktıları o anda çalışan çekirdeğe aittir.
+Önceki açılış için `console-ramoops-*` içinde `Linux version 6.18` ve
+`DODGE-STAGE` ara. 6.6 recovery eski konsol konumunu kullanır, ancak
+yeni `dmesg-ramoops-*` alanını ayrı okuyamaz. Boş pstore, panic olup
+olmadığını tek başına göstermez. 6.18 çekirdeği, DTB'ler, DTBO'lar ve ilk
+aşama modülleri aynı derlemeden gelmelidir.
 
 Host tarafında modül kontrolü:
 
