@@ -13,7 +13,6 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PKG = ROOT / "OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package"
 AVBTOOL = ROOT / ".freebuff" / "tools" / "avbtool.py"
 EROFS_LIB = ROOT / ".freebuff" / "erofs_lib.py"
 STOCK_DIR = ROOT / ".freebuff" / "ota_stock"
@@ -97,11 +96,17 @@ def parse_avb_part(mod, avb, path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--package", default=str(DEFAULT_PKG))
+    parser.add_argument("--package")
     parser.add_argument("--require-fec-parity", action="store_true",
                         help="fail if libfec 'fec' is unavailable for byte check")
     args = parser.parse_args()
-    pkg = Path(args.package)
+    lock_mod = load_module("inputs_lock_verify_local", INPUTS_LOCK_LIB)
+    try:
+        lock, lock_sha = lock_mod.load_lock_file(LOCK_FILE)
+    except lock_mod.LockError as exc:
+        check(False, f"inputs lock: {exc}")
+    boot = lock["aosp_boot"]
+    pkg = Path(args.package) if args.package else ROOT / lock_mod.package_name(lock)
     if not pkg.is_absolute():
         pkg = ROOT / pkg
     check(pkg.is_dir(), f"package directory missing: {pkg}")
@@ -120,10 +125,10 @@ def main():
           "inputs lock flag")
 
     artifact = ROOT / manifest["source_artifact"]
-    check(manifest["source_artifact"] == ".freebuff/aosp-boot-50657632135",
+    check(manifest["source_artifact"] == ".freebuff/" + lock_mod.artifact_dir_name(lock),
           "source artifact")
-    check(manifest["ci_run"] == "50657632135" and
-          manifest["commit"] == "a8624a1e5", "ci/commit")
+    check(manifest["ci_run"] == str(boot["run_id"]) and
+          manifest["commit"] == boot["run_head_sha"][:9], "ci/commit")
     check(artifact.is_dir(), "artifact missing")
     release = (artifact / "kernel.release").read_text().strip()
     check(manifest["kernel_release"] == release, "kernel release")
@@ -133,11 +138,9 @@ def main():
         if len(parts) == 2:
             revisions[parts[0]] = parts[1]
     check(manifest["revisions"] == revisions and
-          revisions["lineage"][:9] == manifest["commit"], "revisions")
+          revisions.get("lineage") == boot["run_head_sha"], "revisions")
 
-    lock_mod = load_module("inputs_lock_verify_local", INPUTS_LOCK_LIB)
     try:
-        lock, lock_sha = lock_mod.load_lock_file(LOCK_FILE)
         lock_mod.verify_artifact_tree(lock, artifact)
         lock_mod.verify_ota_tree(lock, STOCK_DIR, OTA_MANIFEST)
     except lock_mod.LockError as exc:
@@ -206,9 +209,20 @@ def main():
 
     # ---- module sources and metadata ----
     moddir = artifact / "aosp-kernel" / "lib" / "modules" / release
+    required = {
+        "system_dlkm": {"6lowpan.ko"},
+        "vendor_dlkm": {"msm_sysstats.ko", "qseecom_proxy.ko", "si_core_module.ko",
+                        "mem_object.ko", "smcinvoke_dlkm.ko"},
+    }
+    sizes = set()
     for partition, info in (("system_dlkm", sys_info), ("vendor_dlkm", ven_info)):
+        names = {rec["name"] for rec in info["modules"]}
+        check(required[partition] <= names, f"{partition}: missing required modules")
         for rec in info["modules"]:
+            sizes.add(rec["this_module_size"])
             src = ROOT / rec["source"]
+            check(src.resolve().is_relative_to(artifact.resolve()) and
+                  src.name == rec["name"], f"{partition}: unexpected module source {src}")
             check(src.is_file(), f"{partition}: source missing {rec['source']}")
             data = src.read_bytes()
             check(len(data) == rec["size"] and sha(data) == rec["sha256"],
@@ -238,6 +252,7 @@ def main():
         check("etc/build.prop" in files and "etc/fs_config_dirs" in files and
               "etc/fs_config_files" in files, f"{partition}: etc files")
 
+    check(len(sizes) == 1 and min(sizes) > 0, "inconsistent this_module sizes")
     # system_dlkm load order and dependency-safe ordering.
     sys_files = erofs_files(erofs, sys_orig)
     load_names = sys_files["lib/modules/modules.load"].decode().splitlines()

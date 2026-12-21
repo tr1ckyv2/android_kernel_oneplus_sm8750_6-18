@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -49,6 +50,11 @@ def artifact_dir_name(lock):
     return f"aosp-boot-{lock['aosp_boot']['run_id']}"
 
 
+def package_name(lock):
+    commit = lock["aosp_boot"]["run_head_sha"][:9]
+    return f"OnePlus13-dodge-ACK-6.18-{commit}-dlkm-package"
+
+
 def load_lock_file(path):
     path = Path(path)
     if not path.is_file():
@@ -64,10 +70,17 @@ def load_lock_file(path):
         if not isinstance(lock.get(key), dict):
             fail(f"lock section missing: {key}")
     boot = lock["aosp_boot"]
-    for key in ("run_id", "artifact_name", "artifact_id", "artifact_zip_size",
+    for key in ("run_id", "run_head_sha", "artifact_name", "artifact_id", "artifact_zip_size",
                 "artifact_zip_sha256", "tree_sha256", "files"):
         if key not in boot:
             fail(f"aosp_boot field missing: {key}")
+    if type(boot["run_id"]) is not int or boot["run_id"] <= 0:
+        fail("invalid aosp_boot run id")
+    if not re.fullmatch(r"[0-9a-f]{40}", str(boot["run_head_sha"])):
+        fail("invalid aosp_boot run_head_sha")
+    if not re.fullmatch(rf"op13-aosp-boot-{boot['run_id']}-[1-9][0-9]*",
+                        str(boot["artifact_name"])):
+        fail("artifact name does not match aosp_boot run")
     if not isinstance(boot["files"], dict) or not boot["files"]:
         fail("aosp_boot files must be a non-empty object")
     ota = lock["ota"]
@@ -230,6 +243,8 @@ def fetch_artifact_zip(lock, repo, token, dest):
         fail(f"bad artifact API response: {exc}")
     artifact_id = select_artifact_id(data, boot["artifact_name"],
                                      boot["run_id"])
+    if artifact_id != boot["artifact_id"]:
+        fail("artifact id does not match lock")
     print(f"fetching pinned aosp-boot artifact {boot['artifact_name']} "
           f"(id={artifact_id}, run={boot['run_id']})")
     curl_download(f"https://api.github.com/repos/{repo}/actions/artifacts/"
@@ -269,6 +284,31 @@ def install_cache(temp, cache_dir, lock_sha):
     os.replace(str(temp), str(cache_dir))
 
 
+def reuse_ota(lock, temp):
+    """A new kernel pin need not download an unchanged LineageOS OTA again."""
+    for entry in sorted(temp.parent.iterdir()):
+        if not re.fullmatch("[0-9a-f]{16}", entry.name):
+            continue
+        images, manifest = entry / "ota_stock", entry / "ota_manifest.bin"
+        marker = entry / CACHE_MARKER
+        if any(p.is_symlink() for p in (entry, images, manifest, marker)):
+            continue
+        if not marker.is_file():
+            continue
+        try:
+            verify_ota_tree(lock, images, manifest)
+        except (LockError, OSError):
+            continue
+        dest = temp / "ota_stock"
+        dest.mkdir()
+        for name in lock["ota"]["images"]:
+            shutil.copyfile(images / name, dest / name)
+        shutil.copyfile(manifest, temp / "ota_manifest.bin")
+        print(f"reused verified OTA from {entry.name}")
+        return True
+    return False
+
+
 def populate_cache(lock, lock_sha, cache_dir, repo, token):
     cache_dir = Path(cache_dir)
     cache_base = cache_dir.parent
@@ -281,7 +321,8 @@ def populate_cache(lock, lock_sha, cache_dir, repo, token):
         extract_zip(zip_path, artifact_dir)
         zip_path.unlink()
         verify_artifact_tree(lock, artifact_dir)
-        fetch_ota(lock, temp)
+        if not reuse_ota(lock, temp):
+            fetch_ota(lock, temp)
         verify_ota_tree(lock, temp / "ota_stock", temp / "ota_manifest.bin")
         install_cache(temp, cache_dir, lock_sha)
         temp = None

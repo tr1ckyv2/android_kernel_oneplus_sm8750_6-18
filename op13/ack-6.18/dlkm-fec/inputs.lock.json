@@ -2,157 +2,165 @@
   "schema": 1,
   "description": "Pinned inputs for OnePlus 13 (dodge) ACK 6.18 DLKM FEC rebuilds. Cached persistently on runner actions-618; SHA256 checked before use.",
   "aosp_boot": {
-    "run_id": 50657632135,
-    "run_head_sha": "a8624a1e5e78a14c49fe5115d50f65e07fd4fd93",
-    "artifact_id": 17379580089,
-    "artifact_name": "op13-aosp-boot-50657632135-1",
-    "artifact_zip_size": 52311168,
-    "artifact_zip_sha256": "d17ff654db290449b78986c033ffdc7e26d8aa8129e12d7764ac28b762da5c10",
-    "tree_sha256": "226e678897e6224b35028550fdb50fcd53bb55e397e9b75def567c7ec8644830",
+    "run_id": 50900704201,
+    "run_head_sha": "ddb2c3fa0bcbfbbc4ec9bb8f572e4ac1c09506a0",
+    "artifact_id": 17480359118,
+    "artifact_name": "op13-aosp-boot-50900704201-1",
+    "artifact_zip_size": 52451139,
+    "artifact_zip_sha256": "be59e0bfdac5e040bacb23de397841291bbab01ecf376779dd2d97ec0c151d00",
+    "tree_sha256": "11dfb885f9297e44f2761f40eac202cdd8f5acdcadf63d3c752901afbd88a2c3",
     "files": {
       "Image": {
         "size": 43268608,
-        "sha256": "de7172c8c6321892ca11e3010fe8e9c6eb297b8d2c633e44de76478729517c15"
+        "sha256": "3919cdf1d3b459841138efdf3f0eb1979c4317d9b7347510854461073bd4db25"
       },
       "Module.symvers": {
-        "size": 1199661,
-        "sha256": "ea444fe30d90f619befc54469721e6d913ad4ad9571cc7dcbc30d8e650fca4a4"
+        "size": 1202572,
+        "sha256": "acd693bcd3bb6562de5370cdeebaf80993c64c83200268b56e3a8ce5cb7fc2e5"
       },
       "System.map": {
-        "size": 7226086,
-        "sha256": "5b0d1980c9ccab94ec0db1f449e8a5cfe344f2a8789ab85ee9f9c3f4ccc46de8"
+        "size": 7226151,
+        "sha256": "b6964bdef1a38c11c732f1f03f188c1c8937fbde8f9a1b25e6119d2cc67d9a86"
       },
       "aosp-all-depmod.log": {
         "size": 0,
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "aosp-all-modules.tsv": {
-        "size": 74084,
-        "sha256": "abc79c99308dad4d3ae8008ef690d58803a12e6c07fb063e8b01e41d2be248b7"
+        "size": 76036,
+        "sha256": "a032d3be512c6bff2ed6f42fcdc23af8d37a6920e8bcbd432adf397ea8b54660"
+      },
+      "aosp-first-stage-depmod.log": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "aosp-first-stage-modules.tsv": {
+        "size": 19737,
+        "sha256": "aa7cabc612539537b745470ceb63b1ece056b078480eba92b7180e52c7c45b6e"
       },
       "aosp-first-stage/lib/modules/arm_smmu.ko": {
-        "size": 132353,
-        "sha256": "3fd899b80c3eeb4a8b455617fb18c71e01e8ddec208c11d0e57bd0c6c313f9ed"
+        "size": 135225,
+        "sha256": "c01f6435bd30100292b8ecf585bfe7befedfea7a1e6fecaeef4d4ff021f9d388"
       },
       "aosp-first-stage/lib/modules/aux-bridge.ko": {
         "size": 18457,
-        "sha256": "157b2deee0dd1a4bb98cf47174168531650f34fc410b95dc28a7fa91e338103b"
+        "sha256": "1b680ba9f3ca176d7ebcabcf154144a730eb6499f52bae5ab6de5362e2aa0ac4"
       },
       "aosp-first-stage/lib/modules/cambistmclkcc-sun.ko": {
         "size": 28649,
-        "sha256": "3b3888e6160016d0d8582891045b9797337583fbf63589dc4f90b09338689812"
+        "sha256": "9ec1901c12d0268074892fb8e6c24abb961581f700ba54eccbed501eafb4e9e5"
       },
       "aosp-first-stage/lib/modules/camcc-sun.ko": {
         "size": 80585,
-        "sha256": "804ec1e3927cf5b2ea196ffe2ba3002d25d2deeb6cded1f262b9e89fcae0bf6d"
+        "sha256": "b27afd5d33b0bbf9b41326334b65fc9a330ef33822811a24feaba9d7af3ed1a3"
       },
       "aosp-first-stage/lib/modules/clk-qcom.ko": {
         "size": 247945,
-        "sha256": "758453d9cc129265b459dd3c737e24fa3bf6e228a4dbed753ab10572a2acae76"
+        "sha256": "b5d376a22eaf5490a7d5edd3d4cff9ee98d220f2fdc71f4ec5c0683069c74d88"
       },
       "aosp-first-stage/lib/modules/clk-rpmh.ko": {
         "size": 92537,
-        "sha256": "29a4688636054957d73b69f54b8e1d6d15be50f3782ace25091e5d4565bfde23"
+        "sha256": "5995594d2d42f28c1d5c6221d09c92917026ece6eb7b24a71a09ec1c525e2915"
       },
       "aosp-first-stage/lib/modules/clk-scmi.ko": {
         "size": 26193,
-        "sha256": "b24cbd9f8437ff5180fff2314b9726350aa0b81b1adbb4ed07f31a010aaaa29c"
+        "sha256": "827feb3715eae6a6fd3f7466d2cb1d39eda805750309431a80a6d4c4c8acc96e"
       },
       "aosp-first-stage/lib/modules/cmd-db.ko": {
         "size": 20305,
-        "sha256": "335ea85193aed28b4c8c4dd0a6f7a5b25bea04e4253037d1e892eb9b1601f0f2"
+        "sha256": "a90719eb1676522712e8bcd6edcdf292b1623f93810cfd22da86923fa3465d6f"
       },
       "aosp-first-stage/lib/modules/cqhci.ko": {
         "size": 49417,
-        "sha256": "c47aa5e735478bc5b83ccf8308a15a08e2dcdef459b0d5f252fc311e337d50b1"
+        "sha256": "6b16fd1c73b4aa0859efd450ecc910219f7cf9f6b27a2e2b2c4dd5f01126f0b6"
       },
       "aosp-first-stage/lib/modules/dispcc-sun.ko": {
         "size": 71041,
-        "sha256": "4326c24a7f7b2211d554118ff6260e4a63272acf00dc959afd7c129aec702277"
+        "sha256": "14b11abbf8132f7a5066975126e629e32174c94b674e6a153ed559e2233692f8"
       },
       "aosp-first-stage/lib/modules/dwc3-qcom-legacy.ko": {
         "size": 37417,
-        "sha256": "f33a976fbd55373e6997c537d00dac0114c15e6e8405ad77653065931e4999c2"
+        "sha256": "af8869c7b46265e6c18a2af29b8f5e4daa0937be05dc173d68bc40083f0f7c18"
       },
       "aosp-first-stage/lib/modules/dwc3-qcom.ko": {
         "size": 32657,
-        "sha256": "fa15d70a18a670f80a4cb768a83c7a171bff3321a9c5bf5a9b64f5d9b01fc347"
+        "sha256": "db10dc60639c76a90acdc8c68696ae0558bfba4a6258f3f50697c17844d01c9b"
       },
       "aosp-first-stage/lib/modules/evacc-sun.ko": {
         "size": 27737,
-        "sha256": "e9a2fa69166bdbaf7db8de8b9fa2d9f2a3844dabf44f59e1b1c0ad90f471375b"
+        "sha256": "0b47dba102b82891efaa44e202986e02ec381299a1a828abe0c374e381386efd"
       },
       "aosp-first-stage/lib/modules/gcc-sm8750.ko": {
         "size": 103393,
-        "sha256": "2e4f34f148f8774718c27eb5be2d2b73144ae820f3fef0ac0d2e043d201b132f"
+        "sha256": "0802614d266197d18934a6d83b3542a4ff807ad8a7183c0de25f220f9436beb3"
       },
       "aosp-first-stage/lib/modules/gh_dbl.ko": {
         "size": 31825,
-        "sha256": "6fca696543b1fd431447b3f3183f40c280fdc9b5a021caad00b8d411fef7d5a9"
+        "sha256": "7da50936f742ca31c73472230c315d81c71fbf15815abb6bf52000e856174c14"
       },
       "aosp-first-stage/lib/modules/gh_msgq.ko": {
         "size": 33025,
-        "sha256": "1e10dd851a943f70372ec919b8c1d1c174826021ca648769d500621e8936ab32"
+        "sha256": "5a8d221c994aedf2624f3ce195ba08e2db31d46d7a85e549d00d13fed35dd626"
       },
       "aosp-first-stage/lib/modules/gh_rm_drv.ko": {
-        "size": 214097,
-        "sha256": "5214f0c9dd7a7e8193b10a20c09331aac2435922ee2c8b79888e8f66183a9af1"
+        "size": 214593,
+        "sha256": "e38140e93e4144b019ee82494b186a19c2467f1d5ae4a0bfae6695f5b1637b7e"
       },
       "aosp-first-stage/lib/modules/gpi.ko": {
         "size": 56177,
-        "sha256": "7e1c112453f704ebd008e3660adef1b8e06f03366026a3797e132052cc76d042"
+        "sha256": "9f8d9c662cfc5fd813b208fe4c48e3a49e20f3d993f7dbf9017e801b5f35d655"
       },
       "aosp-first-stage/lib/modules/gpucc-sun.ko": {
         "size": 38209,
-        "sha256": "d8c4420a1415df9192a6d1e724268f8d6e596622d4c7a83d512d31cfa8856f1a"
+        "sha256": "d8237418707c0437ae9ab6cae10ba32e57deaad90e8c68800f8f87932a5bd419"
       },
       "aosp-first-stage/lib/modules/i2c-qcom-geni.ko": {
         "size": 40721,
-        "sha256": "77eb62f4ff977ab78ef39df1ee53645696a6228c37345b8f35a2e62da17318ac"
+        "sha256": "4e14e0910438df16e499ee739a6788f1899198c43a33f729bb4d397e91c5935e"
       },
       "aosp-first-stage/lib/modules/icc-bcm-voter.ko": {
         "size": 20521,
-        "sha256": "6f05c081a2b3b032c72c728b0d727dc1e00f02a95469053621df3fedb87760d5"
+        "sha256": "00da242d07eab9196453e640f5bfde347acc7c6f55e5c7137753e93c2f37468f"
       },
       "aosp-first-stage/lib/modules/icc-clk.ko": {
         "size": 16961,
-        "sha256": "4386d236f1cad7e1e27f7235653c502bf0fa96f785fe0b9a7442b56735fbc533"
+        "sha256": "796ecbeef7b56fad1d0bd85f3dec381b0fb5034aaad84bfd871ea845ac4c2b53"
       },
       "aosp-first-stage/lib/modules/icc-rpmh.ko": {
         "size": 21081,
-        "sha256": "ac851914a25a4c2d3b2b28a2372a389fbdfeab7dc3175b3de20f13b73dc6c908"
+        "sha256": "6b27be46be9a9333f0b618de4e5bd848a75be8147ed3f0ebe7d7b2a2be458ca4"
       },
       "aosp-first-stage/lib/modules/iommu-logger.ko": {
         "size": 17537,
-        "sha256": "dbe1dd44ce9c5f500f3b243a44ec9de2629c4247e0647115e189074430700b3d"
+        "sha256": "aa415290c0a081d702d9da3eaadbe6ae7634d30f300e77b9cdf19c45f19e9643"
       },
       "aosp-first-stage/lib/modules/llcc-qcom.ko": {
         "size": 65593,
-        "sha256": "ff2165a583e9af9fd55da6677aca0cdb3f4b25d96810ac0dd2c891de476345b7"
+        "sha256": "cb41e61a367a969509b91614e7a07a157b522003fadb8e0c8a231e3175c675bf"
       },
       "aosp-first-stage/lib/modules/mdt_loader.ko": {
         "size": 18305,
-        "sha256": "68c7f116fee4b41c4f570f91b4106eeb2e4f0df47c9e16fd7ee586b12eed64a1"
+        "sha256": "2feca48478019683f597e1196a3f69102333e639f354a646cc1d193a57c88813"
       },
       "aosp-first-stage/lib/modules/mem_buf.ko": {
         "size": 96521,
-        "sha256": "96d930a015aeaa0ffcf5fb799ab30097a97ed2763692fc5d8408b86ce9200be4"
+        "sha256": "6b2e05b0a75589f5de33ef82dfb6b5775ef31c17b675b38b4a730034f810628a"
       },
       "aosp-first-stage/lib/modules/mem_buf_dev.ko": {
         "size": 179353,
-        "sha256": "ebd878bbb3d5f68ce3e8d1f214cac89c68679bc11fcb7541d8c25842610ae7bb"
+        "sha256": "6629fed9d4999af27d8cf7b103a5b65c0f07547aebca2a9642cf60a7ac25e11c"
       },
       "aosp-first-stage/lib/modules/mem_buf_msgq.ko": {
         "size": 37385,
-        "sha256": "a9bd27a9d87f6e6c21c93bab2e94fcdd77cb05ae0c83e2e929b4230b71d112c8"
+        "sha256": "5bdc7bd7339789ea6168b4320ce1dec6139f75cb2f413c4180c6e95a4455feab"
       },
       "aosp-first-stage/lib/modules/modules.alias": {
-        "size": 37490,
-        "sha256": "e88ca02805f58974c8aa809378a95c3ec3189a1384da4940b99503a935d3b92c"
+        "size": 37598,
+        "sha256": "ab6f5f0ba1f761beb0e1d980ccfdb0343ccfac07c935255a1bcdcefb9a91b591"
       },
       "aosp-first-stage/lib/modules/modules.alias.bin": {
-        "size": 37327,
-        "sha256": "77906eba456110957eddf6c15292a6aa2a395e63a7e2664dd1f983a765b4aedc"
+        "size": 37392,
+        "sha256": "84f6d2c86c380bb8506d1ffa9132d5fc701c976a91655f6829a79f2b5402a2f1"
       },
       "aosp-first-stage/lib/modules/modules.builtin": {
         "size": 21407,
@@ -171,12 +179,12 @@
         "sha256": "34ffb6cae2e5e12858d6ebb0fa44632a3351bb3b72d05e84248b8f5ab39c6f5b"
       },
       "aosp-first-stage/lib/modules/modules.dep": {
-        "size": 2614,
-        "sha256": "d53867944604baa5c20e52ba12f827a6d65cbeadb9dcebf4fc8d898c0b4c8c7e"
+        "size": 2652,
+        "sha256": "e95cc76a141ba9c5767ddf0831e14feb6c45cc5a78fcfca4c18f8283391a4d83"
       },
       "aosp-first-stage/lib/modules/modules.dep.bin": {
-        "size": 6080,
-        "sha256": "dfa93d7af2b8c0ddfc28bba1863a1c11dd207db9dfa1ebd9de23f42228473e2a"
+        "size": 6118,
+        "sha256": "e471888ed96e563f75b9e773af5ea4a691babdd553c8d961a26bc8e92eb599c2"
       },
       "aosp-first-stage/lib/modules/modules.devname": {
         "size": 0,
@@ -195,1296 +203,1304 @@
         "sha256": "18b3d72237eba4a80379bb3c5d48655c7edc340a3f576a552ba9b803a502b9e9"
       },
       "aosp-first-stage/lib/modules/modules.symbols": {
-        "size": 20664,
-        "sha256": "45d0d41a6e6c66285afd6380b56190356cd746dbe168e8b708fd910c139af7ee"
+        "size": 21294,
+        "sha256": "fe1e657596feb934e6d366bf092592f97a9b4d78deaf2b660ed718cd3f100b59"
       },
       "aosp-first-stage/lib/modules/modules.symbols.bin": {
-        "size": 25014,
-        "sha256": "d3e41280688709bf3e6dfc0f89388976d7af887386e348eae3c12998f7c5335f"
+        "size": 25616,
+        "sha256": "08bcf882e6c4da2307ecf122dd29bc25b615fa57df4496fa61d3ff0edf5dc55d"
       },
       "aosp-first-stage/lib/modules/nvmem_qcom-spmi-sdam.ko": {
         "size": 15377,
-        "sha256": "de6b3db8f3fb10772a92cacf6eb1d4c157ed17b8c3a1f9f56c752bac04ef8eb3"
+        "sha256": "a0b8b49f223dbe63e73bcdb7a24f8312fb0f797dc0c5186593ff4f7922923ef3"
       },
       "aosp-first-stage/lib/modules/nvmem_qfprom.ko": {
         "size": 28409,
-        "sha256": "d2fb740c76f6c328f3a2e279d7ca748a9a5a6a27e82d11d647f0ced94dc00907"
+        "sha256": "071d976e41de882f61b0390ea94dc49ebb39c980cf20c3b12ce8c8fa9183e37e"
       },
       "aosp-first-stage/lib/modules/phy-qcom-eusb2-repeater.ko": {
         "size": 18793,
-        "sha256": "193cdf09521be59d4762291f9d0923ace94df8322d5aee16b71dec8f17861792"
+        "sha256": "59d4b6c18def87fbec0b13526c177493dc1a7ac7cf23dc9bcaff20734994d3b3"
       },
       "aosp-first-stage/lib/modules/phy-qcom-m31-eusb2.ko": {
         "size": 21065,
-        "sha256": "7e035b3eca4d5314779fa45bcec52fc583d1f2ee6646330ffc47e1e337d9fa23"
+        "sha256": "0eac080b528cc454560c168129b7d081b890fe5ceb5d4dfec83452aa0f8c27ac"
       },
       "aosp-first-stage/lib/modules/phy-qcom-qmp-combo.ko": {
         "size": 155737,
-        "sha256": "b452619bc61a96f36d022d3eec3d3333ef6008f223c7db42b0aa4a8ffd77a462"
+        "sha256": "8dcf5bb5e3b4d94fa106dc87a8f25f48c5112c0bae9b7dc3d633fe61292e3857"
       },
       "aosp-first-stage/lib/modules/phy-qcom-qmp-ufs.ko": {
         "size": 101025,
-        "sha256": "9061de238eb76b1ac94220623913cfac7ad4e7fc79db092c54433bd8893d684c"
+        "sha256": "f4dc348cdb582a17291007eeee97304d4ae008bf3442847c54349643d8e70823"
       },
       "aosp-first-stage/lib/modules/phy-qcom-qmp-usbc.ko": {
         "size": 52057,
-        "sha256": "a609e9203e3657c4cb1746f09ac6f1019a0e77a69634305adee9e1b5c48902e1"
+        "sha256": "9232a60779bd46db29244bf5c5a8a737c43bef235de2cd137d6cbe1fc80ffe88"
       },
       "aosp-first-stage/lib/modules/pinctrl-msm.ko": {
         "size": 56057,
-        "sha256": "f31a190efb9829969031ff2a2ba18f3626d5b311fc5ed24e1ea40b3c91746c03"
+        "sha256": "8ba0f67a4bc94dfe9d95a3f728deffb329648b4b83d8a418454b0851af587be2"
       },
       "aosp-first-stage/lib/modules/pinctrl-spmi-gpio.ko": {
         "size": 61049,
-        "sha256": "3cf058e84343cc967e37dd332629573ead392d30fa611b10371e9cd9c85546b6"
+        "sha256": "3f8448b9d3d361b6f4d488b57685b1cd7a01ae1f9c27fe628532fe400a4a94af"
       },
       "aosp-first-stage/lib/modules/pinctrl-spmi-mpp.ko": {
         "size": 38265,
-        "sha256": "488d2064be056a0da4c0fb420f3ecc7ca912170f74f286a7fcb5f53a8dd7dad3"
+        "sha256": "0f0528b0ccdb3f834e963f4f019421337ee9a0b4212ecf56efe94bb7372b1465"
       },
       "aosp-first-stage/lib/modules/pinctrl-sun.ko": {
         "size": 150985,
-        "sha256": "1b522b3bc69615f974d9305267a1cd295ab42054c9a4a3db40f26e3aa7a1c63b"
+        "sha256": "a9e4f5858fc97948a8669657520eac1ebfdc82aa6bc1231c579b83f658bbc107"
       },
       "aosp-first-stage/lib/modules/pm8941-pwrkey.ko": {
         "size": 24601,
-        "sha256": "bf5dca6f4e063e531071be1b9652c2459b9b66f93239d14355329d7d1f80a321"
+        "sha256": "bf6b157eaa857eaa3894d3e5c21cca0a675c79f0dcbce7a0bc27e96ed09d5efa"
       },
       "aosp-first-stage/lib/modules/pmic-pon-log.ko": {
         "size": 28457,
-        "sha256": "8176b6ffd9c323eed5f3a775e10df26690fe04b8c487dac45de474c266c9faae"
+        "sha256": "1cbbcc18b61b5668a3528b5df6bc251eb3402932931712c96903371ed1977af9"
       },
       "aosp-first-stage/lib/modules/proxy-consumer.ko": {
         "size": 22953,
-        "sha256": "352688f7e12f01cacaf250618081886bc6095d371226c13fe0fe764434a85015"
+        "sha256": "a612a25d65a784ed70a0c03f9cec069ecb51f6413b33fdfc8a42cbdd6a23d059"
       },
       "aosp-first-stage/lib/modules/qcom-ipcc.ko": {
         "size": 25001,
-        "sha256": "7aa41dadcf48f3baf40798a15752a5182b795c7c34ee0c4cb5628c35204b74d7"
+        "sha256": "93f5d4449fb9eb2f2571de91dd263bec37d4d2a1c6a0f17fc202e32676ad89d2"
       },
       "aosp-first-stage/lib/modules/qcom-pdc.ko": {
         "size": 28233,
-        "sha256": "7eec5444f2f6ee741831e087f37f25dd350336663616c28e5a1920ad1a7369bf"
+        "sha256": "2c009e83540bf2d1a3113de05e11ce4814d1ff63bed6450b471a0b68cc90845d"
       },
       "aosp-first-stage/lib/modules/qcom-pon.ko": {
         "size": 15433,
-        "sha256": "9cca7b392b5d37c2756de52896870c252313b1564e43576af0ce9df0b157f2bf"
+        "sha256": "fbd84cf41c88842a0e2235e21e77242fe16c10730dc4bdb8761e87a53be7c18a"
       },
       "aosp-first-stage/lib/modules/qcom-reboot-reason.ko": {
         "size": 15873,
-        "sha256": "fa305485827f8c2b9e288f857409695ccc65d1de5049805a0dd10ae556415461"
+        "sha256": "f13ee462bdcd82ed89a0192f9221267823ba8cd61b3daa06d13cdaaa110cb27e"
       },
       "aosp-first-stage/lib/modules/qcom-rpmh-regulator-legacy.ko": {
         "size": 53513,
-        "sha256": "8c193333b73947983e94593f56978235529d2a905eca9bdf2cf5f748594f14d7"
+        "sha256": "21361a35495d3301b3e228d7c291c575a7530395e4537d7526a95e89419bfc14"
       },
       "aosp-first-stage/lib/modules/qcom-rpmh-regulator.ko": {
         "size": 117305,
-        "sha256": "b4ce85489053cd660aade1b6ec87fa23c5661254091fefbb18089fd8e26f40c4"
+        "sha256": "0fe42a2488c579d7796c522239200bcca4da82b54053c8f3438be9281c4f03e8"
       },
       "aosp-first-stage/lib/modules/qcom-scm.ko": {
-        "size": 112457,
-        "sha256": "25a6bef725cee938f318da22ecb56cf33ff8bf8dc4a1c7de64c02a12c0a04f17"
+        "size": 139489,
+        "sha256": "5f7def5b6472ead53ce53eab743b0f2defc294ec8b43411ef4b0104d55ad86bd"
       },
       "aosp-first-stage/lib/modules/qcom-spmi-pmic.ko": {
         "size": 30105,
-        "sha256": "a05b93bf574a576b7de278932f1a85c6ffd15a2cf5770aa98fe7e2b252531d95"
+        "sha256": "2ef3faac1de09520a2b623d3d381388820463793b0bd5b322bbfb990e03817e1"
       },
       "aosp-first-stage/lib/modules/qcom-spmi-temp-alarm.ko": {
         "size": 29241,
-        "sha256": "3e7a9c64ac4dbe0fbbce9184d820ffce9d62a35d48e143039b7a4487caebfb78"
+        "sha256": "04c94b4060db79511178c92b7c1975295f486c2894ef45ac6019b30198415e79"
       },
       "aosp-first-stage/lib/modules/qcom_aoss.ko": {
         "size": 47641,
-        "sha256": "9a17d1f24c0b97e3b6ed7372f8685a15c986ff0e1e440a89c5a923f8a677b0fd"
+        "sha256": "004552f803fb32755451342e3abb70f04d128001d55802f5a1f65f89e6abe288"
       },
       "aosp-first-stage/lib/modules/qcom_cpucp.ko": {
         "size": 18617,
-        "sha256": "92584281952a7ab80ad6fe712c3dbd1ff983e1d4f4b3bad1717ebbb4f5b4e1db"
+        "sha256": "22bb51110f6626282372fb8bdaaaf0acc892839e411a9a6d213607818b980fbd"
       },
       "aosp-first-stage/lib/modules/qcom_dma_heaps.ko": {
         "size": 67801,
-        "sha256": "3449c43ac0b55cf0878a385f0abc337e8892b1455b124a4cd9cd5f43f17a84e7"
+        "sha256": "b09049f5e427ec19073b751f8e756d649fe35823fedc5665a03435848bb8518d"
       },
       "aosp-first-stage/lib/modules/qcom_hwspinlock.ko": {
         "size": 22089,
-        "sha256": "ed4c4f2afe954740aa11b00ad1cdfc7d1252d095628503deee54a83561cddf99"
+        "sha256": "c13561b1393032a70e39561d96e18abfd29780edd979ebc376c7b6a43dcfbf58"
       },
       "aosp-first-stage/lib/modules/qcom_ice.ko": {
         "size": 38073,
-        "sha256": "cb5fb06cfe88d5494cd870a8c2b4568fcb40121edf1d3a2c634db01dc679c854"
+        "sha256": "dde2359724b6dbc525bb952083139c1b5b08e2853c3035f397580f40be16be74"
       },
       "aosp-first-stage/lib/modules/qcom_iommu_util.ko": {
-        "size": 25705,
-        "sha256": "f75489ee186abdc5b83529dbdef96b3dfe7f70ddc97ebcc67155083e98d3b657"
+        "size": 25841,
+        "sha256": "7a858e35fe65bcd44cc204af606a6b9457741d27cda3d16b48e4440deb6a358b"
       },
       "aosp-first-stage/lib/modules/qcom_rpmh.ko": {
         "size": 62025,
-        "sha256": "1d19785a72a76c04ff2fcf8d97ba740b2f34166a939f0b86ea8c09b2aa011a6f"
+        "sha256": "51d630744bf738888fe1496d1dbd0ca4aa1cf781af7938350b141e671e7d07bc"
       },
       "aosp-first-stage/lib/modules/qcom_scmi_client.ko": {
         "size": 18521,
-        "sha256": "9fb66bf4c5c0090174a8d626150a8d465ea243d5d5a04f58c210684987b0bbb1"
+        "sha256": "3b349d1886f1b133c3ffcf07f41baaae683230b7fb5a41b4e29e84325cdbe7a6"
       },
       "aosp-first-stage/lib/modules/qcom_scmi_vendor.ko": {
         "size": 18521,
-        "sha256": "c7494c6de6a0f3c90ca86dceaa0e82545b1ddd445ce50141c2cb409750b437af"
+        "sha256": "2140c427742c17130de791b408effeff01644dc716d1df70e5637fb0323d29ce"
       },
       "aosp-first-stage/lib/modules/qcom_tsens.ko": {
         "size": 100305,
-        "sha256": "73f32a1a4192b1f4a689770d86afe54dfc415bbeff0b73ee4a7dbc1f0624bace"
+        "sha256": "ba84833df738b56c70664f8adb9fadfa22b0f99b81f7c2290ee3b043e5e4bd96"
       },
       "aosp-first-stage/lib/modules/qcom_tzmem.ko": {
         "size": 23177,
-        "sha256": "02b011e5eea9541c9d023f3ef4626e4c9b6f3133ac5b5ccfed7cf8fc509897f6"
+        "sha256": "701dc64971259ace11748b45f3d3d55c4d5793d7fde2384de7e2748289ca958f"
       },
       "aosp-first-stage/lib/modules/qnoc-sm8750.ko": {
         "size": 90905,
-        "sha256": "c57fe18e33bc148e76f9120961f12c27e9f80951e213c03b3b5faaed5b3f4d53"
+        "sha256": "b1d2c379b8a1ca919311e102b731d8735983b47909be796be78b88d033b0ebcb"
       },
       "aosp-first-stage/lib/modules/qrtr-gunyah.ko": {
         "size": 37561,
-        "sha256": "a3defae7566078cea1a6fea65799636335b270e165c624d72f6fcf8126928554"
+        "sha256": "e879f4c5bee3eb7f2e8e3356d115ec09702419e82e6f1d64fcef975ef431af24"
       },
       "aosp-first-stage/lib/modules/qrtr.ko": {
         "size": 94905,
-        "sha256": "ac33393da0591d5061fcae9d2e4f554e4ff858ae1e7ae45bf086153a0b3677ce"
+        "sha256": "cb50a6bd310fab9d30cdaac48ad5a8561c904c6c192f32dbe0ace006f066472d"
       },
       "aosp-first-stage/lib/modules/reboot-mode.ko": {
         "size": 17889,
-        "sha256": "5c89029f2ac9bf8cdbda28e19fe674bfa675113e20b3bc0389094ee7dc7ed3e6"
+        "sha256": "2bc816af3e89cb91313c8918bcfb675ceb785269cf4fa0075314432f308cfda7"
       },
       "aosp-first-stage/lib/modules/rpmhpd.ko": {
         "size": 83753,
-        "sha256": "804abe340f1098abbe99c99f95135cc508288ca3df9f8b5141aacd8555744f4e"
+        "sha256": "adeafbd2a37853b02fda9f8407edd5c1ddceb8f4a820feb1829843c309c5b1f2"
       },
       "aosp-first-stage/lib/modules/rtc-pm8xxx.ko": {
         "size": 26225,
-        "sha256": "5f7030dc815ad343ee81ab1c357fbe6132a986a0144d7afc0e9c30be04028a05"
+        "sha256": "da8c733f223ec64190f63d2b072335ed78f1214777ce9db263f8521909b3a2a3"
       },
       "aosp-first-stage/lib/modules/scmi-core.ko": {
         "size": 36609,
-        "sha256": "05786737ece0d22cc486e92cee115f758bf21d3fb220bafd86f72bd68a804656"
+        "sha256": "cdae0def2213423a487d4e2f2263017acabeddc2445a05f23c00fe79790f6725"
       },
       "aosp-first-stage/lib/modules/scmi-cpufreq.ko": {
         "size": 32777,
-        "sha256": "2fb986717cf67e001803dd85f7270bf44f6eab1703cbc5daa8694b69a2dee61d"
+        "sha256": "3c19fe979e5756e6361619db325e630841397e9ebb4ebec37821c1faebf4d03a"
       },
       "aosp-first-stage/lib/modules/scmi-module.ko": {
         "size": 298401,
-        "sha256": "7f687d8d6e998507c72ce29a9be01db320f08ec04f7c62bd48b25b72cd44f266"
+        "sha256": "5cf86c3ea999a382f0b348542cdf0403e2b699b6e6c7adfa57066b7856dd9dff"
       },
       "aosp-first-stage/lib/modules/scmi_transport_mailbox.ko": {
         "size": 30521,
-        "sha256": "891f04e0249f20d92eec8e0de350637a8ce3123daa1b533aa301dd3f81c4ab44"
+        "sha256": "70625db3470ac70dc35519e1d77d486cf351ffe736de55c299632b3998463bf9"
       },
       "aosp-first-stage/lib/modules/sdhci-msm.ko": {
         "size": 68873,
-        "sha256": "5fec87221183920e305243821060724156d976f48c8c2bc070839a6bf5edb915"
+        "sha256": "65a9253ea2297bdf79b09f720942161e7a844a3d0a1968de6c8539a7de892b39"
       },
       "aosp-first-stage/lib/modules/secure_buffer.ko": {
         "size": 36057,
-        "sha256": "0706829a02340e7fd79fbc09c6f95c06abeed62c5a2b0c983497d6cb500746d9"
+        "sha256": "0ee5e4045a69681cfe35cdf23d794ed95a623ecfe82f437883f0d933ffa06894"
       },
       "aosp-first-stage/lib/modules/sg.ko": {
         "size": 78513,
-        "sha256": "256f839f6d70fe6850b6a0b060c67d89402b80cdc8b68041445f89c48f6dfee0"
+        "sha256": "ee62a9b6f69c07718b3a3b5b2a9145b9697b6d4da7769d49d37b426707f6ee7e"
       },
       "aosp-first-stage/lib/modules/smem.ko": {
         "size": 33689,
-        "sha256": "5e24eba3d2741f041d36d3e5e3e23edb4e411ee5e2438764c5eb4b43953d2b21"
+        "sha256": "4539cfe7e87f48e4deea5b3c6b7ba636a9d4a8d29b6fee3cf28578750a35faf9"
       },
       "aosp-first-stage/lib/modules/smp2p.ko": {
         "size": 56329,
-        "sha256": "45863ad081ed9a2eefeda8cb254d72fef2b06bf278d8c2f6b20df92948f3e15d"
+        "sha256": "34f9cf1d197dcfc38acba141c7cfda61934b1ab5b3e8c0d6252c05f9e955e88b"
       },
       "aosp-first-stage/lib/modules/socinfo.ko": {
         "size": 45881,
-        "sha256": "0069663ca29619e5bdfd8ca33b3d164d5d78895b2f1fc21a467e3c71610a3a84"
+        "sha256": "4f00979e8470446c30a59ab3645ab3ee8c93630952a21ef08a3f138aab6229f5"
       },
       "aosp-first-stage/lib/modules/spi-geni-qcom.ko": {
         "size": 39273,
-        "sha256": "dcf4be247b20c65f5df56095f7b97272c285cdbd676d6733ed55a17a53402c03"
+        "sha256": "3309e10e48b27d0556125063e8fadc61f70e33821b8dee79f384e7cc254688fb"
       },
       "aosp-first-stage/lib/modules/spmi-pmic-arb.ko": {
         "size": 57529,
-        "sha256": "6e6273d63709a6f53645c27b6f01308a1d4f6503599898a22eb73a03a6b6e658"
+        "sha256": "faa9f969d8552606a81d785d08ed517f5ab0348ab92abd16f638b018487ea6bb"
       },
       "aosp-first-stage/lib/modules/tcsrcc-sun.ko": {
         "size": 15417,
-        "sha256": "0e3f0d6596ce8d45aed0fd64a2d2d6fb44946e8e1feb495291bf6ff761530dc9"
+        "sha256": "a3225de7aad64ebca2e822b2e014bbb44737e05c5ab8df7f1a9fdb83881493e9"
       },
       "aosp-first-stage/lib/modules/ufs-qcom.ko": {
         "size": 80897,
-        "sha256": "21c78273c8964d2287366c35f4e3c50d0ced5053c12d66406516ab7686ef990b"
+        "sha256": "92e20c4e447c336ebd163b6c1e4318bb8758f5e18794b6952d466132e652fd53"
       },
       "aosp-first-stage/lib/modules/videocc-sun.ko": {
         "size": 32953,
-        "sha256": "30a1a4160c470c021a9c406f2fbae30ba4bad7b1d6fbbac74adf89ac876ab87f"
-      },
-      "aosp-first-stage-depmod.log": {
-        "size": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      },
-      "aosp-first-stage-modules.tsv": {
-        "size": 19737,
-        "sha256": "ae1103156bba5d342c0eb41b80f7fe36b207b342f09203af1512e3404fa292cf"
+        "sha256": "5167f84d807d8915f57a6a5e036f56b345a5a07774e65139b84fd3ff6f2b56f2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/arch/arm64/geniezone/gzvm.ko": {
         "size": 118337,
-        "sha256": "97fcc8fbf9c612d4ad02c2348b662e4ddfc092fecf991f807940cdcb378fc2df"
+        "sha256": "39243fe3295d569f4d122ee3160a2a0329b044e244a1b8f8dea9da55bb6c6926"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/android/tests/binder_alloc_kunit.ko": {
         "size": 37009,
-        "sha256": "a31f49b3f5b603ad05aaa63ddda832d8cbf95f59962a5dbcba710e1a3f2f08ec"
+        "sha256": "9ec9b8eaf506a2bbca2fc5ada77112eb4459764ec3feb23668b0a5eb41e12e56"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/base/regmap/regmap-kunit.ko": {
         "size": 209897,
-        "sha256": "b193340a3c020b8a90c8c1fc5adf6bedc53bfa5a027d86ef377d37e92c15ddb3"
+        "sha256": "ddd08cbcd575f92ea0d8c8f71330160ee37e40c48899133779a2f3c8e94d1c4a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/base/regmap/regmap-ram.ko": {
         "size": 14161,
-        "sha256": "4a964c7c32f0c41f041222df5898c81baf74e572dfae644f5dbab1174b3e4adf"
+        "sha256": "b117b80b3bf5b0511a9dd3d7efe8dd96d616fa2ecb93b1e8012d28dd078aa670"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/base/regmap/regmap-raw-ram.ko": {
         "size": 14665,
-        "sha256": "a8483acdbe0ba53dd2d1c91ccc4f0c7ed8b3bf21c2f808a50bd44be8b8b6661f"
+        "sha256": "ed43caa7be01cb5e9c598d0ea3f6e0d573265296532303c90e01b98f3f3f1e07"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/block/virtio_blk.ko": {
         "size": 56777,
-        "sha256": "2fdffa0e73770c695d7bd039169b3dc8f5ec3e96bb10785599157061e09982b8"
+        "sha256": "5f2a641469ce2d25507447a66397fe06cfa390bc64fbd39b72c783d42700e37f"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/block/zram/zram.ko": {
         "size": 159961,
-        "sha256": "c9d076cf5e58522914696a0f0c433e58648e145e5de4389621d8e2bbb09c9c92"
+        "sha256": "637d8e475a795cb9622f4dbdb41eb72177536e5be226fa942440e3cafda3a6b3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/bluetooth/btbcm.ko": {
         "size": 48081,
-        "sha256": "14cf54b0a4c7656ebfbc9d5f8448538126cb7b398a3225bdf593410e7c54c8c8"
+        "sha256": "e2034a8a2a05e2f958b773a3418bc1ac51faf8adc5d5d61dd9332a4c4f4f26f1"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/bluetooth/btqca.ko": {
         "size": 47553,
-        "sha256": "8f626b07fc480ecdf76b8f1fac32264dff5a1123f3a5bc584da7d9046b05b6b1"
+        "sha256": "84697aa0d6a9c0fe9e43b7302a82bb143563ece83c5c3e89a01de96173fc3716"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/bluetooth/btsdio.ko": {
         "size": 30041,
-        "sha256": "1823af238d316bbee7a230bc569cb79131a64b9846a40a01142d69efdcada133"
+        "sha256": "048fb299e85506d35a865c57a78aacca253274b99443e5c7bdb7d4c0f5e198af"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/bluetooth/hci_uart.ko": {
         "size": 186265,
-        "sha256": "6835c3c88bc62bfd0ad088b9209667e25928bb9b6b30393572133419e10854ee"
+        "sha256": "1a6574e8e09e4b09c8f5af07268d989197e5fefea2646f07bac9b18a53bccd41"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/bus/mhi/host/mhi.ko": {
         "size": 208209,
-        "sha256": "73a14b4147b59504f91dbaf4e26f2c3f7c1abe0f697c09db35a0e33f01bca608"
+        "sha256": "8857605468f92679504d32231b486ab677dca3ced27909d0c08ce8af7deb07fd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/char/hw_random/cctrng.ko": {
         "size": 26817,
-        "sha256": "1259c524f4364f895db66309574fa8508bd102b4b58298f04e62982f42ef8579"
+        "sha256": "ee4bca8785f45cb3c25e3064ae77201ce46e400d97d610772531b6da2b7643de"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/char/virtio_console.ko": {
         "size": 71649,
-        "sha256": "be0c1e54795ca9850686fc21fabd0f425d722db89f92bab570498772a5dabb1d"
+        "sha256": "caab39b0b4982eee2d5a73fd748c97c842705f46eab7f3f041a3c6c816f3ac88"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/clk-gate_test.ko": {
         "size": 64217,
-        "sha256": "ab33197f564d3aff6a0f7d80911c29c53522dcae95cba6045e797bc362aa0c39"
+        "sha256": "e3cac83ab51b785e2ffecfd3e180a0f1402ec0abaa40cfad6c4b2dc67d87062e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/clk-scmi.ko": {
         "size": 26193,
-        "sha256": "b24cbd9f8437ff5180fff2314b9726350aa0b81b1adbb4ed07f31a010aaaa29c"
+        "sha256": "827feb3715eae6a6fd3f7466d2cb1d39eda805750309431a80a6d4c4c8acc96e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/clk-test.ko": {
         "size": 257801,
-        "sha256": "112980f7f15ffc8649694a6686f8b8f0deff7166c91974abbddb765a21faee47"
+        "sha256": "5ab78bf93b59cb2e8788754c5f206066d2827b9c6466e40c25c16f076126809f"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/clk_kunit_helpers.ko": {
         "size": 19513,
-        "sha256": "069302bab61fb9dc24f820dfc18d8e1e5cb5e7fc29cab329c5c9c5a421287896"
+        "sha256": "ebd303c6099e5dc682a9f4a5806502458767f2156ff08f2e1ddc1258b87eccc1"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/cambistmclkcc-sun.ko": {
         "size": 28649,
-        "sha256": "3b3888e6160016d0d8582891045b9797337583fbf63589dc4f90b09338689812"
+        "sha256": "9ec1901c12d0268074892fb8e6c24abb961581f700ba54eccbed501eafb4e9e5"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/camcc-sun.ko": {
         "size": 80585,
-        "sha256": "804ec1e3927cf5b2ea196ffe2ba3002d25d2deeb6cded1f262b9e89fcae0bf6d"
+        "sha256": "b27afd5d33b0bbf9b41326334b65fc9a330ef33822811a24feaba9d7af3ed1a3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/clk-debug.ko": {
         "size": 29009,
-        "sha256": "0a03eaf51bffe3a3489e70d185c0f71851fdd7febeda6d769c26282b0e62c1e9"
+        "sha256": "4403024aa5eb9583ab2b52008a9bd2e39c90372d4de169c7e8ece184f111436b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/clk-qcom.ko": {
         "size": 247945,
-        "sha256": "758453d9cc129265b459dd3c737e24fa3bf6e228a4dbed753ab10572a2acae76"
+        "sha256": "b5d376a22eaf5490a7d5edd3d4cff9ee98d220f2fdc71f4ec5c0683069c74d88"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/clk-rpmh.ko": {
         "size": 92537,
-        "sha256": "29a4688636054957d73b69f54b8e1d6d15be50f3782ace25091e5d4565bfde23"
+        "sha256": "5995594d2d42f28c1d5c6221d09c92917026ece6eb7b24a71a09ec1c525e2915"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/debugcc-sun.ko": {
         "size": 58497,
-        "sha256": "a951e31b55baa55dbb2f4a6f81fcee9c0daa1e098c38fd5e8d6580ccfa5d47d9"
+        "sha256": "9bfd54ab61d7656783896e025e3c01ff936476c66df80cbeab8351234aed91c6"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/dispcc-sun.ko": {
         "size": 71041,
-        "sha256": "4326c24a7f7b2211d554118ff6260e4a63272acf00dc959afd7c129aec702277"
+        "sha256": "14b11abbf8132f7a5066975126e629e32174c94b674e6a153ed559e2233692f8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/evacc-sun.ko": {
         "size": 27737,
-        "sha256": "e9a2fa69166bdbaf7db8de8b9fa2d9f2a3844dabf44f59e1b1c0ad90f471375b"
+        "sha256": "0b47dba102b82891efaa44e202986e02ec381299a1a828abe0c374e381386efd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/gcc-sm8750.ko": {
         "size": 103393,
-        "sha256": "2e4f34f148f8774718c27eb5be2d2b73144ae820f3fef0ac0d2e043d201b132f"
+        "sha256": "0802614d266197d18934a6d83b3542a4ff807ad8a7183c0de25f220f9436beb3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/gpucc-sun.ko": {
         "size": 38209,
-        "sha256": "d8c4420a1415df9192a6d1e724268f8d6e596622d4c7a83d512d31cfa8856f1a"
+        "sha256": "d8237418707c0437ae9ab6cae10ba32e57deaad90e8c68800f8f87932a5bd419"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/tcsrcc-sun.ko": {
         "size": 15417,
-        "sha256": "0e3f0d6596ce8d45aed0fd64a2d2d6fb44946e8e1feb495291bf6ff761530dc9"
+        "sha256": "a3225de7aad64ebca2e822b2e014bbb44737e05c5ab8df7f1a9fdb83881493e9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/clk/qcom/videocc-sun.ko": {
         "size": 32953,
-        "sha256": "30a1a4160c470c021a9c406f2fbae30ba4bad7b1d6fbbac74adf89ac876ab87f"
+        "sha256": "5167f84d807d8915f57a6a5e036f56b345a5a07774e65139b84fd3ff6f2b56f2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/cpufreq/scmi-cpufreq.ko": {
         "size": 32777,
-        "sha256": "2fb986717cf67e001803dd85f7270bf44f6eab1703cbc5daa8694b69a2dee61d"
+        "sha256": "3c19fe979e5756e6361619db325e630841397e9ebb4ebec37821c1faebf4d03a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/cpuidle/governors/qcom_lpm.ko": {
         "size": 91169,
-        "sha256": "f279661f9dd98d0bc5dd9e7736b0d75203e6bda0bdb08550f4debc6bc7bb50dc"
+        "sha256": "81f8672578b066164bbaf728ed6eb7f27aec7095b830584c244229c33af8723b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/crypto/qcom-rng.ko": {
         "size": 21161,
-        "sha256": "96474be9df49d1583fe31d36c9ee83a156f22206f12827708d5b85559b222661"
-      },
-      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/dma/qcom/bam_dma.ko": {
-        "size": 43873,
-        "sha256": "c1c191f80a79fabcb0ef1d7d9134bb3f84e0676f5b47056c85bcb6a3a7952bbc"
-      },
-      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/dma/qcom/gpi.ko": {
-        "size": 56177,
-        "sha256": "7e1c112453f704ebd008e3660adef1b8e06f03366026a3797e132052cc76d042"
-      },
-      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/dma/qcom/msm_gpi.ko": {
-        "size": 123745,
-        "sha256": "6e232dea386b5687a8128839a0c8b205f7a629cf0c3afa4195461925685836c9"
+        "sha256": "d41abcd7e445afd93d24450cc6843b5c50f2561f9d1aea524ddf60731ca495c9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/dma-buf/heaps/qcom_dma_heaps.ko": {
         "size": 67801,
-        "sha256": "3449c43ac0b55cf0878a385f0abc337e8892b1455b124a4cd9cd5f43f17a84e7"
+        "sha256": "b09049f5e427ec19073b751f8e756d649fe35823fedc5665a03435848bb8518d"
+      },
+      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/dma/qcom/bam_dma.ko": {
+        "size": 43873,
+        "sha256": "1c90c220bdda642a5f5127401cc1f89cf48471ab50aef2a4a459b575ad1d6037"
+      },
+      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/dma/qcom/gpi.ko": {
+        "size": 56177,
+        "sha256": "9f8d9c662cfc5fd813b208fe4c48e3a49e20f3d993f7dbf9017e801b5f35d655"
+      },
+      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/dma/qcom/msm_gpi.ko": {
+        "size": 123745,
+        "sha256": "a609f345b2a3cfb9f611cd13898b6aa13b20548392bbf22511cb64aadc061721"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/arm_scmi/qcom_scmi_client.ko": {
         "size": 18521,
-        "sha256": "9fb66bf4c5c0090174a8d626150a8d465ea243d5d5a04f58c210684987b0bbb1"
+        "sha256": "3b349d1886f1b133c3ffcf07f41baaae683230b7fb5a41b4e29e84325cdbe7a6"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/arm_scmi/qcom_scmi_vendor.ko": {
         "size": 18521,
-        "sha256": "c7494c6de6a0f3c90ca86dceaa0e82545b1ddd445ce50141c2cb409750b437af"
+        "sha256": "2140c427742c17130de791b408effeff01644dc716d1df70e5637fb0323d29ce"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/arm_scmi/scmi-core.ko": {
         "size": 36609,
-        "sha256": "05786737ece0d22cc486e92cee115f758bf21d3fb220bafd86f72bd68a804656"
+        "sha256": "cdae0def2213423a487d4e2f2263017acabeddc2445a05f23c00fe79790f6725"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/arm_scmi/scmi-module.ko": {
         "size": 298401,
-        "sha256": "7f687d8d6e998507c72ce29a9be01db320f08ec04f7c62bd48b25b72cd44f266"
+        "sha256": "5cf86c3ea999a382f0b348542cdf0403e2b699b6e6c7adfa57066b7856dd9dff"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/arm_scmi/transports/scmi_transport_mailbox.ko": {
         "size": 30521,
-        "sha256": "891f04e0249f20d92eec8e0de350637a8ce3123daa1b533aa301dd3f81c4ab44"
+        "sha256": "70625db3470ac70dc35519e1d77d486cf351ffe736de55c299632b3998463bf9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/arm_scmi/transports/scmi_transport_smc.ko": {
         "size": 25249,
-        "sha256": "68caa1276aac172f683b2119d0f56ab082a9b232afd5f4c4f83b7ff5379c0d62"
+        "sha256": "a67904ccf7fc2abd722784866df8c94a7bce4397e81599976855a479a646df9e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/qcom/qcom-scm.ko": {
-        "size": 112457,
-        "sha256": "25a6bef725cee938f318da22ecb56cf33ff8bf8dc4a1c7de64c02a12c0a04f17"
+        "size": 139489,
+        "sha256": "5f7def5b6472ead53ce53eab743b0f2defc294ec8b43411ef4b0104d55ad86bd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/qcom/qcom_tzmem.ko": {
         "size": 23177,
-        "sha256": "02b011e5eea9541c9d023f3ef4626e4c9b6f3133ac5b5ccfed7cf8fc509897f6"
+        "sha256": "701dc64971259ace11748b45f3d3d55c4d5793d7fde2384de7e2748289ca958f"
+      },
+      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/qcom/si_core/mem_object.ko": {
+        "size": 32969,
+        "sha256": "213931d10bb7db1de79bccf57a5e85d29c6b6c85cec2e2d1cb06aa9d86c09a01"
+      },
+      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/firmware/qcom/si_core/si_core_module.ko": {
+        "size": 56313,
+        "sha256": "4c4243f12e45c3ecaf532a27a8e017c43112a79928bc9da2e62876ae6a34ae06"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/gnss/gnss.ko": {
         "size": 33113,
-        "sha256": "ec6733f27dd5b131dce79ef9e05da937ad91669c9053f4e26b35336fee5399dc"
+        "sha256": "bf9051570e2fe60fec8e5f45c4e5798d6c4175e7b253614012fd854e96cbfbd8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/gpu/drm/bridge/aux-bridge.ko": {
         "size": 18457,
-        "sha256": "157b2deee0dd1a4bb98cf47174168531650f34fc410b95dc28a7fa91e338103b"
+        "sha256": "1b680ba9f3ca176d7ebcabcf154144a730eb6499f52bae5ab6de5362e2aa0ac4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/hid/hid-uclogic-test.ko": {
         "size": 16625,
-        "sha256": "7e94f557828737e13858e3ee21b305767f0b80d6144204fa27a5917b5d65139a"
+        "sha256": "8269bf6947e3bc4e6ae9305b97bdc3086248ca39527ecd4d437efd2aefc3fba0"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/hwspinlock/qcom_hwspinlock.ko": {
         "size": 22089,
-        "sha256": "ed4c4f2afe954740aa11b00ad1cdfc7d1252d095628503deee54a83561cddf99"
+        "sha256": "c13561b1393032a70e39561d96e18abfd29780edd979ebc376c7b6a43dcfbf58"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/hwtracing/coresight/coresight-etm4x.ko": {
-        "size": 176161,
-        "sha256": "a1f2cda458f294770c24714f34ec9029030a755ebe9e34c324cc5a0859a57f79"
+        "size": 176153,
+        "sha256": "87850dbcfb77a2fc618716f6e67d8d8b077b073b567db538dfae91e7ae8374c3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/hwtracing/coresight/coresight-funnel.ko": {
-        "size": 31993,
-        "sha256": "ca25fad2c8b6728693efcdbca763344ce8734f1cbbfe946d928ac6b9512b3d60"
+        "size": 32017,
+        "sha256": "510eca586675f13bdc279f7e5139cb76ea6cb77da6e78533ca1dd044112ce2d8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/hwtracing/coresight/coresight-replicator.ko": {
         "size": 31873,
-        "sha256": "a54751c4df2f6e02a1a360c7f504bcfc63daf24a50d9ab4c9aa9c0ba569c0d2c"
+        "sha256": "22c8073e3e28e320e8849418b4f151fb1cf69b7e933bf71f6dfe62a4b0dde764"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/hwtracing/coresight/coresight-trbe.ko": {
         "size": 44897,
-        "sha256": "a2e4064d20fbd70c9d8dc436299aa230608dbe0355841611ac48f13b4e419474"
+        "sha256": "79ec91f6a37dc7ad5126f61162d3a959af5a61dae0aa542b26063ace69fcfe4f"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/hwtracing/coresight/coresight.ko": {
-        "size": 193377,
-        "sha256": "d1fe376ac066b717682e6684551bf724d5e74e0b777fba186cd4eeadc445656b"
+        "size": 193337,
+        "sha256": "5423224f9f8ce766a76a5d32e39b1613ee974273c4a4883984985593e1716eb6"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/i2c/busses/i2c-msm-geni.ko": {
         "size": 110833,
-        "sha256": "3d269333ace8c9ad7e98114e9039ad592625ece28c4ddc34ca0e72cac5867baa"
+        "sha256": "92b9b31b0c1bcddbc7270653ae34982a05027438f818668fe54884bd4ac7f14a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/i2c/busses/i2c-qcom-geni.ko": {
         "size": 40721,
-        "sha256": "77eb62f4ff977ab78ef39df1ee53645696a6228c37345b8f35a2e62da17318ac"
+        "sha256": "4e14e0910438df16e499ee739a6788f1899198c43a33f729bb4d397e91c5935e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/i3c/master/i3c-master-msm-geni.ko": {
         "size": 143073,
-        "sha256": "d9d018e4f90177100442cfb876a7c2da246ad0371253032f4c5fb51b39a2b232"
+        "sha256": "c2399351ad141e0e009ad1d83ed6749b2a7a35fb7e00994f61976ac6edb58b55"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/iio/adc/qcom-spmi-adc5-gen3.ko": {
         "size": 70297,
-        "sha256": "c0ffa251075c6de1a6ba4272457f28db889b8d7dd473e04c6b83153ba907490f"
+        "sha256": "bd9661785ef4b3c0c1b29005cfccb51a07e3d6c2f5e3b33228f2b1dd6e1079e6"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/iio/adc/qcom-vadc-common.ko": {
         "size": 40113,
-        "sha256": "3da743bf61b8dc5881e3e9f2934da206d90e0c5594a9c3bbf435ae8d681607aa"
+        "sha256": "60985e0754f96b1761ea526de113cfa13db30bb19992de9c6b7d435400a94f8d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/iio/adc/qti-glink-adc.ko": {
         "size": 19425,
-        "sha256": "3587b0a3cf894c2287e3001101ccb89475d7c1aef9ae528cf2885e2c711dc326"
+        "sha256": "6383aad710558441f40dae12b3f66822061b66f2f7a9abed73d28ee67a8336de"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/iio/test/iio-test-format.ko": {
         "size": 62177,
-        "sha256": "15408d969604a656ce212f1bd6c0d705f0a37851708ac3c15503845e323dd38f"
+        "sha256": "50ca42eb0d2ee43dc33d39dbf2fcc2c4239420f46b17f5ba81882c1fc4cccab4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/input/misc/pm8941-pwrkey.ko": {
         "size": 24601,
-        "sha256": "bf5dca6f4e063e531071be1b9652c2459b9b66f93239d14355329d7d1f80a321"
+        "sha256": "bf6b157eaa857eaa3894d3e5c21cca0a675c79f0dcbce7a0bc27e96ed09d5efa"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/input/misc/qcom-hv-haptics.ko": {
         "size": 252497,
-        "sha256": "47fc2c52370053b16d078f16c93708badf8af9815bc4d046197b45aa76b85d77"
+        "sha256": "f5e107bfe23bdfb4efb492687b82fba80dfefd1f1aa66d35fceea4aefd810167"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/input/misc/qpnp-power-on.ko": {
         "size": 71513,
-        "sha256": "4eaca0a6b4a16d158a54cca69b6d2c193923dddb188bb7c592d22019f9afb4e5"
+        "sha256": "432fadc44094a9d60c1a64fd64605464f00e6fc181b342ef5bd4457ee7a4a3a7"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/input/tests/input_test.ko": {
         "size": 26513,
-        "sha256": "238679bae50e41d2ac465458ff7045d73a58353d80fa8a520f176a4a0b897e78"
+        "sha256": "a872fa958a9dc6c7463796e5c10c4353e88827eddef21b748b5eff1c786d7df0"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/interconnect/icc-clk.ko": {
         "size": 16961,
-        "sha256": "4386d236f1cad7e1e27f7235653c502bf0fa96f785fe0b9a7442b56735fbc533"
+        "sha256": "796ecbeef7b56fad1d0bd85f3dec381b0fb5034aaad84bfd871ea845ac4c2b53"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/interconnect/qcom/icc-bcm-voter.ko": {
         "size": 20521,
-        "sha256": "6f05c081a2b3b032c72c728b0d727dc1e00f02a95469053621df3fedb87760d5"
+        "sha256": "00da242d07eab9196453e640f5bfde347acc7c6f55e5c7137753e93c2f37468f"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/interconnect/qcom/icc-rpmh.ko": {
         "size": 21081,
-        "sha256": "ac851914a25a4c2d3b2b28a2372a389fbdfeab7dc3175b3de20f13b73dc6c908"
+        "sha256": "6b27be46be9a9333f0b618de4e5bd848a75be8147ed3f0ebe7d7b2a2be458ca4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/interconnect/qcom/qnoc-sm8750.ko": {
         "size": 90905,
-        "sha256": "c57fe18e33bc148e76f9120961f12c27e9f80951e213c03b3b5faaed5b3f4d53"
+        "sha256": "b1d2c379b8a1ca919311e102b731d8735983b47909be796be78b88d033b0ebcb"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/iommu/arm/arm-smmu/arm_smmu.ko": {
-        "size": 132353,
-        "sha256": "3fd899b80c3eeb4a8b455617fb18c71e01e8ddec208c11d0e57bd0c6c313f9ed"
+        "size": 135225,
+        "sha256": "c01f6435bd30100292b8ecf585bfe7befedfea7a1e6fecaeef4d4ff021f9d388"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/iommu/iommu-logger.ko": {
         "size": 17537,
-        "sha256": "dbe1dd44ce9c5f500f3b243a44ec9de2629c4247e0647115e189074430700b3d"
+        "sha256": "aa415290c0a081d702d9da3eaadbe6ae7634d30f300e77b9cdf19c45f19e9643"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/iommu/qcom_iommu_util.ko": {
-        "size": 25705,
-        "sha256": "f75489ee186abdc5b83529dbdef96b3dfe7f70ddc97ebcc67155083e98d3b657"
+        "size": 25841,
+        "sha256": "7a858e35fe65bcd44cc204af606a6b9457741d27cda3d16b48e4440deb6a358b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/irqchip/msm_show_resume_irq.ko": {
         "size": 18937,
-        "sha256": "6df1b19394dae958088b60443b0e66f2d79dbe9d284e8c4bca9438d4f41e34d4"
+        "sha256": "81beab23a704e5e457ed424a4227f5cb59abbe0876301d1b100675f0e933a68b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/irqchip/qcom-pdc.ko": {
         "size": 28233,
-        "sha256": "7eec5444f2f6ee741831e087f37f25dd350336663616c28e5a1920ad1a7369bf"
+        "sha256": "2c009e83540bf2d1a3113de05e11ce4814d1ff63bed6450b471a0b68cc90845d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/leds/flash/leds-qcom-flash.ko": {
         "size": 30393,
-        "sha256": "9b724e11ce719ff441fa084cf63b84be313c8179cc67e533bb7ecc51eafb68ce"
+        "sha256": "739cecaf09c2fcf124e3829091386e8ba0392fe4cc0c2d2f5a8f586ce58dfb5a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/leds/leds-qpnp-vibrator-ldo.ko": {
         "size": 26753,
-        "sha256": "79a31532bc84fb877cb303994b7100f45b1610f9fc1d64e96d373da615c4a3cf"
+        "sha256": "118d371e2f90220ade9263e7dcd6652c69e2a2fd4f5978daa5ad3cda851e8d9a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/leds/leds-qti-flash.ko": {
         "size": 55449,
-        "sha256": "ea0300708cb5aaacc74338428234a10938e1992376d8e36aef2f8a5f967deca4"
+        "sha256": "0c55cb4a601c5753887496a907e1ebcd80df09ec72175ef74d66322e461f262e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/leds/rgb/leds-qcom-lpg.ko": {
         "size": 48369,
-        "sha256": "0fa8d2aab6b224dd8b048acaeaed313e4945a48a6c8286ce2c86ff079346b588"
+        "sha256": "cbc1d532f481c2388be25669fe50a0e9666962f6c0cebb1134529542d22aaba3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/mailbox/qcom-ipcc.ko": {
         "size": 25001,
-        "sha256": "7aa41dadcf48f3baf40798a15752a5182b795c7c34ee0c4cb5628c35204b74d7"
+        "sha256": "93f5d4449fb9eb2f2571de91dd263bec37d4d2a1c6a0f17fc202e32676ad89d2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/mailbox/qcom_cpucp.ko": {
         "size": 18617,
-        "sha256": "92584281952a7ab80ad6fe712c3dbd1ff983e1d4f4b3bad1717ebbb4f5b4e1db"
+        "sha256": "22bb51110f6626282372fb8bdaaaf0acc892839e411a9a6d213607818b980fbd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/mfd/qcom-i2c-pmic.ko": {
         "size": 34465,
-        "sha256": "1bb2170d6e088fb32a1d31135be9b5835335101d76df0d34308cec69de452bfa"
+        "sha256": "9343f11a301ba2fb529ecdb49b49e2d9cea45868611e2352a7f012545025e66c"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/mfd/qcom-spmi-pmic.ko": {
         "size": 30105,
-        "sha256": "a05b93bf574a576b7de278932f1a85c6ffd15a2cf5770aa98fe7e2b252531d95"
+        "sha256": "2ef3faac1de09520a2b623d3d381388820463793b0bd5b322bbfb990e03817e1"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/misc/open-dice.ko": {
         "size": 17537,
-        "sha256": "31041117104a060f23175f26e3ba8003ed9fdcc980195a7b72a12888f44ec7cc"
+        "sha256": "8d65936602812d1eeef0c0b5f5ed69d8e459f0ad2e43a7b4090a4eed475aa187"
+      },
+      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/misc/qseecom_proxy.ko": {
+        "size": 16929,
+        "sha256": "d5a6c10f93858a73df92a2835deabb75a68895d57cbb01537ed2a2c59126841e"
+      },
+      "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/misc/smcinvoke/smcinvoke_dlkm.ko": {
+        "size": 267161,
+        "sha256": "efa048704f69b34d4b794a74c1f4534f06cc1ef810415440fc05eb2e2ca9cea8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/misc/vcpu_stall_detector.ko": {
         "size": 20433,
-        "sha256": "048f7eabea10e2aa9077862289c0330617eb6e422ba63e4627e917e712def0b8"
+        "sha256": "ae294d93847ed0d1115f304301de71d7a0e6837c09407784f54caf8cd5d0dfb2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/mmc/host/cqhci.ko": {
         "size": 49417,
-        "sha256": "c47aa5e735478bc5b83ccf8308a15a08e2dcdef459b0d5f252fc311e337d50b1"
+        "sha256": "6b16fd1c73b4aa0859efd450ecc910219f7cf9f6b27a2e2b2c4dd5f01126f0b6"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/mmc/host/sdhci-msm.ko": {
         "size": 68873,
-        "sha256": "5fec87221183920e305243821060724156d976f48c8c2bc070839a6bf5edb915"
+        "sha256": "65a9253ea2297bdf79b09f720942161e7a844a3d0a1968de6c8539a7de892b39"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/can/dev/can-dev.ko": {
         "size": 105385,
-        "sha256": "91499121ac499d59adbd3b5a39bcf14e79c5ea73ae4292a47013fab4ce8efafd"
+        "sha256": "fe217e7e50ccc23c4bf02f2ca0a8da17f7f5961e65a09d8abec517731f6dc3f7"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/can/slcan/slcan.ko": {
         "size": 37665,
-        "sha256": "7407757314b3e18d7fda62c0a0ae6fca29a4cffea697ccf14d790fc900c76e0a"
+        "sha256": "5d04d13dfaac58264461ffd9bb13c1f7347409f82506ab3158c9f0c8a9f974d2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/can/vcan.ko": {
         "size": 17857,
-        "sha256": "53c80b32da4223153e4e270d65255558d0d0dcc9ac89279a60130ea73e252b8c"
+        "sha256": "b715e6635403717dc6f40eb649e72fda22a20a3f5a6c8e2d259c12048db1f360"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/macsec.ko": {
         "size": 120297,
-        "sha256": "e0be7112fcf0d77888aa220014ed444766efa396ac5c0270800089e30a92388f"
+        "sha256": "6cf70386c9ca9d5252584ac6187dea0c0e0422095acbec544e4aac5c1cf55414"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/mii.ko": {
         "size": 22865,
-        "sha256": "0f29828849e90211519f43b2314c6cc70c131b2b77390825a49c50d7b8d6aee6"
+        "sha256": "1f34d06dbd85b542eb60dd87619dd4e47c43820403b30ef29b385adab0070ec8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/ppp/bsd_comp.ko": {
         "size": 23193,
-        "sha256": "cc17b084d391fd765fb27f184d526d7e9100c612cc36f0ab9df55a9763e4ebfe"
+        "sha256": "3d161d37327159e732ade8663d9406b199ff99f388e255f7931e3b5e32206cf5"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/ppp/ppp_deflate.ko": {
         "size": 25697,
-        "sha256": "17a23d19c759d1333560c410a2678af15224f1720da93dcc77a3a92fc1dba749"
+        "sha256": "fd1a6426f2f657ad43a61e90829cc4201584f0a7c25ed288501d88456a2c8684"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/ppp/ppp_generic.ko": {
         "size": 90233,
-        "sha256": "75f0efc1230a5de349a5f75ce9eaa0cb434c32bcee05df37abce35720b1fd795"
+        "sha256": "3914f63605f8503155982ba7a12bbaae192c8859514efc2a78bc7c80a7316f7a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/ppp/ppp_mppe.ko": {
         "size": 25033,
-        "sha256": "3433bda6ca0a749c9f668724b4400a520617204c660f6ff1265027e7485031bf"
+        "sha256": "20d2be010eeeb6e47fbf02dd27cf914cbd1d31f2b3f1f6d8b472c2fe9dd6ddc0"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/ppp/pppox.ko": {
         "size": 19809,
-        "sha256": "1c3eee833f4a478b062f3efbecfb4a8290c43eea3554ff5d54cf1bf46afa5563"
+        "sha256": "250a74c620bd06a1a547295ecdb768768fa7a8ab6b007c0093353d964dd8c7d9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/ppp/pptp.ko": {
         "size": 34329,
-        "sha256": "522c00a6fe9ef518bd64f006274df1189761a7a79a56d90ada45a7293d981350"
+        "sha256": "0fe250c584b7964aa4ab41ddbc0588253a566128999df48a63dc0bd059ec43ab"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/slip/slhc.ko": {
         "size": 22113,
-        "sha256": "89b1499f6edc498b6037fe4cded3f7d87ffc88e1e95917b3500cab548ac65cee"
+        "sha256": "8a05f098d089639cd9e9eb33edb589644e6309a403f59d3c1c0be5044162a385"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/aqc111.ko": {
         "size": 47233,
-        "sha256": "88e82591c3084ccbc4a8fdaefa9d9aacacc8ed6bfb6612a9723877045fd1889c"
+        "sha256": "2de21146ec84330a17f9c10b138c788e3819acc8c57764c6ccb6cf60e54245cf"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/asix.ko": {
         "size": 101017,
-        "sha256": "8fce01d91f6e55deec148fb0ad97ba6059e47e4c3d9fc4ef1cee72d94667e27a"
+        "sha256": "7e43ba50cbf3f7d2abb626f57fcdfe18e8656ddbb3c989ffc0b75a1c383cb689"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/ax88179_178a.ko": {
         "size": 77561,
-        "sha256": "864f1387cf94f91a442baf2602710555f13bcaa23ffb200d1c2be8d255723c07"
+        "sha256": "b9356c3c6a999ff6587669d9d5c66149fa2562e3d5e733ec8603fe95135055c8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/cdc_eem.ko": {
         "size": 18657,
-        "sha256": "aa89a3f6132cf642d4e70eba455df74f2fbeae1af54d31004bdce57bb339580b"
+        "sha256": "5fcd9dd58de23fe2e4c67f931fb6bebdd5e6dd98e163c62aace80824ac476c4d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/cdc_ether.ko": {
         "size": 34465,
-        "sha256": "ec397b014ad448ef56c924f7b14c9fb00e7a7704824567836a394319de2c81d9"
+        "sha256": "25408ed7ed2b18af4126d99d7181d88aaf33d9ebc6c3ea88161c11dbfbca1e0b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/cdc_ncm.ko": {
         "size": 68433,
-        "sha256": "49ea49c024a17d6a737a2475ffc41ce32bdd9b9a4c9081fe97e62c38e74fcdf2"
+        "sha256": "2732f1cd06e402166ddab795348551a46ab7cee4a4bb4b67d5f7438d37859fe4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/r8152.ko": {
         "size": 244601,
-        "sha256": "d820d312cc3dd69c9b7fce3cb02774c3f6986492d9fe86b9ceba69147e5a43e8"
+        "sha256": "ec93f8e2ab95ee7c4a16c792362dea7cb8de167e119f511ef087da5175226187"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/r8153_ecm.ko": {
         "size": 17785,
-        "sha256": "3d8ee1bb8caa77514a777dce50f3fdd026cefebc9749842061de5c6d3d556119"
+        "sha256": "5bb7f1cd1f75ea8bfa6c82ce9a23b91ec3d7be581a945d322acddc1b0aad2c44"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/rtl8150.ko": {
         "size": 38609,
-        "sha256": "24cae75d18bcdc66d90f9233a91eefee627891c39a716d59d583ebfe3e1f3da7"
+        "sha256": "a57e9811c286460a397a7b2652cf65002da5d521d3aea93cb2fd64d9df6a4f4e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/usb/usbnet.ko": {
         "size": 84937,
-        "sha256": "7192512aa117be91c7d47861de41b737edceece99299e211d047661731cc763f"
+        "sha256": "a9935cdbb77fe30ff2cdcef2ec7c8d6e6355fb93fd41c7d8a18dc6c9faf2efb4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/net/wwan/wwan.ko": {
         "size": 59345,
-        "sha256": "b41ceee3cd4f8255933f03d63de00fc0e463898f6728592bf59d51893de7483b"
+        "sha256": "737b71e3628581784c560f3659f362931567832519898550aa0153b27fe952c5"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/nvmem/nvmem_qcom-spmi-sdam.ko": {
         "size": 15377,
-        "sha256": "de6b3db8f3fb10772a92cacf6eb1d4c157ed17b8c3a1f9f56c752bac04ef8eb3"
+        "sha256": "a0b8b49f223dbe63e73bcdb7a24f8312fb0f797dc0c5186593ff4f7922923ef3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/nvmem/nvmem_qfprom.ko": {
         "size": 28409,
-        "sha256": "d2fb740c76f6c328f3a2e279d7ca748a9a5a6a27e82d11d647f0ced94dc00907"
+        "sha256": "071d976e41de882f61b0390ea94dc49ebb39c980cf20c3b12ce8c8fa9183e37e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/of/of_kunit_helpers.ko": {
         "size": 13769,
-        "sha256": "6a74feed955ac7dcac0056ed87e2f207e62162ecd773788546b4d702a119b976"
+        "sha256": "443fd2f3bbf91a979ff974bcf558f2fa4596e7e15201e3bc8b71407091b53d0f"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/perf/dwc_pcie_pmu.ko": {
         "size": 40937,
-        "sha256": "5f1e0354c1481be46e255a1510563f8d7b81990b61afdc33ef77accb17d44076"
+        "sha256": "f0d2c996c866978c0b714ee6919d73ba47dc64e77d3001328e9e651e84d9c406"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-eusb2-repeater.ko": {
         "size": 18793,
-        "sha256": "193cdf09521be59d4762291f9d0923ace94df8322d5aee16b71dec8f17861792"
+        "sha256": "59d4b6c18def87fbec0b13526c177493dc1a7ac7cf23dc9bcaff20734994d3b3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-m31-eusb2.ko": {
         "size": 21065,
-        "sha256": "7e035b3eca4d5314779fa45bcec52fc583d1f2ee6646330ffc47e1e337d9fa23"
+        "sha256": "0eac080b528cc454560c168129b7d081b890fe5ceb5d4dfec83452aa0f8c27ac"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-qmp-combo.ko": {
         "size": 155737,
-        "sha256": "b452619bc61a96f36d022d3eec3d3333ef6008f223c7db42b0aa4a8ffd77a462"
+        "sha256": "8dcf5bb5e3b4d94fa106dc87a8f25f48c5112c0bae9b7dc3d633fe61292e3857"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-qmp-pcie-msm8996.ko": {
         "size": 36105,
-        "sha256": "93c5e6a1c6b7fbb6f71cca19b1a9a5a6fec42fb8346ea415cfec3aedbacf5328"
+        "sha256": "b5dc27d439f17bd1838318fad933fb21f7ff0677d4554e06161ccfb679a629cf"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-qmp-pcie.ko": {
         "size": 235545,
-        "sha256": "850a691e0b79c5321638e1f58d268f0481bc3106c47e9fa7e7ea04a0ba3c9bcb"
+        "sha256": "f47e9e7faec658b3f2fa1988ce785b7479e9789267f7fc5e3bc6955d5e08a063"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko": {
         "size": 101025,
-        "sha256": "9061de238eb76b1ac94220623913cfac7ad4e7fc79db092c54433bd8893d684c"
+        "sha256": "f4dc348cdb582a17291007eeee97304d4ae008bf3442847c54349643d8e70823"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-qmp-usb.ko": {
         "size": 109425,
-        "sha256": "2e479ce4d893d253be63cbfa1da0125c6f6aebdbb82012188ff5feccd7af62b7"
+        "sha256": "99e39ea6727963cfb9d22b56be0c181d44cd28567ff27ced59759610b46e0640"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/phy/qualcomm/phy-qcom-qmp-usbc.ko": {
         "size": 52057,
-        "sha256": "a609e9203e3657c4cb1746f09ac6f1019a0e77a69634305adee9e1b5c48902e1"
+        "sha256": "9232a60779bd46db29244bf5c5a8a737c43bef235de2cd137d6cbe1fc80ffe88"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/pinctrl/qcom/pinctrl-msm.ko": {
         "size": 56057,
-        "sha256": "f31a190efb9829969031ff2a2ba18f3626d5b311fc5ed24e1ea40b3c91746c03"
+        "sha256": "8ba0f67a4bc94dfe9d95a3f728deffb329648b4b83d8a418454b0851af587be2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/pinctrl/qcom/pinctrl-spmi-gpio.ko": {
         "size": 61049,
-        "sha256": "3cf058e84343cc967e37dd332629573ead392d30fa611b10371e9cd9c85546b6"
+        "sha256": "3f8448b9d3d361b6f4d488b57685b1cd7a01ae1f9c27fe628532fe400a4a94af"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/pinctrl/qcom/pinctrl-spmi-mpp.ko": {
         "size": 38265,
-        "sha256": "488d2064be056a0da4c0fb420f3ecc7ca912170f74f286a7fcb5f53a8dd7dad3"
+        "sha256": "0f0528b0ccdb3f834e963f4f019421337ee9a0b4212ecf56efe94bb7372b1465"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/pinctrl/qcom/pinctrl-sun.ko": {
         "size": 150985,
-        "sha256": "1b522b3bc69615f974d9305267a1cd295ab42054c9a4a3db40f26e3aa7a1c63b"
+        "sha256": "a9e4f5858fc97948a8669657520eac1ebfdc82aa6bc1231c579b83f658bbc107"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/pmdomain/arm/scmi_perf_domain.ko": {
         "size": 18809,
-        "sha256": "ee10a378474da953e90729819f9dd34b8fde13cb869ff39abf636462c5ba8afb"
+        "sha256": "87415596e31492d21f64585c4ad556247d7aace6a73c9e99a62d8cca422d29cd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/pmdomain/qcom/rpmhpd.ko": {
         "size": 83753,
-        "sha256": "804abe340f1098abbe99c99f95135cc508288ca3df9f8b5141aacd8555744f4e"
+        "sha256": "adeafbd2a37853b02fda9f8407edd5c1ddceb8f4a820feb1829843c309c5b1f2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/power/reset/qcom-pon.ko": {
         "size": 15433,
-        "sha256": "9cca7b392b5d37c2756de52896870c252313b1564e43576af0ce9df0b157f2bf"
+        "sha256": "fbd84cf41c88842a0e2235e21e77242fe16c10730dc4bdb8761e87a53be7c18a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/power/reset/qcom-reboot-reason.ko": {
         "size": 15873,
-        "sha256": "fa305485827f8c2b9e288f857409695ccc65d1de5049805a0dd10ae556415461"
+        "sha256": "f13ee462bdcd82ed89a0192f9221267823ba8cd61b3daa06d13cdaaa110cb27e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/power/reset/reboot-mode.ko": {
         "size": 17889,
-        "sha256": "5c89029f2ac9bf8cdbda28e19fe674bfa675113e20b3bc0389094ee7dc7ed3e6"
+        "sha256": "2bc816af3e89cb91313c8918bcfb675ceb785269cf4fa0075314432f308cfda7"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/power/sequencing/pwrseq-core.ko": {
         "size": 44881,
-        "sha256": "00d5c2888cb1ff241e63703ffcf9bb4651491f6947e18923f07a841e2f03d3ae"
+        "sha256": "1156838fc32ee79ab1320da28d981c2132593ed946bb13a333a8a15bdeeffd91"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/pps/pps_core.ko": {
         "size": 41937,
-        "sha256": "1892fb43c89b427f87defe72244400a2f38903d6bcd9b4ad6c873be67ceb0ba4"
+        "sha256": "5e1d08fa314f11310c4df37631a38fb97e0c78d410c7c2442cf7d3a6dcd292dd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/ptp/ptp.ko": {
         "size": 88881,
-        "sha256": "9dc817dd8cdcf8a39ee6492dbd569bb7337c7e16c730144c1b471075ed5e4882"
+        "sha256": "3b2206265873fd2cd0fed17def475b575980a72401c43b0639c9867d631b2dcf"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/ptp/ptp_kvm.ko": {
         "size": 18409,
-        "sha256": "f80c49213596a4e1a25564de85057a94cf48c99919af8cbffbb14432ca919e98"
+        "sha256": "1fbc4ed302766a65daf3a66bb663f2b57aa8ab5e7848b71d64d81c3ee0fe4a38"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/regulator/proxy-consumer.ko": {
         "size": 22953,
-        "sha256": "352688f7e12f01cacaf250618081886bc6095d371226c13fe0fe764434a85015"
+        "sha256": "a612a25d65a784ed70a0c03f9cec069ecb51f6413b33fdfc8a42cbdd6a23d059"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/regulator/qcom-amoled-regulator.ko": {
         "size": 34273,
-        "sha256": "a03d6036b80331fc1e1a7a5a696c5ee4e7ace583f0f1b3823cea40b8f364e427"
+        "sha256": "f77b29f0f33e24a6697920110ae4f9f44eb65088fb97d6ede9f587c9edf3c3e9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/regulator/qcom-rpmh-regulator-legacy.ko": {
         "size": 53513,
-        "sha256": "8c193333b73947983e94593f56978235529d2a905eca9bdf2cf5f748594f14d7"
+        "sha256": "21361a35495d3301b3e228d7c291c575a7530395e4537d7526a95e89419bfc14"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/regulator/qcom-rpmh-regulator.ko": {
         "size": 117305,
-        "sha256": "b4ce85489053cd660aade1b6ec87fa23c5661254091fefbb18089fd8e26f40c4"
+        "sha256": "0fe42a2488c579d7796c522239200bcca4da82b54053c8f3438be9281c4f03e8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/regulator/qti-fixed-regulator.ko": {
         "size": 23121,
-        "sha256": "c77982a44601c64da0df4b1d330e007d44ddbd37c20438b6d15835d3180461a9"
+        "sha256": "77faed0b688fe90e5c538cdce970276633e1ad0e79459ce80418265b100bdb22"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/remoteproc/qcom_common.ko": {
         "size": 34673,
-        "sha256": "7c347112dc7200731d485651f8e0637f7aa9a2d1125c3744307a02268b84f6d5"
+        "sha256": "8de28bfefd3d4d14703ec7739d9e500c5115482a4adf694f1fd03051d872ca5d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/remoteproc/qcom_pil_info.ko": {
         "size": 16529,
-        "sha256": "1d2ba7951bc1c12201bd8f34950163ca1a1f00693045807a30b44f3bf5a5dbd0"
+        "sha256": "c4cdcb17aee5f0a689b11f2d86a295fc8121021ad089c0771ea173cd97730dc8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/remoteproc/qcom_q6v5.ko": {
         "size": 22145,
-        "sha256": "c747c8685f5fb4a449d07f6a6d3090a5f769bcf2b7721a443341e1cd0afd5add"
+        "sha256": "e8d1713a1f4c5d2e673cbd98bb64e5604205d083c12966a16a23f74502a2d493"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/remoteproc/qcom_q6v5_pas.ko": {
         "size": 78321,
-        "sha256": "6d05d45698435f55db1c9c6e725f3ec8cc465386c5ea47b7526d8f6f23d84f41"
+        "sha256": "cabca2e5d8d0269dacaf78c1502c115ff7fe337a3e144d834a042df2d8020a81"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/remoteproc/qcom_sysmon.ko": {
         "size": 35473,
-        "sha256": "155017d92d2b9678819954a686a41a23bd8a213f055c0c719ae004d002ca024c"
+        "sha256": "c8835fc771dbcc87e13522ba99abfe2b23667248d82e67295017c4daadedc280"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/reset/reset-scmi.ko": {
         "size": 16601,
-        "sha256": "e105d61adbf9ca60ff6faa3e2b29fdc3b99e75c1ef4faa6dddc33686b7514f7a"
+        "sha256": "9c799c20f0274d14a5ffa1f7e886a7b2151f00ab003ed691f3c91a5a22493a21"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/rpmsg/qcom_glink.ko": {
         "size": 162857,
-        "sha256": "dfa3b18da32e77564a53ed6ab46af77d32d2e04619b33fc1e626148a27c0228b"
+        "sha256": "41fde53cafe6e2cae3ecd4dcfeb5fcdc1afdbe18c308e87ba80673ff7d41e296"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/rpmsg/qcom_glink_smem.ko": {
         "size": 20329,
-        "sha256": "af0a30a5a3a77fd859724a80603b2d27fb9aad0f1eee56fa99fea58f5fe6e74f"
+        "sha256": "1e11034d0184444c5cfa00cad10b4a6c3c70d67a60b2d2efe0952707a3159731"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/rpmsg/qcom_smd.ko": {
         "size": 49489,
-        "sha256": "e606baf636b60cd7d4fdf65eee91e52fb54519dcab75cf9c311cde25cef2cdd7"
+        "sha256": "3d6bad6b8dd9ae486d2c3fdb0fac31d9edee72ac93cc4ef07225cc882d7ea111"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/rtc/rtc-pm8xxx.ko": {
         "size": 26225,
-        "sha256": "5f7030dc815ad343ee81ab1c357fbe6132a986a0144d7afc0e9c30be04028a05"
+        "sha256": "da8c733f223ec64190f63d2b072335ed78f1214777ce9db263f8521909b3a2a3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/rtc/test_rtc_lib.ko": {
         "size": 16097,
-        "sha256": "e07a03640560711bc162dc2ed39e29604856fe570ea775ba8aeb50d01a6ff883"
+        "sha256": "a16c3a11ee0b7de854f50d7ebb32781242c05ef56cd9318739f31414ee68b6a5"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/scsi/sg.ko": {
         "size": 78513,
-        "sha256": "256f839f6d70fe6850b6a0b060c67d89402b80cdc8b68041445f89c48f6dfee0"
+        "sha256": "ee62a9b6f69c07718b3a3b5b2a9145b9697b6d4da7769d49d37b426707f6ee7e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/slimbus/slim-qcom-ngd-ctrl.ko": {
         "size": 61049,
-        "sha256": "03d03e1f494054d50552f73c6a096561146ee33ec14a20cd7b55c2d7e23f669a"
+        "sha256": "01aa6b4fb1bdc995be740382f3ac366aecb048e627edd7af1255d2f7ba48d9a1"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/slimbus/slimbus.ko": {
         "size": 59153,
-        "sha256": "699466ec3ed5cb75dd364266852b785822467162e63c658827fea6c43c0801c5"
+        "sha256": "fe7cbac7d4744b3dd43e99b58890320b9f080c1abc83fbf248ad34a7ef72ad01"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/altmode-glink.ko": {
         "size": 33697,
-        "sha256": "05d5f753e449070cd9952d9408ec6bde9b8ef10b72cf24e93dd1771618163905"
+        "sha256": "8aed2aab407e02612090ade5cb591f276afa0d7ef38fd3c9e3c97c9e9a03da5c"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/boot_stats.ko": {
         "size": 16161,
-        "sha256": "c5e5b583ccfb943eba846485910f9fc9f57360644e7250f09ab858412312d932"
+        "sha256": "4449cda4112a41d2155b5470486b8046dbf2e7b8077efcfa846d0d528b61ae5d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/c1dcvs_scmi_v2.ko": {
         "size": 17185,
-        "sha256": "c380f995135e81792ed7575b99b6ad7d8731d85c282a2af48ae5bca48051a21c"
+        "sha256": "a216ca8d2ac163bc3f232397842675662aca86e946bd78358978f0f5d3117271"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/cmd-db.ko": {
         "size": 20305,
-        "sha256": "335ea85193aed28b4c8c4dd0a6f7a5b25bea04e4253037d1e892eb9b1601f0f2"
+        "sha256": "a90719eb1676522712e8bcd6edcdf292b1623f93810cfd22da86923fa3465d6f"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/crm-v2.ko": {
         "size": 75697,
-        "sha256": "47aa6568f308c98ad5e3a2dac0ea538aab095290e69e1709e77739956e4af8da"
+        "sha256": "50e58b8f87ebb46758fcb5aab7b2febca1f6e1e4cfd3f5a9c78b6957aa86e441"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/llcc-qcom.ko": {
         "size": 65593,
-        "sha256": "ff2165a583e9af9fd55da6677aca0cdb3f4b25d96810ac0dd2c891de476345b7"
+        "sha256": "cb41e61a367a969509b91614e7a07a157b522003fadb8e0c8a231e3175c675bf"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/mdt_loader.ko": {
         "size": 18305,
-        "sha256": "68c7f116fee4b41c4f570f91b4106eeb2e4f0df47c9e16fd7ee586b12eed64a1"
+        "sha256": "2feca48478019683f597e1196a3f69102333e639f354a646cc1d193a57c88813"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/mem_buf/mem_buf.ko": {
         "size": 96521,
-        "sha256": "96d930a015aeaa0ffcf5fb799ab30097a97ed2763692fc5d8408b86ce9200be4"
+        "sha256": "6b2e05b0a75589f5de33ef82dfb6b5775ef31c17b675b38b4a730034f810628a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/mem_buf/mem_buf_dev.ko": {
         "size": 179353,
-        "sha256": "ebd878bbb3d5f68ce3e8d1f214cac89c68679bc11fcb7541d8c25842610ae7bb"
+        "sha256": "6629fed9d4999af27d8cf7b103a5b65c0f07547aebca2a9642cf60a7ac25e11c"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/mem_buf/mem_buf_msgq.ko": {
         "size": 37385,
-        "sha256": "a9bd27a9d87f6e6c21c93bab2e94fcdd77cb05ae0c83e2e929b4230b71d112c8"
+        "sha256": "5bdc7bd7339789ea6168b4320ce1dec6139f75cb2f413c4180c6e95a4455feab"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/pcie-pdc.ko": {
         "size": 18745,
-        "sha256": "fe7e00f8130c805946afbced1480d72f3ee7d95238994a6c13c4eab603d7c7f6"
+        "sha256": "dc05cf0853eeeac435ed8b3d906bc5599d652953785728c9e2ea7939a764322a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/pdr_interface.ko": {
         "size": 35089,
-        "sha256": "26ae8bced37f2a703474ef74a77baab77a12227748a0175b9ab83b2501f3010e"
+        "sha256": "df213da1edba38d24694baf03748f105305fc740195b26b684ffce83fad2c590"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/pmic-pon-log.ko": {
         "size": 28457,
-        "sha256": "8176b6ffd9c323eed5f3a775e10df26690fe04b8c487dac45de474c266c9faae"
+        "sha256": "1cbbcc18b61b5668a3528b5df6bc251eb3402932931712c96903371ed1977af9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_aoss.ko": {
         "size": 47641,
-        "sha256": "9a17d1f24c0b97e3b6ed7372f8685a15c986ff0e1e440a89c5a923f8a677b0fd"
+        "sha256": "004552f803fb32755451342e3abb70f04d128001d55802f5a1f65f89e6abe288"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_cpuss_sleep_stats.ko": {
         "size": 29009,
-        "sha256": "378c87dbcef467f9cf9f5f944e481ea160c7afcf8ddfbe5b5a3b7f6d97850caf"
+        "sha256": "bf58d5dc012398dff363435b2489cbfe0ecffb3f3de4ce5927f8cd68015a68d8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_cpuss_sleep_stats_v4.ko": {
         "size": 18505,
-        "sha256": "878fca2071f7592f12055d9b326b39024ae94b8d1d4f787606d02eac51fdb6f1"
+        "sha256": "4c2688917291b6f3bfc625741cced530380acbe2584388b7ec0f3cea66031f53"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_ice.ko": {
         "size": 38073,
-        "sha256": "cb5fb06cfe88d5494cd870a8c2b4568fcb40121edf1d3a2c634db01dc679c854"
+        "sha256": "dde2359724b6dbc525bb952083139c1b5b08e2853c3035f397580f40be16be74"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_pd_mapper.ko": {
         "size": 42137,
-        "sha256": "14f721f905eafe9a4f9cbd64b61490443419445d15d81ae76224c7607af3d8a4"
+        "sha256": "2852d90070a89eaf29c661fc9c01e2b0d421b02dbeec41aed0a31be6c6c3d064"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_pdr_msg.ko": {
         "size": 17361,
-        "sha256": "f1b136fa78ab48d6aff5477a1bf0a08ebfaacfa9c6b03479c9e8e049fbc3404d"
+        "sha256": "6e4dde57fb35b9d657dd7a2376d1e561e8fc3a03c86e822ccd7c1d34e5117805"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_rpmh.ko": {
         "size": 62025,
-        "sha256": "1d19785a72a76c04ff2fcf8d97ba740b2f34166a939f0b86ea8c09b2aa011a6f"
+        "sha256": "51d630744bf738888fe1496d1dbd0ca4aa1cf781af7938350b141e671e7d07bc"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qcom_rpmh_stats_v4.ko": {
         "size": 50121,
-        "sha256": "8123a363cca1794095580d9fad554601b948ee32135baf576aad06a70f66a8e7"
+        "sha256": "06d937bcfc458dde03e21bf4ab0f62d5e5fa6ed4819cee9b7f8b7a2341e069ec"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qmi_helpers.ko": {
         "size": 43153,
-        "sha256": "22189bd3e571891423b913687458982e9a9eb427d24b0da13796ab4bf134a274"
+        "sha256": "f511f0a8a835933908744e919666d9e96cdafb9dc09a2289bd642b3cbab9db70"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/qti_pmic_glink.ko": {
         "size": 42385,
-        "sha256": "441f9c67c6ca94a3aa0d4e69209213644e99b51b11bed18d9fb15b8b3834c65e"
+        "sha256": "d826a24729b25e46baad34eb1b709ee37b2e94548af4a9e07cf73600a8ae4f13"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/secure_buffer.ko": {
         "size": 36057,
-        "sha256": "0706829a02340e7fd79fbc09c6f95c06abeed62c5a2b0c983497d6cb500746d9"
+        "sha256": "0ee5e4045a69681cfe35cdf23d794ed95a623ecfe82f437883f0d933ffa06894"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/smem.ko": {
         "size": 33689,
-        "sha256": "5e24eba3d2741f041d36d3e5e3e23edb4e411ee5e2438764c5eb4b43953d2b21"
+        "sha256": "4539cfe7e87f48e4deea5b3c6b7ba636a9d4a8d29b6fee3cf28578750a35faf9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/smp2p.ko": {
         "size": 56329,
-        "sha256": "45863ad081ed9a2eefeda8cb254d72fef2b06bf278d8c2f6b20df92948f3e15d"
+        "sha256": "34f9cf1d197dcfc38acba141c7cfda61934b1ab5b3e8c0d6252c05f9e955e88b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/smp2p_sleepstate.ko": {
         "size": 16697,
-        "sha256": "aece94fde3857bd7b9616060f5f993ec88bb6738e5778b50a7bae0893c206bf8"
+        "sha256": "bb51e152ba3b647d6a18e9866cbf1757904c1a187ede57fd78631be03c7f4a87"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/soc/qcom/socinfo.ko": {
         "size": 45881,
-        "sha256": "0069663ca29619e5bdfd8ca33b3d164d5d78895b2f1fc21a467e3c71610a3a84"
+        "sha256": "4f00979e8470446c30a59ab3645ab3ee8c93630952a21ef08a3f138aab6229f5"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/spi/spi-geni-qcom.ko": {
         "size": 39273,
-        "sha256": "dcf4be247b20c65f5df56095f7b97272c285cdbd676d6733ed55a17a53402c03"
+        "sha256": "3309e10e48b27d0556125063e8fadc61f70e33821b8dee79f384e7cc254688fb"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/spi/spi-msm-geni.ko": {
         "size": 101809,
-        "sha256": "e9bd0d03cb98440e3dfaa16fe3de2aa31d861817a6ec3f69ba0311300e30f54d"
+        "sha256": "031f76944e603df4f4f2a11ff4eba764d0947e188a2cae98bd9e813b71f39d28"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/spmi/spmi-pmic-arb.ko": {
         "size": 57529,
-        "sha256": "6e6273d63709a6f53645c27b6f01308a1d4f6503599898a22eb73a03a6b6e658"
+        "sha256": "faa9f969d8552606a81d785d08ed517f5ab0348ab92abd16f638b018487ea6bb"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/thermal/qcom/qcom-spmi-temp-alarm.ko": {
         "size": 29241,
-        "sha256": "3e7a9c64ac4dbe0fbbce9184d820ffce9d62a35d48e143039b7a4487caebfb78"
+        "sha256": "04c94b4060db79511178c92b7c1975295f486c2894ef45ac6019b30198415e79"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/thermal/qcom/qcom_tsens.ko": {
         "size": 100305,
-        "sha256": "73f32a1a4192b1f4a689770d86afe54dfc415bbeff0b73ee4a7dbc1f0624bace"
+        "sha256": "ba84833df738b56c70664f8adb9fadfa22b0f99b81f7c2290ee3b043e5e4bd96"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/thunderbolt/thunderbolt.ko": {
         "size": 656649,
-        "sha256": "64c3e2fe55f8329e7734fd3471b4cf02beadf7d51a195f0a3f137aaa16515429"
+        "sha256": "f2e1591ce765e33e08791b6e07455b70f6b4973b513a4c6d4bef5d8b146ecd44"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/tty/serial/msm_geni_serial.ko": {
         "size": 164969,
-        "sha256": "7f8819b9c522da38d4bd77de8dae226a2d42249e76c688b09ca76b22d5847e7c"
+        "sha256": "523b1a31e47403721e8f5f8e396130ab988997528abc5f43ee6505018dea624e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/ufs/host/ufs-qcom.ko": {
         "size": 80897,
-        "sha256": "21c78273c8964d2287366c35f4e3c50d0ced5053c12d66406516ab7686ef990b"
+        "sha256": "92e20c4e447c336ebd163b6c1e4318bb8758f5e18794b6952d466132e652fd53"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/class/cdc-acm.ko": {
         "size": 79329,
-        "sha256": "d1c40b323b756049719cff0dc119d414d25794862cb69ac1f533089d58527ae6"
+        "sha256": "2bf348583d76c308f7e5c53f2f0468545f878e3ea2684d31fd264e8553bd499e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/dwc3/dwc3-qcom-legacy.ko": {
         "size": 37417,
-        "sha256": "f33a976fbd55373e6997c537d00dac0114c15e6e8405ad77653065931e4999c2"
+        "sha256": "af8869c7b46265e6c18a2af29b8f5e4daa0937be05dc173d68bc40083f0f7c18"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/dwc3/dwc3-qcom.ko": {
         "size": 32657,
-        "sha256": "fa15d70a18a670f80a4cb768a83c7a171bff3321a9c5bf5a9b64f5d9b01fc347"
+        "sha256": "db10dc60639c76a90acdc8c68696ae0558bfba4a6258f3f50697c17844d01c9b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/mon/usbmon.ko": {
         "size": 81505,
-        "sha256": "617b93ee63a7b6b8c8fb99100b9e9f806bdf1db26496637563d6a7e26613f0d4"
+        "sha256": "84bebe157aa830b98db8057b82a0a67a8c6a014a0f808d38cd249d9ec0c188ba"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/phy/phy-msm-m31-eusb2.ko": {
         "size": 33025,
-        "sha256": "689c824d927d23b92f6b5403919ff5cbbd8fe6a27b81732341d80dbd273ac1de"
+        "sha256": "c7c421408eaa74e042996409c803988428d65a2f67a94b16f03a5f6d57b067f4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/phy/phy-msm-snps-eusb2.ko": {
         "size": 51185,
-        "sha256": "e94faec529f92d8a0777c1ed36b191462078f6a8d3fa7120a4ec60911a6bddf3"
+        "sha256": "d8f35ab351b7af625789fd4e3e85bd0614c0b0df682578f5736b48c5568d3828"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/phy/phy-msm-ssusb-qmp.ko": {
         "size": 39801,
-        "sha256": "b3c0e96af8f65249e28e7b6adb4f75a9f0980870da231948f636264872339078"
+        "sha256": "aa7bed8bb7601363b9c53fd8faf02949f05b9652884d69c2762e4c60afe06e62"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/redriver/redriver.ko": {
         "size": 19785,
-        "sha256": "8bec72f8818884459e2048f166e43527c0c0b4dce4da428a9bc078be9b59f578"
+        "sha256": "5f13073d93a4be10e135f83d768f7307abed30760e056820c4d5ad615978fe96"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/repeater/repeater-qti-pmic-eusb2.ko": {
         "size": 27457,
-        "sha256": "0c8cda1014c4e2e8dbe498720a9edd4bc72c26c714735acaadde0f9677139fa0"
+        "sha256": "b7c2118fc0a2daa57976e0706a9d33ebcc07ff2aaf897f2ec7918dfda0a091fd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/repeater/repeater.ko": {
         "size": 19777,
-        "sha256": "720bdcbb6489a1a5014b75c0986cfb605b4413310a2a0cce1fbe2979d076ab00"
+        "sha256": "440a3578154a3ead22654e679bd9e954f5e0d836bcd24ad649398f65820e25a4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/serial/ftdi_sio.ko": {
         "size": 164121,
-        "sha256": "06878a6242061b7412e183a44ff2c9d463b4d701d0e06ae48291210102181175"
+        "sha256": "96a3d579a0f41f9fd4abee334259e40d2af52e0a6bbdd4f0dda7b205d94a2682"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/serial/usbserial.ko": {
-        "size": 90497,
-        "sha256": "a7eddf22acfec7acc1bd106a85d7526182965abdfa0912c9a141b8611f00ea7c"
+        "size": 90505,
+        "sha256": "2cc57044eabb4649f69b19fd7af05cc8e3169cee109e5dcb6561b2dfdaae9fca"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/usb/typec/ucsi/ucsi_qti_glink.ko": {
         "size": 34601,
-        "sha256": "4197945e7526d64e0a94e10404d250d60b03e5f33b4421807ae28033148b2261"
+        "sha256": "daa5a6dba41dcf89dc685d1df0b616948e06dd76fe2469cb2524ea0605ac39f2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virt/gunyah/gh_ctrl.ko": {
         "size": 15905,
-        "sha256": "d61d70bbc655fb917755ca8228a21a74d6216dccdf208834bc9ffcc32de6996a"
+        "sha256": "4456ff68bfe0f34b61f3935327fbf6ab62527778770ff6c2e6823176acfaf2a6"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virt/gunyah/gh_dbl.ko": {
         "size": 31825,
-        "sha256": "6fca696543b1fd431447b3f3183f40c280fdc9b5a021caad00b8d411fef7d5a9"
+        "sha256": "7da50936f742ca31c73472230c315d81c71fbf15815abb6bf52000e856174c14"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virt/gunyah/gh_msgq.ko": {
         "size": 33025,
-        "sha256": "1e10dd851a943f70372ec919b8c1d1c174826021ca648769d500621e8936ab32"
+        "sha256": "5a8d221c994aedf2624f3ce195ba08e2db31d46d7a85e549d00d13fed35dd626"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virt/gunyah/gh_rm_drv.ko": {
-        "size": 214097,
-        "sha256": "5214f0c9dd7a7e8193b10a20c09331aac2435922ee2c8b79888e8f66183a9af1"
+        "size": 214593,
+        "sha256": "e38140e93e4144b019ee82494b186a19c2467f1d5ae4a0bfae6695f5b1637b7e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virtio/virtio_balloon.ko": {
         "size": 48521,
-        "sha256": "f8c5bb0b6704723e46f5f8428e6761af72ea561fd0052038dd55472c87156dae"
+        "sha256": "5278ec8f0703c3ef6f1f736754dc484f5c75566822b2b784af61fe1b25b8f003"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virtio/virtio_pci.ko": {
         "size": 88289,
-        "sha256": "e6f0f65541a11364dadd2fffde7076b90dfca1884e86905809e6b41aec8abaee"
+        "sha256": "fb4e97ae351acd485ba9804486b7037c86050cb86c72130d520d8e1a1494f5da"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virtio/virtio_pci_legacy_dev.ko": {
         "size": 23673,
-        "sha256": "28223fce749b97ca7b73e52bbe491186274466cdd37074021dc6ce6705edb40b"
+        "sha256": "cbcce428cbe49280ef4ff1365578c7448f3f19e6e97a0f1345f039c1542b9892"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/drivers/virtio/virtio_pci_modern_dev.ko": {
         "size": 37177,
-        "sha256": "90b7041d098481f82c9dcbede51f820cf90e18d18b033231bc84cacee85c5fdf"
+        "sha256": "282bcc8ea694edf27e0a14db75bb359d5ae73ed7eca53b4506fbb7e7e70abbcf"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/fs/ext4/ext4-inode-test.ko": {
         "size": 14425,
-        "sha256": "67bd69f84e27730308acdcd6d478c2c47913e2bce2c58400731f9ebbc8736c59"
+        "sha256": "809b71670e0ccf82f9c89fbe341f004c47a1a9c8d7a99499fe8d9ccd88f5998e"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/fs/fat/fat_test.ko": {
         "size": 16657,
-        "sha256": "0d1cf782aeee8c6ddaf70ed5669c6b4160a036400645962974397eb654ee3e20"
+        "sha256": "7c6a1349e1ede9e13d7cb6981a5b6df683c41430335d9fa96028d4801227366f"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/fs/netfs/netfs.ko": {
         "size": 363913,
-        "sha256": "7bcaac02357a2f90b3de038a1c2cfc45aec227a9460dd4ecc8b1fe32e3dd37e4"
+        "sha256": "62edf39b382338027ba9217e60c29ad3f0961700d19bf7416534b29d58aae877"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/kernel/kheaders.ko": {
-        "size": 4645777,
-        "sha256": "009838e92f8602049aa7646809a3ba049cb9eccc61d67a75e37787e3eb8ce63b"
+        "size": 4649873,
+        "sha256": "8f1fb11375a586defafbd376eeb11608c954c696f6a5f0360af5d4bb691846ba"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/kernel/msm_sysstats.ko": {
         "size": 33753,
-        "sha256": "e4e77df09577598d331ebc5a719ee2587fec14a643f7d95dc1fd4fc6e14c7813"
+        "sha256": "c2c36a3cbd2d2f69c23db6d0cdb45b09669a11ca269fa3d3c15cb17edd560b8d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/kernel/time/time_test.ko": {
         "size": 14121,
-        "sha256": "d2c22cc6cf3d4ff1ea5ac8c4b02002b5bbd5b7565cb3cfcffc291353aef4b88f"
+        "sha256": "50340c1852fa21b36ce549e430809771f9521b94d92feed95f2400024437f2f9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/lib/crc/crc-ccitt.ko": {
         "size": 12001,
-        "sha256": "119addbc15b938b525693cce6549163a7826c54497054e0c36acaec54f31565b"
+        "sha256": "efd31c9b9b17fa4322b805f81835b86efa6b361627fc819f1f4bc844e816658a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/lib/crypto/libarc4.ko": {
         "size": 12153,
-        "sha256": "aa75a8096e31f89a9afe1d6e506f1f28c33c3ebe7b84fa45d1ab732e1bf5b4b5"
+        "sha256": "2391ff6b47217891c660edbfac5bee3f9bdacd76e4752b402b017bef769b864d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/lib/kunit/kunit-example-test.ko": {
         "size": 43465,
-        "sha256": "6911383964f64bed234898d532b5cdc529ad2c95adcf758a6b3cc9a4815a546c"
+        "sha256": "9b7fd7d41a88da6eab0a84c9412d5747a02d951e29722149cf3cdbe9ea3adf12"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/lib/kunit/kunit-test.ko": {
         "size": 96913,
-        "sha256": "4c9a70200e51e938d515dd5d09cf20a898c0164fead9353def587c0ed529d479"
+        "sha256": "15298d5a39bab6140667d3ddc63899b7dbeedd746939f436e5ff1fa81c26069c"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/lib/kunit/kunit.ko": {
         "size": 153409,
-        "sha256": "0c24b775a73b5bdefc9ec4b4f782de5734660c6254134bc0f2a2f63e335267f6"
+        "sha256": "9d53b554d58387f2e3fd26fa3dda60b8985e0da07dbce606eedc9a3953adbed0"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/lib/kunit/platform-test.ko": {
         "size": 33929,
-        "sha256": "382cad21101df073bc89def100539636fd700b2a476e7c3709239df3cd97d7c4"
+        "sha256": "6d96215e699b55d90a7c5d3c8e52a2a25cc2d25a79985695bc8b5a9ce45e4212"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/mm/zsmalloc.ko": {
         "size": 57577,
-        "sha256": "1c8128a3a86d6529af7464a7b8df0abe2995eef88655831372b1d9d6e2555656"
+        "sha256": "2689b0bf871d81652c1a22e68755c362f823a662fa960e5c3b69bc4fef345f29"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/6lowpan.ko": {
         "size": 45209,
-        "sha256": "c517d9dfd233420bc4984cd865ad919158404aecd403ef2bc027bddd599e2604"
+        "sha256": "85a8171f592373f3a8740542cc78e6293a938562c3b40f11c9388e9faeb65241"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/nhc_dest.ko": {
         "size": 12569,
-        "sha256": "fe58e87609c385e915b54d855d3dd8f076c5a246a7818d42c7afea81624b9d6d"
+        "sha256": "3bea4c6388e017db605efe8410f16d11ab007600685e05c9e9bc74ce9e833b78"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/nhc_fragment.ko": {
         "size": 12569,
-        "sha256": "54bb1751432e7d2d4e0c0abfaf6727d7c9dd61e532d5fe81cfc8d2103b4a78c6"
+        "sha256": "c24ded05a94f979fdab716c8a4253972c84a8af237c694df928956a2805d509d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/nhc_hop.ko": {
         "size": 12569,
-        "sha256": "74d43975db7d55b93364751ae3a4420765314a36255867d35226bb643cd5e31c"
+        "sha256": "215f05c66d8c5721c47c455326b973dc2ea5df3fd8555baae751545e53289a56"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/nhc_ipv6.ko": {
         "size": 12569,
-        "sha256": "b7bc47108562d5202e596e1054671b7de85d3264978f0760f5fcceafeee30711"
+        "sha256": "2589a5ff436cfabc2e4c7bd3c9c0b8a5edb67e4ea8b9cb7deab03564288ec553"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/nhc_mobility.ko": {
         "size": 12569,
-        "sha256": "36115a8fd59cb1569b43cdec99833ac8f483da91c12b7effb2a88aa234b831f5"
+        "sha256": "2b72df8876d48450c6b07de75f7b798004599a87f19ce6429d19e089587f81a1"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/nhc_routing.ko": {
         "size": 12569,
-        "sha256": "1659ac02ca42479dd67db030d2266b4d23ff1c2a5c3f8d0fb198574f532e9147"
+        "sha256": "e5d576245166031faa293a3fde177c13a8d429327a007281fda7c7c239122619"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/6lowpan/nhc_udp.ko": {
         "size": 14625,
-        "sha256": "b29ee1c03379a10008786db17b0948776bb0af33eb92d8e67ba7aec676064b7f"
+        "sha256": "f58478720a116a4fd3673076c3c5504b78bae08844f30ff0c52c983f177f51ac"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/8021q/8021q.ko": {
         "size": 75193,
-        "sha256": "167aacfac4ac8036cb8c7fcf168fab2edf0c84b6cb8bb460e483dc79862e56b2"
+        "sha256": "d8dedaf7db63068212563078e08a0bc91465a4fa3dffe91df14859ed203258b7"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/9p/9pnet.ko": {
         "size": 196897,
-        "sha256": "f63cd66d1084097468190e110ea96ee1febb079823ded814e17b9a00a7e9820e"
+        "sha256": "c8948441d258be61ab330a9d5b82ef585d40c9dfa12910161ac80fd86898603b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/9p/9pnet_fd.ko": {
         "size": 39473,
-        "sha256": "206d5c94e485346858538024eaeac9fe21334be7ff408c8c07ee2131053eafbc"
+        "sha256": "ca8a0694775ca1c5da8baf31936e9168c49684bc949e722425755d8b7b9f1a37"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/bluetooth/bluetooth.ko": {
         "size": 1323153,
-        "sha256": "52e955823275660f734835c308e9d39740e51df5bf2c84fa809b9fad96542464"
+        "sha256": "cc962cb59ac0766d5997a9cd3264bfc9fb36a7388543aeaa0b4303c1fa9b732b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/bluetooth/hidp/hidp.ko": {
         "size": 80705,
-        "sha256": "b84f8c77b350c60ffcfa037afa45072b0745a301805a60e45d2aec581c0825ec"
+        "sha256": "3a8232efbbf6621d6efe9b996d5bbccfe62602d04909754ac78c62121472b667"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/bluetooth/rfcomm/rfcomm.ko": {
         "size": 147657,
-        "sha256": "286319ed62bffba645ddf0a8fb0cffa261f90f381addd9cbe1a5e2acc09d47bf"
+        "sha256": "e1a59aee94edaee6317ee2c9db0b7d3094364352005103db477bb0b3a3d665b4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/can/can-bcm.ko": {
         "size": 59305,
-        "sha256": "3e4e1745e38eb6b10947ec81a289a880318872dbee669090a958bd0e2458cc62"
+        "sha256": "d55c509fbccff26a3b2733c5b5b62230614e9cfaffac9684bc6534a5d0b5eabe"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/can/can-gw.ko": {
         "size": 42793,
-        "sha256": "30e202174057c07f63344cc20e62f5643b9d8cbda0fd201539dbd5baed96f5ba"
+        "sha256": "8fc8011ef76fa6d4998a29b8c663773b0d99ad1977c65cd9b7942db8f67162a7"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/can/can-raw.ko": {
         "size": 48073,
-        "sha256": "18ad4dd7c8151e294cdcff05ab382f0e0408d0a4dff2565e05f8016edba3016a"
+        "sha256": "3989c71afbfa447cc155f22faaed64bd6370349eb57e6195f5af89db8f3fdc10"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/can/can.ko": {
-        "size": 55689,
-        "sha256": "f5995c7890042bb45f150e4b43964f0279773662dcba362ea22059104063782c"
+        "size": 55737,
+        "sha256": "a44317d4ffadd4066b89e08f3fae3826f788dfdeedb53505868767c12a30cfbd"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/core/dev_addr_lists_test.ko": {
         "size": 38249,
-        "sha256": "c32cfc3de524f3b32dc33b96e0d9f24eda65bc0480f1f8c83acb3c0188febcbb"
+        "sha256": "b3818718bbc92fa8d84f3f3748fe4d3974a20ed466c18dfcb097d52dff3b750c"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/ieee802154/6lowpan/ieee802154_6lowpan.ko": {
         "size": 46137,
-        "sha256": "4cdb5083e6f87698aef7b20028fd9dfd78f36126f5e71333c38ab49e0ba8897e"
+        "sha256": "5105c2d175b37ee74c0f0707263b48559c6ac573d3251669d2422c9c540f3b0b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/ieee802154/ieee802154.ko": {
         "size": 280137,
-        "sha256": "097a402aff83ac2f9c012694cb234e7e321c55890b0f8cc775ad8971675db943"
+        "sha256": "149a490aadc94b416ab7559136ff9f504cf2e910a9ece8138d8635defa1b6889"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/ieee802154/ieee802154_socket.ko": {
         "size": 50233,
-        "sha256": "9699065eae34da7024e5ec73688cbbd0c31a93dde1e283318b0bf679dbaa08a7"
+        "sha256": "a45ccc1e95f76e676b748eea259a270c8254051988045d38177aedf3861094da"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/l2tp/l2tp_core.ko": {
         "size": 112729,
-        "sha256": "7d13c0e27697acd09a12ec520e1b3d9245c720e7acf25691a7e072b9c5e38b94"
+        "sha256": "9c70856220deabb91344957128fa0aebac38bf2132ce90dd61511f0166eaa652"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/l2tp/l2tp_ppp.ko": {
         "size": 52745,
-        "sha256": "defcc96c79bc4af3fb6a6f223ab6fb9fb3ce89006c9fd01a9bd34c1221c8b173"
+        "sha256": "9d51b53c2e16781b00ddcac8a6b04057a5bd41c2cae2c1a6da6efb5a1c7a7a94"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/mac80211/mac80211.ko": {
         "size": 2121689,
-        "sha256": "048f1b7cbc066d540738aaeff6c8f224d5ac7d6c8d926c39eb66edbfcf3c55c7"
+        "sha256": "134f5c7cd40d96c1f881c30d098a559c756ca5ad4e02511ccf508506a49113c3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/mac802154/mac802154.ko": {
         "size": 261529,
-        "sha256": "bf841115c56608d6dfad98283a3200d704e20f33effebe89084b4c933a1efcda"
+        "sha256": "ec32d845a18f319bd81027927a2211591f84ed863c41207648aa7c3c4ae4216a"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/nfc/nfc.ko": {
         "size": 205585,
-        "sha256": "2b30543334de11e2acff8c2af7858f0515b9694b4725d919c35a57d46c5c68eb"
+        "sha256": "ca21e7e9879eccfa91ac956abe8b76bca89c7ba7ca6be7f8f4c3a72df341da13"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/qrtr/qrtr-gunyah.ko": {
         "size": 37561,
-        "sha256": "a3defae7566078cea1a6fea65799636335b270e165c624d72f6fcf8126928554"
+        "sha256": "e879f4c5bee3eb7f2e8e3356d115ec09702419e82e6f1d64fcef975ef431af24"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/qrtr/qrtr-mhi.ko": {
         "size": 21913,
-        "sha256": "ae72a203aec3bf2063805cb17e7a0d72e2ec23601d61484a27e19dbfbb9b1a81"
+        "sha256": "cdc21739b98f63624aa6f24db02d07748bb69fe4dbea44d20c4609228b2ed3cc"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/qrtr/qrtr-smd.ko": {
         "size": 14993,
-        "sha256": "65f0293fcb97dcfaa4c98751ed27994bf46c9803209ec72371c6f495b9793cf2"
+        "sha256": "a0e8dcc2652a9799616cdbb12b6512f5fa6743f404ebf604127d77403e998ee2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/qrtr/qrtr-tun.ko": {
         "size": 18873,
-        "sha256": "ecbf096ef0bc2334c25b1bcc4d95a569ecb7c89111ec6516ec67ae90931d4e4b"
+        "sha256": "fff787972f30d0e00fdb09e81667c44a2f45d69850ad647d74e406d18e985ad2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/qrtr/qrtr.ko": {
         "size": 94905,
-        "sha256": "ac33393da0591d5061fcae9d2e4f554e4ff858ae1e7ae45bf086153a0b3677ce"
+        "sha256": "cb50a6bd310fab9d30cdaac48ad5a8561c904c6c192f32dbe0ace006f066472d"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/rfkill/rfkill.ko": {
         "size": 64001,
-        "sha256": "ac5d734e2ef034b8dafd6a7f74f99a88e46dfa1f583c460823612beca763d62b"
+        "sha256": "0088b3c4cbe3046b7c0bc8c0970068ff5838c25c0327007138c1bb51a155592b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/tipc/tipc.ko": {
-        "size": 702369,
-        "sha256": "25aaf627978248b9e4b2efe6048b9cde0166d699e9d582e0576f2269358be2df"
+        "size": 701233,
+        "sha256": "dca4e867afa97fe5e71d234abbb0f5190a43e17ce44748512ea152d88801fae2"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/tipc/tipc_diag.ko": {
         "size": 14705,
-        "sha256": "62eba081a1560c15463dc8cd526ac3ddc35172c6f921da083414cc333c784d2c"
+        "sha256": "d059242e08646fcd7cd2124eceef033b35bbf896e12b29149407d2c1c4c548d8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/vmw_vsock/vmw_vsock_virtio_transport.ko": {
         "size": 41089,
-        "sha256": "bedaecf5f3a4e36c0e4ad6ee2349b0d27b5ebe2cef12bcb78a53c39b49404225"
+        "sha256": "c5297ed3922003e3b5d531b1bd3a29fc39e4b03a62661bbe624db4bcf1915fa8"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/net/wireless/cfg80211.ko": {
-        "size": 2191057,
-        "sha256": "4a9d420eb062293733e0d760f2d4cce10ae4b1eb829b96cb6eeac2c2249e5564"
+        "size": 2191313,
+        "sha256": "2178494bedc14ac334660b8ff0525ad52898aca59b6cafd5079d28740fcfbf90"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/sound/soc/soc-topology-test.ko": {
         "size": 56689,
-        "sha256": "22c61f7a2b45e453469f2b5bae4fec4df828fce06d877d404d95626c33df6f1a"
+        "sha256": "5aebea013e82d735936928a56f7c18b8693215df8db72e7272ec7096129e5cf4"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/kernel/sound/soc/soc-utils-test.ko": {
         "size": 14761,
-        "sha256": "ea784d2686b0df78d05d6335a9ac58b918d88e48197c02dc412a9a3a18b09da1"
+        "sha256": "b6b21b32762ffbca2a47bd79eafefcabf234bf24daaae4301bbcace64930e1a5"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.alias": {
-        "size": 131013,
-        "sha256": "58f70887c86068bfc2a50a7271140bcebee032f24138b6687c24ad8aa3e2b9ec"
+        "size": 131121,
+        "sha256": "fa050429c1ed3e11e1b729b5e619d8a828e44aea6061e8d8e3a7d0bebe00858b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.alias.bin": {
-        "size": 130691,
-        "sha256": "20e084e2127014683a264108c4970cc6e01d479ae2233a931acf463c23b750ed"
+        "size": 130756,
+        "sha256": "364f87417b4362c03b88776dd096e576c381e0dc7fb1cd5561dbc13eb5795cea"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.builtin": {
         "size": 21407,
@@ -1503,48 +1519,48 @@
         "sha256": "34ffb6cae2e5e12858d6ebb0fa44632a3351bb3b72d05e84248b8f5ab39c6f5b"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.dep": {
-        "size": 21750,
-        "sha256": "280f5e046a375d82ff7afa74eb6582793d20fc1abcb2a91f4704c0f77b195c36"
+        "size": 22899,
+        "sha256": "1081348f7c3afed9bdb6d2c967cc0754c3e79f1b291c683a34911443493344d6"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.dep.bin": {
-        "size": 32825,
-        "sha256": "885e23a3a856d37e465fae6c292e0ee3be0a54f8578fb84ef45c4d88d14d1418"
+        "size": 34115,
+        "sha256": "30924339cdc107c1a48158f6d76d9d8946e3dd36b67a3751dd03e320ed8b74ea"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.devname": {
         "size": 97,
         "sha256": "d3df24670d61aabe9c8517530171326821797509a7c0d3ec7579d77aa714ece7"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.order": {
-        "size": 10136,
-        "sha256": "6324d37ddc3d3beeb68bc29922c85f8e9bc27265c368055c8e4a8f0dcfacf711"
+        "size": 10327,
+        "sha256": "62c4a09fd8cf3114cb64a0c6f4d1803b0e40d8f20509833183459ada2d06e592"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.softdep": {
         "size": 143,
         "sha256": "18b3d72237eba4a80379bb3c5d48655c7edc340a3f576a552ba9b803a502b9e9"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.symbols": {
-        "size": 76986,
-        "sha256": "50e104fffa7d11bbb1a53cb7378611afe4d2c2661742915f0a3b2b64fd9437fa"
+        "size": 78592,
+        "sha256": "b2cabf635dc3e8052ac1db201fecb23ef59e1d08ae5b6f12819b44e64631d7c3"
       },
       "aosp-kernel/lib/modules/6.18.39-4k-dodge-dev-g17b650a4e41b-dirty/modules.symbols.bin": {
-        "size": 92974,
-        "sha256": "6723f6418cdc4f2c7cdbadceab2f83647cf862a6008a6f83eeaa14f5c73edf89"
+        "size": 94877,
+        "sha256": "e043fa8b894d32e4ab5eeb7bb173e109dc792f56f5039b21940c0fb65791fe42"
       },
       "boot-chain-audit.md": {
         "size": 3545,
-        "sha256": "d631ce6ca495463d70b37180f351150555e2cb7124d9d9b81bf42ada744e8fc4"
+        "sha256": "6e43ef512551852e1315928144e705fae4d500a87e9708d02f9fa9056bd529e9"
       },
       "boot-chain-audit.tsv": {
         "size": 2709,
-        "sha256": "f053be1c545fec30aa7f2cf705f68b293569ece51d34722887ce5981d3ddd4a4"
+        "sha256": "c6511051f4e9169b12a21c89bc50c8f8c1e1a11bf806ef6b285375cfe9570db6"
       },
       "boot-partition-plan.json": {
         "size": 1053,
-        "sha256": "2d1f04dcb8c6dcfc2ef34cf50231acb635639cf1de575586fe06b21a4caf4311"
+        "sha256": "721cb194bc1dbc9d5138f9ce1d39a4c46fa82381299e4388eff7b3ce91bd43a3"
       },
       "boot-partition-plan.tsv": {
-        "size": 89703,
-        "sha256": "248560c70110e1f5ed8b4b701758b9148fcfd4bf0b586f81e034e2ca38676851"
+        "size": 91220,
+        "sha256": "7e902c97f8df5af0012d193ce3ce1ab25b6b02719c0531ecde5d5803cb619fe6"
       },
       "boot-port-blockers.tsv": {
         "size": 8695,
@@ -1559,24 +1575,24 @@
         "sha256": "a6e2b409716eebe67efa14f066a4fa06dc36dc5d570b4dc9f722ace8960717f1"
       },
       "dodge-23821-sun-overlay-T0.dtbo": {
-        "size": 649797,
-        "sha256": "132cdc3145cd18608bab3d5bef00f936b62dd1884f68db51d1cdb8b79d96c2a5"
+        "size": 649792,
+        "sha256": "bb4577a45178a720933453a2e87dda70e043095400e052681386328d3b2260b9"
       },
       "dodge-23821-sun-overlay.dtbo": {
-        "size": 651074,
-        "sha256": "3feb726c821dcb0ca7382928c4715ae1a29d31644a13c1a10f6f3ac91158cd90"
+        "size": 651069,
+        "sha256": "b36b6fcd889af9462eb4ee6828813b34ad4f19ee85f5f0a5c5e1880171987e7f"
       },
       "dodge-23893-sun-overlay-T0.dtbo": {
-        "size": 648984,
-        "sha256": "f0b917928b3a05d53e6e20aa55d7ad4fc62a74fb4275b5a1583855cd4800235a"
+        "size": 648979,
+        "sha256": "bbe734025b32a999c361196313cf524a4450e85af148ade2e1b26791603d181b"
       },
       "dodge-23893-sun-overlay.dtbo": {
-        "size": 650421,
-        "sha256": "6665278f17fe868a982c3496f266948193f2adcdf9474f381c5c93a9a73b478e"
+        "size": 650416,
+        "sha256": "2be3651d4a57a1a49bdafdb69e9826d52548474074249dbeaaabff10495b625b"
       },
       "driver-sources.tsv": {
-        "size": 67930,
-        "sha256": "ee6bf61407001e325c369232578fcb93c82e4b7bacfdb4e7e2ecf8126361a1e3"
+        "size": 68031,
+        "sha256": "124f6dce50f9c107b73a4d51315b4abb091b377900292373f30d7e7dbca1239d"
       },
       "first-stage-coverage.tsv": {
         "size": 4029,
@@ -1591,8 +1607,8 @@
         "sha256": "18e1cd34fc26bb0f6a4bb8e86855b687c4061991fffb01fe6123447a61b3e928"
       },
       "kernel.config": {
-        "size": 249564,
-        "sha256": "17dd3b4cd0b0b38093bca6c66641b019ffb4a2246c886e8f536118bb33c73ecd"
+        "size": 249741,
+        "sha256": "98605b4f8a7ddf7d9752b9375d107fe5658e182807cf50bf8615e24e664f64d4"
       },
       "kernel.release": {
         "size": 41,
@@ -1611,44 +1627,52 @@
         "sha256": "34ffb6cae2e5e12858d6ebb0fa44632a3351bb3b72d05e84248b8f5ab39c6f5b"
       },
       "modules.order": {
-        "size": 8040,
-        "sha256": "f8a072946463a202896637fa61c7aa2a7b293b8fd80ff3ed98d4217eef63b192"
+        "size": 8199,
+        "sha256": "dfb9384e5703cb68990acb18318c11426ffdf13adc905692673a4185ca266847"
       },
       "msm_drm.ko": {
-        "size": 33790752,
-        "sha256": "f0fac173d4a2b83979a879629d96eefaf940fa769730a7776d807fd1617daa03"
+        "size": 33790792,
+        "sha256": "701f1b04fe0ae96d2ddb0a2bc16b3284a47ab42e19a830bbe39259257428280d"
       },
       "objects.list": {
-        "size": 6172,
-        "sha256": "6054620621519913ee5d9193d47f36a22f0301c04ef7defef7497ec197e7f251"
+        "size": 7001,
+        "sha256": "d34d8f2e9c0fe4e9a9ede05aa6e2858e2cac0e73ea7a088968d142cd3fc09c05"
       },
       "observed-module-audit.json": {
-        "size": 411541,
-        "sha256": "720ddf6b58b8981e674aac0a5b667ec87a7d2d988f2627d09a5ccb0a7fc339fe"
+        "size": 413368,
+        "sha256": "7f5c3d81a16f50e7092abac539c15f9fef7c1f92c44d4c63e843b4dae594adde"
       },
       "observed-module-audit.md": {
         "size": 2804,
-        "sha256": "76a2d336b967362a41c793eac1298389d5a22458c26b1e8e75daa07bec0f4cb8"
+        "sha256": "6f5fc6c26de7cedd67e6d33afced8f036f4b5e31a5d2efdfe70df9c1fa5635ac"
       },
       "observed-module-audit.tsv": {
-        "size": 121447,
-        "sha256": "6634c6e8059dadf6a172d77045fdce5bc7da98c0164e9e7fe2fa56d1f7d8c748"
+        "size": 123274,
+        "sha256": "7d3db6595f3b0c96b9f4b4d99446f8959efcfc719838732794775b00b8f336f9"
       },
       "observed-port-priority.tsv": {
-        "size": 49213,
-        "sha256": "ca87ffc773d1c4d2d1cec083b8d52d7891e1b10f8079f84995cac9ee0b4f327e"
+        "size": 49356,
+        "sha256": "876e1ad50e3abcf59eda7b710488e663e45c8621ab5e64351f0a3ad6d335ab01"
       },
       "observed-rom-modules-coverage.tsv": {
-        "size": 21175,
-        "sha256": "90f14a86d6f57b49c783dce465a37f1f1f67b4f3f9fbb9dd8a96f0add35f4090"
+        "size": 21326,
+        "sha256": "194397a498bed58972bbf41cab2b695f9ac86d66645ff5b0a8258f38a2736a4b"
       },
       "overlay-tests.txt": {
-        "size": 1440,
-        "sha256": "0e4b0b931471cae3e75e25d1c49f769a340778472de3427f00a6a9a9db1b684a"
+        "size": 2560,
+        "sha256": "f42565e5bd96d3434b76eba2343328d1363c699f866c217464dc4cef6653c2d4"
+      },
+      "packaging-manifest.json": {
+        "size": 13374,
+        "sha256": "10cf03b6ea37009803ee98ad2683f7b582c288dd46ac92d984dc2643f5dcc529"
+      },
+      "packaging-readiness.tsv": {
+        "size": 1735,
+        "sha256": "8d6190c4510fe72a0715aca58f6d43fc2daa34e5a7c925bd9f7f2a5cbc5fe905"
       },
       "recovery-coverage.tsv": {
-        "size": 14840,
-        "sha256": "4c82fa8a2d3adf5d665f6fca43169b153875c94484c9639b8ad44c7e000660a4"
+        "size": 14991,
+        "sha256": "2908b0d1d29cce1062b42d7245307bac3b89c5aba1ac4f9e190e887b187fee44"
       },
       "reference-sources.json": {
         "size": 2379,
@@ -1660,443 +1684,443 @@
       },
       "revisions.txt": {
         "size": 147,
-        "sha256": "55c7ec0d28dbe5fcda2741feeca123144265639c3fb23535224fd8cb64aa66b3"
+        "sha256": "6009b2cb34f2c6905e94b7699101993dfa45c32578fdb5d00f8ab238a6135ae3"
       },
       "rom-boot-readiness.json": {
         "size": 1193,
-        "sha256": "d967ba57698323a0a89af2721ca414b15bf5fa8bd74bdc1c0672bf6a2a926f54"
+        "sha256": "f15f6a4d5139f9098cb902500b87b7a5d7ffbc96b3e291be218426545a6a1315"
       },
       "storage-modules/dependencies.tsv": {
-        "size": 6778,
-        "sha256": "ab0b04baecd5bb9faeca7c4434be0d0ca637953ba7d9d2095395de78edcbbcd2"
+        "size": 6816,
+        "sha256": "01c58ad5a422a21eeb5dc234351caf15ec3c647f2f5781299754f40fb87a103f"
       },
       "storage-modules/drivers/bus/mhi/host/mhi.ko": {
         "size": 208209,
-        "sha256": "73a14b4147b59504f91dbaf4e26f2c3f7c1abe0f697c09db35a0e33f01bca608"
+        "sha256": "8857605468f92679504d32231b486ab677dca3ced27909d0c08ce8af7deb07fd"
       },
       "storage-modules/drivers/clk/clk-scmi.ko": {
         "size": 26193,
-        "sha256": "b24cbd9f8437ff5180fff2314b9726350aa0b81b1adbb4ed07f31a010aaaa29c"
-      },
-      "storage-modules/drivers/clk/qcom/camcc-sun.ko": {
-        "size": 80585,
-        "sha256": "804ec1e3927cf5b2ea196ffe2ba3002d25d2deeb6cded1f262b9e89fcae0bf6d"
+        "sha256": "827feb3715eae6a6fd3f7466d2cb1d39eda805750309431a80a6d4c4c8acc96e"
       },
       "storage-modules/drivers/clk/qcom/cambistmclkcc-sun.ko": {
         "size": 28649,
-        "sha256": "3b3888e6160016d0d8582891045b9797337583fbf63589dc4f90b09338689812"
+        "sha256": "9ec1901c12d0268074892fb8e6c24abb961581f700ba54eccbed501eafb4e9e5"
+      },
+      "storage-modules/drivers/clk/qcom/camcc-sun.ko": {
+        "size": 80585,
+        "sha256": "b27afd5d33b0bbf9b41326334b65fc9a330ef33822811a24feaba9d7af3ed1a3"
       },
       "storage-modules/drivers/clk/qcom/clk-debug.ko": {
         "size": 29009,
-        "sha256": "0a03eaf51bffe3a3489e70d185c0f71851fdd7febeda6d769c26282b0e62c1e9"
+        "sha256": "4403024aa5eb9583ab2b52008a9bd2e39c90372d4de169c7e8ece184f111436b"
       },
       "storage-modules/drivers/clk/qcom/clk-qcom.ko": {
         "size": 247945,
-        "sha256": "758453d9cc129265b459dd3c737e24fa3bf6e228a4dbed753ab10572a2acae76"
+        "sha256": "b5d376a22eaf5490a7d5edd3d4cff9ee98d220f2fdc71f4ec5c0683069c74d88"
       },
       "storage-modules/drivers/clk/qcom/clk-rpmh.ko": {
         "size": 92537,
-        "sha256": "29a4688636054957d73b69f54b8e1d6d15be50f3782ace25091e5d4565bfde23"
+        "sha256": "5995594d2d42f28c1d5c6221d09c92917026ece6eb7b24a71a09ec1c525e2915"
       },
       "storage-modules/drivers/clk/qcom/debugcc-sun.ko": {
         "size": 58497,
-        "sha256": "a951e31b55baa55dbb2f4a6f81fcee9c0daa1e098c38fd5e8d6580ccfa5d47d9"
+        "sha256": "9bfd54ab61d7656783896e025e3c01ff936476c66df80cbeab8351234aed91c6"
       },
       "storage-modules/drivers/clk/qcom/dispcc-sun.ko": {
         "size": 71041,
-        "sha256": "4326c24a7f7b2211d554118ff6260e4a63272acf00dc959afd7c129aec702277"
+        "sha256": "14b11abbf8132f7a5066975126e629e32174c94b674e6a153ed559e2233692f8"
       },
       "storage-modules/drivers/clk/qcom/evacc-sun.ko": {
         "size": 27737,
-        "sha256": "e9a2fa69166bdbaf7db8de8b9fa2d9f2a3844dabf44f59e1b1c0ad90f471375b"
+        "sha256": "0b47dba102b82891efaa44e202986e02ec381299a1a828abe0c374e381386efd"
       },
       "storage-modules/drivers/clk/qcom/gcc-sm8750.ko": {
         "size": 103393,
-        "sha256": "2e4f34f148f8774718c27eb5be2d2b73144ae820f3fef0ac0d2e043d201b132f"
+        "sha256": "0802614d266197d18934a6d83b3542a4ff807ad8a7183c0de25f220f9436beb3"
       },
       "storage-modules/drivers/clk/qcom/gpucc-sun.ko": {
         "size": 38209,
-        "sha256": "d8c4420a1415df9192a6d1e724268f8d6e596622d4c7a83d512d31cfa8856f1a"
+        "sha256": "d8237418707c0437ae9ab6cae10ba32e57deaad90e8c68800f8f87932a5bd419"
       },
       "storage-modules/drivers/clk/qcom/tcsrcc-sun.ko": {
         "size": 15417,
-        "sha256": "0e3f0d6596ce8d45aed0fd64a2d2d6fb44946e8e1feb495291bf6ff761530dc9"
+        "sha256": "a3225de7aad64ebca2e822b2e014bbb44737e05c5ab8df7f1a9fdb83881493e9"
       },
       "storage-modules/drivers/clk/qcom/videocc-sun.ko": {
         "size": 32953,
-        "sha256": "30a1a4160c470c021a9c406f2fbae30ba4bad7b1d6fbbac74adf89ac876ab87f"
+        "sha256": "5167f84d807d8915f57a6a5e036f56b345a5a07774e65139b84fd3ff6f2b56f2"
       },
       "storage-modules/drivers/cpufreq/scmi-cpufreq.ko": {
         "size": 32777,
-        "sha256": "2fb986717cf67e001803dd85f7270bf44f6eab1703cbc5daa8694b69a2dee61d"
+        "sha256": "3c19fe979e5756e6361619db325e630841397e9ebb4ebec37821c1faebf4d03a"
       },
       "storage-modules/drivers/crypto/qcom-rng.ko": {
         "size": 21161,
-        "sha256": "96474be9df49d1583fe31d36c9ee83a156f22206f12827708d5b85559b222661"
-      },
-      "storage-modules/drivers/dma/qcom/bam_dma.ko": {
-        "size": 43873,
-        "sha256": "c1c191f80a79fabcb0ef1d7d9134bb3f84e0676f5b47056c85bcb6a3a7952bbc"
-      },
-      "storage-modules/drivers/dma/qcom/gpi.ko": {
-        "size": 56177,
-        "sha256": "7e1c112453f704ebd008e3660adef1b8e06f03366026a3797e132052cc76d042"
+        "sha256": "d41abcd7e445afd93d24450cc6843b5c50f2561f9d1aea524ddf60731ca495c9"
       },
       "storage-modules/drivers/dma-buf/heaps/qcom_dma_heaps.ko": {
         "size": 67801,
-        "sha256": "3449c43ac0b55cf0878a385f0abc337e8892b1455b124a4cd9cd5f43f17a84e7"
+        "sha256": "b09049f5e427ec19073b751f8e756d649fe35823fedc5665a03435848bb8518d"
+      },
+      "storage-modules/drivers/dma/qcom/bam_dma.ko": {
+        "size": 43873,
+        "sha256": "1c90c220bdda642a5f5127401cc1f89cf48471ab50aef2a4a459b575ad1d6037"
+      },
+      "storage-modules/drivers/dma/qcom/gpi.ko": {
+        "size": 56177,
+        "sha256": "9f8d9c662cfc5fd813b208fe4c48e3a49e20f3d993f7dbf9017e801b5f35d655"
       },
       "storage-modules/drivers/firmware/arm_scmi/qcom_scmi_client.ko": {
         "size": 18521,
-        "sha256": "9fb66bf4c5c0090174a8d626150a8d465ea243d5d5a04f58c210684987b0bbb1"
+        "sha256": "3b349d1886f1b133c3ffcf07f41baaae683230b7fb5a41b4e29e84325cdbe7a6"
       },
       "storage-modules/drivers/firmware/arm_scmi/qcom_scmi_vendor.ko": {
         "size": 18521,
-        "sha256": "c7494c6de6a0f3c90ca86dceaa0e82545b1ddd445ce50141c2cb409750b437af"
+        "sha256": "2140c427742c17130de791b408effeff01644dc716d1df70e5637fb0323d29ce"
       },
       "storage-modules/drivers/firmware/arm_scmi/scmi-core.ko": {
         "size": 36609,
-        "sha256": "05786737ece0d22cc486e92cee115f758bf21d3fb220bafd86f72bd68a804656"
+        "sha256": "cdae0def2213423a487d4e2f2263017acabeddc2445a05f23c00fe79790f6725"
       },
       "storage-modules/drivers/firmware/arm_scmi/scmi-module.ko": {
         "size": 298401,
-        "sha256": "7f687d8d6e998507c72ce29a9be01db320f08ec04f7c62bd48b25b72cd44f266"
+        "sha256": "5cf86c3ea999a382f0b348542cdf0403e2b699b6e6c7adfa57066b7856dd9dff"
       },
       "storage-modules/drivers/firmware/arm_scmi/transports/scmi_transport_mailbox.ko": {
         "size": 30521,
-        "sha256": "891f04e0249f20d92eec8e0de350637a8ce3123daa1b533aa301dd3f81c4ab44"
+        "sha256": "70625db3470ac70dc35519e1d77d486cf351ffe736de55c299632b3998463bf9"
       },
       "storage-modules/drivers/firmware/qcom/qcom-scm.ko": {
-        "size": 112457,
-        "sha256": "25a6bef725cee938f318da22ecb56cf33ff8bf8dc4a1c7de64c02a12c0a04f17"
+        "size": 139489,
+        "sha256": "5f7def5b6472ead53ce53eab743b0f2defc294ec8b43411ef4b0104d55ad86bd"
       },
       "storage-modules/drivers/firmware/qcom/qcom_tzmem.ko": {
         "size": 23177,
-        "sha256": "02b011e5eea9541c9d023f3ef4626e4c9b6f3133ac5b5ccfed7cf8fc509897f6"
+        "sha256": "701dc64971259ace11748b45f3d3d55c4d5793d7fde2384de7e2748289ca958f"
       },
       "storage-modules/drivers/gpu/drm/bridge/aux-bridge.ko": {
         "size": 18457,
-        "sha256": "157b2deee0dd1a4bb98cf47174168531650f34fc410b95dc28a7fa91e338103b"
+        "sha256": "1b680ba9f3ca176d7ebcabcf154144a730eb6499f52bae5ab6de5362e2aa0ac4"
       },
       "storage-modules/drivers/hwspinlock/qcom_hwspinlock.ko": {
         "size": 22089,
-        "sha256": "ed4c4f2afe954740aa11b00ad1cdfc7d1252d095628503deee54a83561cddf99"
+        "sha256": "c13561b1393032a70e39561d96e18abfd29780edd979ebc376c7b6a43dcfbf58"
       },
       "storage-modules/drivers/i2c/busses/i2c-qcom-geni.ko": {
         "size": 40721,
-        "sha256": "77eb62f4ff977ab78ef39df1ee53645696a6228c37345b8f35a2e62da17318ac"
+        "sha256": "4e14e0910438df16e499ee739a6788f1899198c43a33f729bb4d397e91c5935e"
       },
       "storage-modules/drivers/input/misc/pm8941-pwrkey.ko": {
         "size": 24601,
-        "sha256": "bf5dca6f4e063e531071be1b9652c2459b9b66f93239d14355329d7d1f80a321"
+        "sha256": "bf6b157eaa857eaa3894d3e5c21cca0a675c79f0dcbce7a0bc27e96ed09d5efa"
       },
       "storage-modules/drivers/interconnect/icc-clk.ko": {
         "size": 16961,
-        "sha256": "4386d236f1cad7e1e27f7235653c502bf0fa96f785fe0b9a7442b56735fbc533"
+        "sha256": "796ecbeef7b56fad1d0bd85f3dec381b0fb5034aaad84bfd871ea845ac4c2b53"
       },
       "storage-modules/drivers/interconnect/qcom/icc-bcm-voter.ko": {
         "size": 20521,
-        "sha256": "6f05c081a2b3b032c72c728b0d727dc1e00f02a95469053621df3fedb87760d5"
+        "sha256": "00da242d07eab9196453e640f5bfde347acc7c6f55e5c7137753e93c2f37468f"
       },
       "storage-modules/drivers/interconnect/qcom/icc-rpmh.ko": {
         "size": 21081,
-        "sha256": "ac851914a25a4c2d3b2b28a2372a389fbdfeab7dc3175b3de20f13b73dc6c908"
+        "sha256": "6b27be46be9a9333f0b618de4e5bd848a75be8147ed3f0ebe7d7b2a2be458ca4"
       },
       "storage-modules/drivers/interconnect/qcom/qnoc-sm8750.ko": {
         "size": 90905,
-        "sha256": "c57fe18e33bc148e76f9120961f12c27e9f80951e213c03b3b5faaed5b3f4d53"
+        "sha256": "b1d2c379b8a1ca919311e102b731d8735983b47909be796be78b88d033b0ebcb"
       },
       "storage-modules/drivers/iommu/arm/arm-smmu/arm_smmu.ko": {
-        "size": 132353,
-        "sha256": "3fd899b80c3eeb4a8b455617fb18c71e01e8ddec208c11d0e57bd0c6c313f9ed"
+        "size": 135225,
+        "sha256": "c01f6435bd30100292b8ecf585bfe7befedfea7a1e6fecaeef4d4ff021f9d388"
       },
       "storage-modules/drivers/iommu/iommu-logger.ko": {
         "size": 17537,
-        "sha256": "dbe1dd44ce9c5f500f3b243a44ec9de2629c4247e0647115e189074430700b3d"
+        "sha256": "aa415290c0a081d702d9da3eaadbe6ae7634d30f300e77b9cdf19c45f19e9643"
       },
       "storage-modules/drivers/iommu/qcom_iommu_util.ko": {
-        "size": 25705,
-        "sha256": "f75489ee186abdc5b83529dbdef96b3dfe7f70ddc97ebcc67155083e98d3b657"
+        "size": 25841,
+        "sha256": "7a858e35fe65bcd44cc204af606a6b9457741d27cda3d16b48e4440deb6a358b"
       },
       "storage-modules/drivers/irqchip/qcom-pdc.ko": {
         "size": 28233,
-        "sha256": "7eec5444f2f6ee741831e087f37f25dd350336663616c28e5a1920ad1a7369bf"
+        "sha256": "2c009e83540bf2d1a3113de05e11ce4814d1ff63bed6450b471a0b68cc90845d"
       },
       "storage-modules/drivers/leds/rgb/leds-qcom-lpg.ko": {
         "size": 48369,
-        "sha256": "0fa8d2aab6b224dd8b048acaeaed313e4945a48a6c8286ce2c86ff079346b588"
+        "sha256": "cbc1d532f481c2388be25669fe50a0e9666962f6c0cebb1134529542d22aaba3"
       },
       "storage-modules/drivers/mailbox/qcom-ipcc.ko": {
         "size": 25001,
-        "sha256": "7aa41dadcf48f3baf40798a15752a5182b795c7c34ee0c4cb5628c35204b74d7"
+        "sha256": "93f5d4449fb9eb2f2571de91dd263bec37d4d2a1c6a0f17fc202e32676ad89d2"
       },
       "storage-modules/drivers/mailbox/qcom_cpucp.ko": {
         "size": 18617,
-        "sha256": "92584281952a7ab80ad6fe712c3dbd1ff983e1d4f4b3bad1717ebbb4f5b4e1db"
+        "sha256": "22bb51110f6626282372fb8bdaaaf0acc892839e411a9a6d213607818b980fbd"
       },
       "storage-modules/drivers/mfd/qcom-spmi-pmic.ko": {
         "size": 30105,
-        "sha256": "a05b93bf574a576b7de278932f1a85c6ffd15a2cf5770aa98fe7e2b252531d95"
+        "sha256": "2ef3faac1de09520a2b623d3d381388820463793b0bd5b322bbfb990e03817e1"
       },
       "storage-modules/drivers/mmc/host/cqhci.ko": {
         "size": 49417,
-        "sha256": "c47aa5e735478bc5b83ccf8308a15a08e2dcdef459b0d5f252fc311e337d50b1"
+        "sha256": "6b16fd1c73b4aa0859efd450ecc910219f7cf9f6b27a2e2b2c4dd5f01126f0b6"
       },
       "storage-modules/drivers/mmc/host/sdhci-msm.ko": {
         "size": 68873,
-        "sha256": "5fec87221183920e305243821060724156d976f48c8c2bc070839a6bf5edb915"
+        "sha256": "65a9253ea2297bdf79b09f720942161e7a844a3d0a1968de6c8539a7de892b39"
       },
       "storage-modules/drivers/nvmem/nvmem_qcom-spmi-sdam.ko": {
         "size": 15377,
-        "sha256": "de6b3db8f3fb10772a92cacf6eb1d4c157ed17b8c3a1f9f56c752bac04ef8eb3"
+        "sha256": "a0b8b49f223dbe63e73bcdb7a24f8312fb0f797dc0c5186593ff4f7922923ef3"
       },
       "storage-modules/drivers/nvmem/nvmem_qfprom.ko": {
         "size": 28409,
-        "sha256": "d2fb740c76f6c328f3a2e279d7ca748a9a5a6a27e82d11d647f0ced94dc00907"
+        "sha256": "071d976e41de882f61b0390ea94dc49ebb39c980cf20c3b12ce8c8fa9183e37e"
       },
       "storage-modules/drivers/phy/qualcomm/phy-qcom-eusb2-repeater.ko": {
         "size": 18793,
-        "sha256": "193cdf09521be59d4762291f9d0923ace94df8322d5aee16b71dec8f17861792"
+        "sha256": "59d4b6c18def87fbec0b13526c177493dc1a7ac7cf23dc9bcaff20734994d3b3"
       },
       "storage-modules/drivers/phy/qualcomm/phy-qcom-m31-eusb2.ko": {
         "size": 21065,
-        "sha256": "7e035b3eca4d5314779fa45bcec52fc583d1f2ee6646330ffc47e1e337d9fa23"
+        "sha256": "0eac080b528cc454560c168129b7d081b890fe5ceb5d4dfec83452aa0f8c27ac"
       },
       "storage-modules/drivers/phy/qualcomm/phy-qcom-qmp-combo.ko": {
         "size": 155737,
-        "sha256": "b452619bc61a96f36d022d3eec3d3333ef6008f223c7db42b0aa4a8ffd77a462"
+        "sha256": "8dcf5bb5e3b4d94fa106dc87a8f25f48c5112c0bae9b7dc3d633fe61292e3857"
       },
       "storage-modules/drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko": {
         "size": 101025,
-        "sha256": "9061de238eb76b1ac94220623913cfac7ad4e7fc79db092c54433bd8893d684c"
+        "sha256": "f4dc348cdb582a17291007eeee97304d4ae008bf3442847c54349643d8e70823"
       },
       "storage-modules/drivers/phy/qualcomm/phy-qcom-qmp-usbc.ko": {
         "size": 52057,
-        "sha256": "a609e9203e3657c4cb1746f09ac6f1019a0e77a69634305adee9e1b5c48902e1"
+        "sha256": "9232a60779bd46db29244bf5c5a8a737c43bef235de2cd137d6cbe1fc80ffe88"
       },
       "storage-modules/drivers/pinctrl/qcom/pinctrl-msm.ko": {
         "size": 56057,
-        "sha256": "f31a190efb9829969031ff2a2ba18f3626d5b311fc5ed24e1ea40b3c91746c03"
+        "sha256": "8ba0f67a4bc94dfe9d95a3f728deffb329648b4b83d8a418454b0851af587be2"
       },
       "storage-modules/drivers/pinctrl/qcom/pinctrl-spmi-gpio.ko": {
         "size": 61049,
-        "sha256": "3cf058e84343cc967e37dd332629573ead392d30fa611b10371e9cd9c85546b6"
+        "sha256": "3f8448b9d3d361b6f4d488b57685b1cd7a01ae1f9c27fe628532fe400a4a94af"
       },
       "storage-modules/drivers/pinctrl/qcom/pinctrl-spmi-mpp.ko": {
         "size": 38265,
-        "sha256": "488d2064be056a0da4c0fb420f3ecc7ca912170f74f286a7fcb5f53a8dd7dad3"
+        "sha256": "0f0528b0ccdb3f834e963f4f019421337ee9a0b4212ecf56efe94bb7372b1465"
       },
       "storage-modules/drivers/pinctrl/qcom/pinctrl-sun.ko": {
         "size": 150985,
-        "sha256": "1b522b3bc69615f974d9305267a1cd295ab42054c9a4a3db40f26e3aa7a1c63b"
+        "sha256": "a9e4f5858fc97948a8669657520eac1ebfdc82aa6bc1231c579b83f658bbc107"
       },
       "storage-modules/drivers/pmdomain/qcom/rpmhpd.ko": {
         "size": 83753,
-        "sha256": "804abe340f1098abbe99c99f95135cc508288ca3df9f8b5141aacd8555744f4e"
+        "sha256": "adeafbd2a37853b02fda9f8407edd5c1ddceb8f4a820feb1829843c309c5b1f2"
       },
       "storage-modules/drivers/power/reset/qcom-pon.ko": {
         "size": 15433,
-        "sha256": "9cca7b392b5d37c2756de52896870c252313b1564e43576af0ce9df0b157f2bf"
+        "sha256": "fbd84cf41c88842a0e2235e21e77242fe16c10730dc4bdb8761e87a53be7c18a"
       },
       "storage-modules/drivers/power/reset/qcom-reboot-reason.ko": {
         "size": 15873,
-        "sha256": "fa305485827f8c2b9e288f857409695ccc65d1de5049805a0dd10ae556415461"
+        "sha256": "f13ee462bdcd82ed89a0192f9221267823ba8cd61b3daa06d13cdaaa110cb27e"
       },
       "storage-modules/drivers/power/reset/reboot-mode.ko": {
         "size": 17889,
-        "sha256": "5c89029f2ac9bf8cdbda28e19fe674bfa675113e20b3bc0389094ee7dc7ed3e6"
+        "sha256": "2bc816af3e89cb91313c8918bcfb675ceb785269cf4fa0075314432f308cfda7"
       },
       "storage-modules/drivers/regulator/proxy-consumer.ko": {
         "size": 22953,
-        "sha256": "352688f7e12f01cacaf250618081886bc6095d371226c13fe0fe764434a85015"
+        "sha256": "a612a25d65a784ed70a0c03f9cec069ecb51f6413b33fdfc8a42cbdd6a23d059"
       },
       "storage-modules/drivers/regulator/qcom-rpmh-regulator-legacy.ko": {
         "size": 53513,
-        "sha256": "8c193333b73947983e94593f56978235529d2a905eca9bdf2cf5f748594f14d7"
+        "sha256": "21361a35495d3301b3e228d7c291c575a7530395e4537d7526a95e89419bfc14"
       },
       "storage-modules/drivers/regulator/qcom-rpmh-regulator.ko": {
         "size": 117305,
-        "sha256": "b4ce85489053cd660aade1b6ec87fa23c5661254091fefbb18089fd8e26f40c4"
+        "sha256": "0fe42a2488c579d7796c522239200bcca4da82b54053c8f3438be9281c4f03e8"
       },
       "storage-modules/drivers/remoteproc/qcom_common.ko": {
         "size": 34673,
-        "sha256": "7c347112dc7200731d485651f8e0637f7aa9a2d1125c3744307a02268b84f6d5"
+        "sha256": "8de28bfefd3d4d14703ec7739d9e500c5115482a4adf694f1fd03051d872ca5d"
       },
       "storage-modules/drivers/remoteproc/qcom_pil_info.ko": {
         "size": 16529,
-        "sha256": "1d2ba7951bc1c12201bd8f34950163ca1a1f00693045807a30b44f3bf5a5dbd0"
+        "sha256": "c4cdcb17aee5f0a689b11f2d86a295fc8121021ad089c0771ea173cd97730dc8"
       },
       "storage-modules/drivers/remoteproc/qcom_q6v5.ko": {
         "size": 22145,
-        "sha256": "c747c8685f5fb4a449d07f6a6d3090a5f769bcf2b7721a443341e1cd0afd5add"
+        "sha256": "e8d1713a1f4c5d2e673cbd98bb64e5604205d083c12966a16a23f74502a2d493"
       },
       "storage-modules/drivers/remoteproc/qcom_q6v5_pas.ko": {
         "size": 78321,
-        "sha256": "6d05d45698435f55db1c9c6e725f3ec8cc465386c5ea47b7526d8f6f23d84f41"
+        "sha256": "cabca2e5d8d0269dacaf78c1502c115ff7fe337a3e144d834a042df2d8020a81"
       },
       "storage-modules/drivers/remoteproc/qcom_sysmon.ko": {
         "size": 35473,
-        "sha256": "155017d92d2b9678819954a686a41a23bd8a213f055c0c719ae004d002ca024c"
+        "sha256": "c8835fc771dbcc87e13522ba99abfe2b23667248d82e67295017c4daadedc280"
       },
       "storage-modules/drivers/rpmsg/qcom_glink.ko": {
         "size": 162857,
-        "sha256": "dfa3b18da32e77564a53ed6ab46af77d32d2e04619b33fc1e626148a27c0228b"
+        "sha256": "41fde53cafe6e2cae3ecd4dcfeb5fcdc1afdbe18c308e87ba80673ff7d41e296"
       },
       "storage-modules/drivers/rpmsg/qcom_glink_smem.ko": {
         "size": 20329,
-        "sha256": "af0a30a5a3a77fd859724a80603b2d27fb9aad0f1eee56fa99fea58f5fe6e74f"
+        "sha256": "1e11034d0184444c5cfa00cad10b4a6c3c70d67a60b2d2efe0952707a3159731"
       },
       "storage-modules/drivers/rpmsg/qcom_smd.ko": {
         "size": 49489,
-        "sha256": "e606baf636b60cd7d4fdf65eee91e52fb54519dcab75cf9c311cde25cef2cdd7"
+        "sha256": "3d6bad6b8dd9ae486d2c3fdb0fac31d9edee72ac93cc4ef07225cc882d7ea111"
       },
       "storage-modules/drivers/rtc/rtc-pm8xxx.ko": {
         "size": 26225,
-        "sha256": "5f7030dc815ad343ee81ab1c357fbe6132a986a0144d7afc0e9c30be04028a05"
+        "sha256": "da8c733f223ec64190f63d2b072335ed78f1214777ce9db263f8521909b3a2a3"
       },
       "storage-modules/drivers/scsi/sg.ko": {
         "size": 78513,
-        "sha256": "256f839f6d70fe6850b6a0b060c67d89402b80cdc8b68041445f89c48f6dfee0"
+        "sha256": "ee62a9b6f69c07718b3a3b5b2a9145b9697b6d4da7769d49d37b426707f6ee7e"
       },
       "storage-modules/drivers/slimbus/slim-qcom-ngd-ctrl.ko": {
         "size": 61049,
-        "sha256": "03d03e1f494054d50552f73c6a096561146ee33ec14a20cd7b55c2d7e23f669a"
+        "sha256": "01aa6b4fb1bdc995be740382f3ac366aecb048e627edd7af1255d2f7ba48d9a1"
       },
       "storage-modules/drivers/slimbus/slimbus.ko": {
         "size": 59153,
-        "sha256": "699466ec3ed5cb75dd364266852b785822467162e63c658827fea6c43c0801c5"
-      },
-      "storage-modules/drivers/soc/qcom/c1dcvs_scmi_v2.ko": {
-        "size": 17185,
-        "sha256": "c380f995135e81792ed7575b99b6ad7d8731d85c282a2af48ae5bca48051a21c"
+        "sha256": "fe7cbac7d4744b3dd43e99b58890320b9f080c1abc83fbf248ad34a7ef72ad01"
       },
       "storage-modules/drivers/soc/qcom/boot_stats.ko": {
         "size": 16161,
-        "sha256": "c5e5b583ccfb943eba846485910f9fc9f57360644e7250f09ab858412312d932"
+        "sha256": "4449cda4112a41d2155b5470486b8046dbf2e7b8077efcfa846d0d528b61ae5d"
+      },
+      "storage-modules/drivers/soc/qcom/c1dcvs_scmi_v2.ko": {
+        "size": 17185,
+        "sha256": "a216ca8d2ac163bc3f232397842675662aca86e946bd78358978f0f5d3117271"
       },
       "storage-modules/drivers/soc/qcom/cmd-db.ko": {
         "size": 20305,
-        "sha256": "335ea85193aed28b4c8c4dd0a6f7a5b25bea04e4253037d1e892eb9b1601f0f2"
+        "sha256": "a90719eb1676522712e8bcd6edcdf292b1623f93810cfd22da86923fa3465d6f"
       },
       "storage-modules/drivers/soc/qcom/llcc-qcom.ko": {
         "size": 65593,
-        "sha256": "ff2165a583e9af9fd55da6677aca0cdb3f4b25d96810ac0dd2c891de476345b7"
+        "sha256": "cb41e61a367a969509b91614e7a07a157b522003fadb8e0c8a231e3175c675bf"
       },
       "storage-modules/drivers/soc/qcom/mdt_loader.ko": {
         "size": 18305,
-        "sha256": "68c7f116fee4b41c4f570f91b4106eeb2e4f0df47c9e16fd7ee586b12eed64a1"
+        "sha256": "2feca48478019683f597e1196a3f69102333e639f354a646cc1d193a57c88813"
       },
       "storage-modules/drivers/soc/qcom/mem_buf/mem_buf.ko": {
         "size": 96521,
-        "sha256": "96d930a015aeaa0ffcf5fb799ab30097a97ed2763692fc5d8408b86ce9200be4"
+        "sha256": "6b2e05b0a75589f5de33ef82dfb6b5775ef31c17b675b38b4a730034f810628a"
       },
       "storage-modules/drivers/soc/qcom/mem_buf/mem_buf_dev.ko": {
         "size": 179353,
-        "sha256": "ebd878bbb3d5f68ce3e8d1f214cac89c68679bc11fcb7541d8c25842610ae7bb"
+        "sha256": "6629fed9d4999af27d8cf7b103a5b65c0f07547aebca2a9642cf60a7ac25e11c"
       },
       "storage-modules/drivers/soc/qcom/mem_buf/mem_buf_msgq.ko": {
         "size": 37385,
-        "sha256": "a9bd27a9d87f6e6c21c93bab2e94fcdd77cb05ae0c83e2e929b4230b71d112c8"
+        "sha256": "5bdc7bd7339789ea6168b4320ce1dec6139f75cb2f413c4180c6e95a4455feab"
       },
       "storage-modules/drivers/soc/qcom/pdr_interface.ko": {
         "size": 35089,
-        "sha256": "26ae8bced37f2a703474ef74a77baab77a12227748a0175b9ab83b2501f3010e"
+        "sha256": "df213da1edba38d24694baf03748f105305fc740195b26b684ffce83fad2c590"
       },
       "storage-modules/drivers/soc/qcom/pmic-pon-log.ko": {
         "size": 28457,
-        "sha256": "8176b6ffd9c323eed5f3a775e10df26690fe04b8c487dac45de474c266c9faae"
+        "sha256": "1cbbcc18b61b5668a3528b5df6bc251eb3402932931712c96903371ed1977af9"
       },
       "storage-modules/drivers/soc/qcom/qcom_aoss.ko": {
         "size": 47641,
-        "sha256": "9a17d1f24c0b97e3b6ed7372f8685a15c986ff0e1e440a89c5a923f8a677b0fd"
+        "sha256": "004552f803fb32755451342e3abb70f04d128001d55802f5a1f65f89e6abe288"
       },
       "storage-modules/drivers/soc/qcom/qcom_cpuss_sleep_stats_v4.ko": {
         "size": 18505,
-        "sha256": "878fca2071f7592f12055d9b326b39024ae94b8d1d4f787606d02eac51fdb6f1"
+        "sha256": "4c2688917291b6f3bfc625741cced530380acbe2584388b7ec0f3cea66031f53"
       },
       "storage-modules/drivers/soc/qcom/qcom_ice.ko": {
         "size": 38073,
-        "sha256": "cb5fb06cfe88d5494cd870a8c2b4568fcb40121edf1d3a2c634db01dc679c854"
+        "sha256": "dde2359724b6dbc525bb952083139c1b5b08e2853c3035f397580f40be16be74"
       },
       "storage-modules/drivers/soc/qcom/qcom_pdr_msg.ko": {
         "size": 17361,
-        "sha256": "f1b136fa78ab48d6aff5477a1bf0a08ebfaacfa9c6b03479c9e8e049fbc3404d"
+        "sha256": "6e4dde57fb35b9d657dd7a2376d1e561e8fc3a03c86e822ccd7c1d34e5117805"
       },
       "storage-modules/drivers/soc/qcom/qcom_rpmh.ko": {
         "size": 62025,
-        "sha256": "1d19785a72a76c04ff2fcf8d97ba740b2f34166a939f0b86ea8c09b2aa011a6f"
+        "sha256": "51d630744bf738888fe1496d1dbd0ca4aa1cf781af7938350b141e671e7d07bc"
       },
       "storage-modules/drivers/soc/qcom/qcom_rpmh_stats_v4.ko": {
         "size": 50121,
-        "sha256": "8123a363cca1794095580d9fad554601b948ee32135baf576aad06a70f66a8e7"
+        "sha256": "06d937bcfc458dde03e21bf4ab0f62d5e5fa6ed4819cee9b7f8b7a2341e069ec"
       },
       "storage-modules/drivers/soc/qcom/qmi_helpers.ko": {
         "size": 43153,
-        "sha256": "22189bd3e571891423b913687458982e9a9eb427d24b0da13796ab4bf134a274"
+        "sha256": "f511f0a8a835933908744e919666d9e96cdafb9dc09a2289bd642b3cbab9db70"
       },
       "storage-modules/drivers/soc/qcom/secure_buffer.ko": {
         "size": 36057,
-        "sha256": "0706829a02340e7fd79fbc09c6f95c06abeed62c5a2b0c983497d6cb500746d9"
+        "sha256": "0ee5e4045a69681cfe35cdf23d794ed95a623ecfe82f437883f0d933ffa06894"
       },
       "storage-modules/drivers/soc/qcom/smem.ko": {
         "size": 33689,
-        "sha256": "5e24eba3d2741f041d36d3e5e3e23edb4e411ee5e2438764c5eb4b43953d2b21"
+        "sha256": "4539cfe7e87f48e4deea5b3c6b7ba636a9d4a8d29b6fee3cf28578750a35faf9"
       },
       "storage-modules/drivers/soc/qcom/smp2p.ko": {
         "size": 56329,
-        "sha256": "45863ad081ed9a2eefeda8cb254d72fef2b06bf278d8c2f6b20df92948f3e15d"
+        "sha256": "34f9cf1d197dcfc38acba141c7cfda61934b1ab5b3e8c0d6252c05f9e955e88b"
       },
       "storage-modules/drivers/soc/qcom/smp2p_sleepstate.ko": {
         "size": 16697,
-        "sha256": "aece94fde3857bd7b9616060f5f993ec88bb6738e5778b50a7bae0893c206bf8"
+        "sha256": "bb51e152ba3b647d6a18e9866cbf1757904c1a187ede57fd78631be03c7f4a87"
       },
       "storage-modules/drivers/soc/qcom/socinfo.ko": {
         "size": 45881,
-        "sha256": "0069663ca29619e5bdfd8ca33b3d164d5d78895b2f1fc21a467e3c71610a3a84"
+        "sha256": "4f00979e8470446c30a59ab3645ab3ee8c93630952a21ef08a3f138aab6229f5"
       },
       "storage-modules/drivers/spi/spi-geni-qcom.ko": {
         "size": 39273,
-        "sha256": "dcf4be247b20c65f5df56095f7b97272c285cdbd676d6733ed55a17a53402c03"
+        "sha256": "3309e10e48b27d0556125063e8fadc61f70e33821b8dee79f384e7cc254688fb"
       },
       "storage-modules/drivers/spmi/spmi-pmic-arb.ko": {
         "size": 57529,
-        "sha256": "6e6273d63709a6f53645c27b6f01308a1d4f6503599898a22eb73a03a6b6e658"
+        "sha256": "faa9f969d8552606a81d785d08ed517f5ab0348ab92abd16f638b018487ea6bb"
       },
       "storage-modules/drivers/thermal/qcom/qcom-spmi-temp-alarm.ko": {
         "size": 29241,
-        "sha256": "3e7a9c64ac4dbe0fbbce9184d820ffce9d62a35d48e143039b7a4487caebfb78"
+        "sha256": "04c94b4060db79511178c92b7c1975295f486c2894ef45ac6019b30198415e79"
       },
       "storage-modules/drivers/thermal/qcom/qcom_tsens.ko": {
         "size": 100305,
-        "sha256": "73f32a1a4192b1f4a689770d86afe54dfc415bbeff0b73ee4a7dbc1f0624bace"
+        "sha256": "ba84833df738b56c70664f8adb9fadfa22b0f99b81f7c2290ee3b043e5e4bd96"
       },
       "storage-modules/drivers/ufs/host/ufs-qcom.ko": {
         "size": 80897,
-        "sha256": "21c78273c8964d2287366c35f4e3c50d0ced5053c12d66406516ab7686ef990b"
+        "sha256": "92e20c4e447c336ebd163b6c1e4318bb8758f5e18794b6952d466132e652fd53"
       },
       "storage-modules/drivers/usb/dwc3/dwc3-qcom-legacy.ko": {
         "size": 37417,
-        "sha256": "f33a976fbd55373e6997c537d00dac0114c15e6e8405ad77653065931e4999c2"
+        "sha256": "af8869c7b46265e6c18a2af29b8f5e4daa0937be05dc173d68bc40083f0f7c18"
       },
       "storage-modules/drivers/usb/dwc3/dwc3-qcom.ko": {
         "size": 32657,
-        "sha256": "fa15d70a18a670f80a4cb768a83c7a171bff3321a9c5bf5a9b64f5d9b01fc347"
+        "sha256": "db10dc60639c76a90acdc8c68696ae0558bfba4a6258f3f50697c17844d01c9b"
       },
       "storage-modules/drivers/virt/gunyah/gh_ctrl.ko": {
         "size": 15905,
-        "sha256": "d61d70bbc655fb917755ca8228a21a74d6216dccdf208834bc9ffcc32de6996a"
+        "sha256": "4456ff68bfe0f34b61f3935327fbf6ab62527778770ff6c2e6823176acfaf2a6"
       },
       "storage-modules/drivers/virt/gunyah/gh_dbl.ko": {
         "size": 31825,
-        "sha256": "6fca696543b1fd431447b3f3183f40c280fdc9b5a021caad00b8d411fef7d5a9"
+        "sha256": "7da50936f742ca31c73472230c315d81c71fbf15815abb6bf52000e856174c14"
       },
       "storage-modules/drivers/virt/gunyah/gh_msgq.ko": {
         "size": 33025,
-        "sha256": "1e10dd851a943f70372ec919b8c1d1c174826021ca648769d500621e8936ab32"
+        "sha256": "5a8d221c994aedf2624f3ce195ba08e2db31d46d7a85e549d00d13fed35dd626"
       },
       "storage-modules/drivers/virt/gunyah/gh_rm_drv.ko": {
-        "size": 214097,
-        "sha256": "5214f0c9dd7a7e8193b10a20c09331aac2435922ee2c8b79888e8f66183a9af1"
+        "size": 214593,
+        "sha256": "e38140e93e4144b019ee82494b186a19c2467f1d5ae4a0bfae6695f5b1637b7e"
       },
       "storage-modules/first-stage-roots.tsv": {
         "size": 4359,
@@ -2104,7 +2128,7 @@
       },
       "storage-modules/lib/crypto/libarc4.ko": {
         "size": 12153,
-        "sha256": "aa75a8096e31f89a9afe1d6e506f1f28c33c3ebe7b84fa45d1ab732e1bf5b4b5"
+        "sha256": "2391ff6b47217891c660edbfac5bee3f9bdacd76e4752b402b017bef769b864d"
       },
       "storage-modules/modules.load.candidate": {
         "size": 1760,
@@ -2112,75 +2136,75 @@
       },
       "storage-modules/net/mac80211/mac80211.ko": {
         "size": 2121689,
-        "sha256": "048f1b7cbc066d540738aaeff6c8f224d5ac7d6c8d926c39eb66edbfcf3c55c7"
+        "sha256": "134f5c7cd40d96c1f881c30d098a559c756ca5ad4e02511ccf508506a49113c3"
       },
       "storage-modules/net/qrtr/qrtr-gunyah.ko": {
         "size": 37561,
-        "sha256": "a3defae7566078cea1a6fea65799636335b270e165c624d72f6fcf8126928554"
+        "sha256": "e879f4c5bee3eb7f2e8e3356d115ec09702419e82e6f1d64fcef975ef431af24"
       },
       "storage-modules/net/qrtr/qrtr-mhi.ko": {
         "size": 21913,
-        "sha256": "ae72a203aec3bf2063805cb17e7a0d72e2ec23601d61484a27e19dbfbb9b1a81"
+        "sha256": "cdc21739b98f63624aa6f24db02d07748bb69fe4dbea44d20c4609228b2ed3cc"
       },
       "storage-modules/net/qrtr/qrtr-smd.ko": {
         "size": 14993,
-        "sha256": "65f0293fcb97dcfaa4c98751ed27994bf46c9803209ec72371c6f495b9793cf2"
+        "sha256": "a0e8dcc2652a9799616cdbb12b6512f5fa6743f404ebf604127d77403e998ee2"
       },
       "storage-modules/net/qrtr/qrtr-tun.ko": {
         "size": 18873,
-        "sha256": "ecbf096ef0bc2334c25b1bcc4d95a569ecb7c89111ec6516ec67ae90931d4e4b"
+        "sha256": "fff787972f30d0e00fdb09e81667c44a2f45d69850ad647d74e406d18e985ad2"
       },
       "storage-modules/net/qrtr/qrtr.ko": {
         "size": 94905,
-        "sha256": "ac33393da0591d5061fcae9d2e4f554e4ff858ae1e7ae45bf086153a0b3677ce"
+        "sha256": "cb50a6bd310fab9d30cdaac48ad5a8561c904c6c192f32dbe0ace006f066472d"
       },
       "storage-modules/net/rfkill/rfkill.ko": {
         "size": 64001,
-        "sha256": "ac5d734e2ef034b8dafd6a7f74f99a88e46dfa1f583c460823612beca763d62b"
+        "sha256": "0088b3c4cbe3046b7c0bc8c0970068ff5838c25c0327007138c1bb51a155592b"
       },
       "storage-modules/net/wireless/cfg80211.ko": {
-        "size": 2191057,
-        "sha256": "4a9d420eb062293733e0d760f2d4cce10ae4b1eb829b96cb6eeac2c2249e5564"
+        "size": 2191313,
+        "sha256": "2178494bedc14ac334660b8ff0525ad52898aca59b6cafd5079d28740fcfbf90"
       },
       "sun-tp-v2.dtb": {
-        "size": 445984,
-        "sha256": "0308af9b315d5810643d5559fbd0001940ddc33015a7376cd4c65e3b6004c97a"
+        "size": 444690,
+        "sha256": "6dd43ee8d14c33217a7855d04a83eef1eb3c49e2009792f389ed982c3d99793c"
       },
       "sun-tp.dtb": {
-        "size": 445972,
-        "sha256": "50a07a4336cca0b8591e4366e28b2e09af5fce47a206ccd96090621f72896fb4"
+        "size": 444678,
+        "sha256": "ec8497e3626d9efb92a18bc522686cce603c57e94166f04d0dbfac5966eea4d0"
       },
       "sun-v2.dtb": {
-        "size": 445964,
-        "sha256": "40fd475322218c718724238deed54617b2af39b6b0d3d42f30ec0240c8f23a3b"
+        "size": 444670,
+        "sha256": "e10e10fc94af092853ad66c082a07f423513d345a79f92508d99bb03de81871a"
       },
       "sun.dtb": {
-        "size": 445948,
-        "sha256": "e29b42ca2d91e7104de9e9db4ebccdcc37afc625cd0a6d28938c829c354cf278"
+        "size": 444654,
+        "sha256": "ac09ad883e2053dde60aec97759e0f7fb2fc894bdae664347dd440cd844d9352"
       },
       "sunp-tp-v2.dtb": {
-        "size": 445988,
-        "sha256": "b450301fffcdb16a38dfa1553cafb35b0c77676e9a720ff050010e74019054b6"
+        "size": 444694,
+        "sha256": "c2284e0f5e3ec2cf29ddcad5dba72b85fa7f72de04eeaea3b6a021f7c8738d63"
       },
       "sunp-tp.dtb": {
-        "size": 445972,
-        "sha256": "fce7995ee291a207b7c95dd783075c82f5bd3ac62da0b924326a0b2f6a8f1178"
+        "size": 444678,
+        "sha256": "bd2f8fd52633e16ef663bcdf20145b95a539e516e404e4bd76f0cfbb9dfe87c0"
       },
       "sunp-v2.dtb": {
-        "size": 445964,
-        "sha256": "1bad7330995e4da5893bb15ceb26a1aa4fb20e978f7d4cc3b5fe8542418be65f"
+        "size": 444670,
+        "sha256": "89dac93bf8826447c8c3eb9dc90962f9477135cd95eb4244436a89f292fb2e48"
       },
       "sunp.dtb": {
-        "size": 445952,
-        "sha256": "b422a76b5cb5bb7406e64a56a096b022be5e2171a7021c7143ce2d3d141eb4fa"
+        "size": 444658,
+        "sha256": "33cd2cdbe69dfa895454f14e980f64f99b8f9cb522cec782967dc1f98fdc5d77"
       },
       "system-dlkm-coverage.tsv": {
         "size": 3449,
         "sha256": "e5a01e12e9970e8b0744dae90ead4260b5e7971b2ba1effae18a925d3844212b"
       },
       "vendor-dlkm-coverage.tsv": {
-        "size": 12258,
-        "sha256": "180ffe8d4d46460e055018b63504d3a04c41baf8808f372f8efef4905da2a93c"
+        "size": 12409,
+        "sha256": "64edaaf5374aee332215636739c13a6395108591902c3164075a935a9b9f01e8"
       },
       "vendor-modules/boot_mode.ko": {
         "size": 207480,
@@ -2195,24 +2219,24 @@
         "sha256": "d7d41c6aebb220d8527142147248a874c18ca54599d6e5fd615fdbf2a6c70934"
       },
       "vendor-modules/device-manifest.tsv": {
-        "size": 3316,
-        "sha256": "261e818ed5ecf593ad74edbdcbda15d9fd4e93a63635417e002e8787eba65b4d"
+        "size": 3325,
+        "sha256": "b094153d2be9c3fb3bd7a99d3c2f6781d042f06f810d0aa86019caf93ee09c0d"
       },
       "vendor-modules/device-module-check.sh": {
         "size": 7216,
         "sha256": "28cd45eca356ccb008e31f270600174e2987f4a31b380a3bece59ccc46c74c6a"
       },
       "vendor-modules/in-tree-prerequisites.tsv": {
-        "size": 721,
-        "sha256": "c06beacaae73fba0490bdab225ba01253d614b7f59a37ae5ffe49bbcdbe23972"
+        "size": 792,
+        "sha256": "9749bfc6b5be39b22cef69fad6037437ed5ec564a1d79733588496fd7602d53f"
       },
       "vendor-modules/load-order.txt": {
-        "size": 827,
-        "sha256": "56712ed61f90c3e46c4bc3575c4e2fd597a0dcb6c3fd262c45051de004b9cb23"
+        "size": 836,
+        "sha256": "ac707a2f5ae6430e90995d6fb391c4f684566d90d4cbc0361f46f9e01f53a850"
       },
       "vendor-modules/modules.tsv": {
         "size": 3281,
-        "sha256": "bc04de363e0148978d18838dd0c84246bbab7d30af55007a5a4f599c15805e88"
+        "sha256": "28b571bab5452193de6528157c80f3110fbea6f1956f7147afb0706a49f38e85"
       },
       "vendor-modules/op13-vendor.symvers": {
         "size": 3484,
@@ -2220,15 +2244,15 @@
       },
       "vendor-modules/oplus_bsp_boot_projectinfo.ko": {
         "size": 347688,
-        "sha256": "b7bb41dd6d18ccbd3026076501999234326adfab30f01fe9ca7d597581c75122"
+        "sha256": "e8282710b06781bd72bd113d5923cff2bd9b75dafd59f7e39e5684f970085ed1"
       },
       "vendor-modules/oplus_bsp_fpga_monitor.ko": {
         "size": 804728,
-        "sha256": "5433ea6528e860f23d6b5f275743f58197a70b439569508f612bd01de30579c9"
+        "sha256": "77809dee60d00c09d55d827aad079ba593406ba98cd671c7fc5d973c227cfcfa"
       },
       "vendor-modules/oplus_bsp_fpga_notify.ko": {
         "size": 113976,
-        "sha256": "c86399754375585a17b598b4932ec07dda8c8ddeea5807fe10cbda0f432d8d48"
+        "sha256": "5f733b82f1e3872adc4e6d044530fa084ce6708c9c9b5c9b54ad29fca7a269ac"
       },
       "vendor-modules/oplus_bsp_tp_notify.ko": {
         "size": 116040,
@@ -2251,8 +2275,8 @@
         "sha256": "77c0c3349c6c155d3426c7a548c5018ea277270453b1f4d3b2cb76a9528ea019"
       },
       "vendor-modules/service-modules.json": {
-        "size": 10688,
-        "sha256": "cc700e5d1f4a563d62804c610d1ff4afbd123791edba1e52618997ac5062af72"
+        "size": 10870,
+        "sha256": "147089ade8e13cec14512b76fd23805e8aa96f421bb308efdbe1d8f296038aa6"
       }
     }
   },

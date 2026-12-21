@@ -2,7 +2,7 @@
 """Build 6.18 dodge test DLKM images (system_dlkm, vendor_dlkm) and vbmeta chain.
 
 Host-only tool. It never talks to a device. Inputs (pinned and SHA256-verified via .freebuff/dlkm-fec-inputs.lock.json):
-  * pinned aosp-boot artifact (default .freebuff/aosp-boot-50657632135)
+  * pinned aosp-boot artifact (default from inputs lock)
   * pinned stock OTA reference images in .freebuff/ota_stock/ and
     .freebuff/ota_manifest.bin
   * avbtool + testkey in .freebuff/tools/
@@ -42,7 +42,6 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ARTIFACT = ROOT / ".freebuff" / "aosp-boot-50657632135"
 STOCK_DIR = ROOT / ".freebuff" / "ota_stock"
 AVBTOOL = ROOT / ".freebuff" / "tools" / "avbtool.py"
 AVB_KEY = ROOT / ".freebuff" / "tools" / "testkey_rsa4096.pem"
@@ -130,11 +129,16 @@ def parse_elf_modinfo(path):
     shstr = struct.unpack_from("<IIQQQQIIQQ", blob, e_shoff + e_shstrndx * e_shentsize)
     strtab = blob[shstr[4]:shstr[4] + shstr[5]]
     modinfo = None
+    module_size = None
     for index in range(e_shnum):
         header = struct.unpack_from("<IIQQQQIIQQ", blob, e_shoff + index * e_shentsize)
         name = strtab[header[0]:strtab.find(b"\x00", header[0])].decode("latin1")
+        if name == ".gnu.linkonce.this_module":
+            check(module_size is None, f"{path.name}: duplicate this_module")
+            module_size = header[5]
         if name == ".modinfo":
             modinfo = blob[header[4]:header[4] + header[5]]
+    check(module_size, f"{path.name}: missing or empty this_module")
     check(modinfo is not None, f"{path.name}: .modinfo absent")
     parts = {}
     for item in modinfo.split(b"\x00"):
@@ -152,13 +156,16 @@ def parse_elf_modinfo(path):
         "path": path,
         "size": len(blob),
         "sha256": sha256(blob),
+        "this_module_size": module_size,
         "vermagic": parts["vermagic"],
         "module_name": parts["name"],
         "depends": depends,
     }
 
 
-def validate_ko(info, release):
+def validate_ko(info, release, module_size):
+    check(info["this_module_size"] == module_size,
+          f"{info['path'].name}: this_module size differs from first-stage reference")
     check(info["vermagic"].startswith(release + " "),
           f"{info['path'].name}: vermagic mismatch: {info['vermagic']}")
     expected_name = info["path"].stem.replace("-", "_")
@@ -174,6 +181,7 @@ def modinfo_record(info, kind, source, extra=None):
         "size": info["size"],
         "sha256": info["sha256"],
         "vermagic": info["vermagic"],
+        "this_module_size": info["this_module_size"],
     }
     if extra:
         record.update(extra)
@@ -605,7 +613,7 @@ def build_system_selection(ctx):
     for name in selected:
         path = ctx["allko"][name]
         info = parse_elf_modinfo(path)
-        validate_ko(info, ctx["release"])
+        validate_ko(info, ctx["release"], ctx["module_size"])
         infos[name] = info
         check(info["path"].name == name, f"module path mismatch {name}")
 
@@ -706,7 +714,11 @@ def build_system_selection(ctx):
 def build_vendor_selection(ctx):
     rows = load_coverage(ctx["artifact"] / "vendor-dlkm-coverage.tsv")
     built = [r["lineage_module"] for r in rows if r["status"] == "built"]
-    check(len(built) == 69, f"expected 69 built vendor modules, got {len(built)}")
+    check(len(built) == len(set(built)) == 73,
+          f"expected 73 distinct built vendor modules, got {len(built)}")
+    required = {"qseecom_proxy.ko", "si_core_module.ko", "mem_object.ko",
+                "smcinvoke_dlkm.ko", "msm_sysstats.ko"}
+    check(required <= set(built), f"missing vendor modules: {sorted(required - set(built))}")
     cand_rows = [r for r in rows if r["status"] == "candidate-built"]
     builtin_rows = [r for r in rows if r["status"] == "built-in"]
     check({r["lineage_module"] for r in cand_rows} ==
@@ -808,7 +820,7 @@ def build_vendor_selection(ctx):
             info = service_info[name]
         else:
             info = parse_elf_modinfo(path)
-        validate_ko(info, ctx["release"])
+        validate_ko(info, ctx["release"], ctx["module_size"])
         check(info["path"].name == name, f"vendor module path mismatch {name}")
         files[f"lib/modules/{name}"] = path.read_bytes()
         deps = deps_of(name)
@@ -1009,7 +1021,7 @@ def build_vbmeta(ctx, avbmod, avb, partition, stock_vbmeta, new_dlkm_img,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--artifact", default=str(DEFAULT_ARTIFACT),
+    parser.add_argument("--artifact",
                         help="aosp-boot artifact directory")
     parser.add_argument("--out", default=None,
                         help="output package directory (default derived from commit)")
@@ -1028,11 +1040,6 @@ def main():
           f"fec --print-fec-size failed: {probe.stdout!r} {probe.stderr!r}")
     print(f"fec tool: {fec_tool} (roots={FEC_ROOTS})")
 
-    artifact = Path(args.artifact)
-    if not artifact.is_absolute():
-        artifact = ROOT / artifact
-    artifact = artifact.resolve()
-    check(artifact.is_dir(), f"artifact not found: {artifact}")
     for path in (AVBTOOL, AVB_KEY, EROFS_LIB):
         check(path.is_file(), f"missing tool: {path}")
     stock_names = ["system_dlkm.img", "vendor_dlkm.img",
@@ -1046,6 +1053,9 @@ def main():
     lock_path = lock_path.resolve()
     try:
         inputs_lock_data, lock_sha = inputs_lock.load_lock_file(lock_path)
+        artifact = Path(args.artifact) if args.artifact else (
+            ROOT / ".freebuff" / inputs_lock.artifact_dir_name(inputs_lock_data))
+        artifact = (ROOT / artifact).resolve()
         inputs_lock.verify_artifact_tree(inputs_lock_data, artifact)
         inputs_lock.verify_ota_tree(inputs_lock_data, STOCK_DIR, OTA_MANIFEST)
     except inputs_lock.LockError as exc:
@@ -1058,8 +1068,8 @@ def main():
         parts = line.split()
         if len(parts) == 2:
             revisions[parts[0]] = parts[1]
-    check("lineage" in revisions and len(revisions["lineage"]) >= 9,
-          "revisions.txt lineage commit missing")
+    check(revisions.get("lineage") == inputs_lock_data["aosp_boot"]["run_head_sha"],
+          "revisions.txt lineage commit differs from pinned run")
     commit = revisions["lineage"][:9]
     run_match = re.match(r"aosp-boot-(\d+)$", artifact.name)
     check(run_match is not None, f"cannot derive CI run from {artifact.name}")
@@ -1069,7 +1079,7 @@ def main():
           f"!= artifact run {ci_run}")
 
     out_dir = Path(args.out) if args.out else \
-        ROOT / f"OnePlus13-dodge-ACK-6.18-{commit}-dlkm-package"
+        ROOT / inputs_lock.package_name(inputs_lock_data)
     if not out_dir.is_absolute():
         out_dir = ROOT / out_dir
     out_dir = out_dir.resolve()
@@ -1090,6 +1100,11 @@ def main():
                    (artifact / "aosp-first-stage" / "lib" / "modules").glob("*.ko")}
     alias_lines = (moddir / "modules.alias").read_text().splitlines()
     softdep_lines = (moddir / "modules.softdep").read_text().splitlines()
+
+    # Match both DLKMs against an in-tree module actually shipped in vendor_boot.
+    reference = artifact / "aosp-first-stage" / "lib" / "modules" / "gh_rm_drv.ko"
+    module_size = parse_elf_modinfo(reference)["this_module_size"]
+    print(f"first-stage this_module size: {module_size}")
 
     # External modules (msm_drm + service module payload).
     manifest_rows = {}
@@ -1115,7 +1130,7 @@ def main():
               f"{path.name}: size differs from device-manifest")
         check(info["vermagic"] == row["vermagic"],
               f"{path.name}: vermagic differs from device-manifest")
-        validate_ko(info, release)
+        validate_ko(info, release, module_size)
         external_info[path.name] = info
         if row["module_path"].startswith("vendor-modules/"):
             service_info[path.name] = info
@@ -1123,6 +1138,7 @@ def main():
 
     ctx = {
         "artifact": artifact, "repo": repo, "release": release,
+        "module_size": module_size,
         "allko": allko, "deps": deps, "dep_order": dep_order,
         "builtin": builtin, "first_stage": first_stage,
         "alias_lines": alias_lines, "softdep_lines": softdep_lines,
@@ -1555,7 +1571,7 @@ system_dlkm modülleri ({len(sysimg['modules'])})
 
 vendor_dlkm modülleri ({len(venimg['modules'])})
 --------------------------------
-- 69 referans derlenmiş modül + 2 aday eşleşme (qcom_stats ->
+- 73 referans derlenmiş modül + 2 aday eşleşme (qcom_stats ->
   qcom_rpmh_stats_v4.ko, rproc_qcom_common -> qcom_common.ko) +
   referans dışı crm-v2.ko + bağımlılık kapanışı için eklenen
   {', '.join(venimg['dependency_added'])}, {', '.join(venimg['service_dependency_added'])}.

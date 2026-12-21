@@ -322,6 +322,7 @@ jobs:
           fec --print-fec-size 60719104 --roots 2
 
       - name: Restore pinned DLKM inputs from persistent cache and backup
+        id: pinned
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -332,8 +333,17 @@ jobs:
             --backup-dir "$HOME/.cache/op13-618/dlkm-fec-inputs-backup" \
             --work-dir .freebuff \
             --repo "$GITHUB_REPOSITORY"
-          test -f .freebuff/aosp-boot-50657632135/kernel.release
-          grep -q . .freebuff/aosp-boot-50657632135/kernel.release
+          python3 -B - <<'PY' >> "$GITHUB_OUTPUT"
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, ".freebuff")
+          import inputs_lock
+          lock, _ = inputs_lock.load_lock_file(".freebuff/dlkm-fec-inputs.lock.json")
+          boot = Path(".freebuff") / inputs_lock.artifact_dir_name(lock)
+          if not (boot / "kernel.release").read_text().strip():
+              raise SystemExit("empty kernel.release")
+          print("package=" + inputs_lock.package_name(lock))
+          PY
           sha256sum .freebuff/ota_stock/*.img
 
       - name: Build DLKM images with FEC
@@ -341,7 +351,7 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.cache/op13-618/toolchains/fec-$FEC_PIN:$PATH"
           command -v fec
-          python3 -B .freebuff/build_dlkm_images.py --artifact .freebuff/aosp-boot-50657632135
+          python3 -B .freebuff/build_dlkm_images.py
           python3 -B .freebuff/verify_dlkm_package.py --require-fec-parity | tee "$RUNNER_TEMP/dlkm-verify.log"
           grep -q "system_dlkm: FEC parity bytes verified" "$RUNNER_TEMP/dlkm-verify.log"
           grep -q "vendor_dlkm: FEC parity bytes verified" "$RUNNER_TEMP/dlkm-verify.log"
@@ -351,7 +361,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: op13-dlkm-fec-${{ github.run_id }}-${{ github.run_attempt }}
-          path: OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/
+          path: ${{ steps.pinned.outputs.package }}/
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
