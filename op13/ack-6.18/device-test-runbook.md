@@ -3,7 +3,9 @@
 Bu runbook cihaza dokunmadan hazırlandı; hazırlık sırasında cihaza hiçbir
 komut gönderilmedi. Tek uygulama kaynağıdır; arka plan ve analiz için
 `op13/ack-6.18/device-test-plan.md` kullanılır. Cihazlı adımların her biri
-ayrı açık onay ve tam yedek ister. AVB/imza doğrulaması kapatılmaz; ana
+ayrı açık onay ve tam yedek ister. AVB stok baseline kabul edilir (resmî
+LineageOS vbmeta `flags=3` + bootloader `vbmeta.digest`/`veritymode`
+sağlamaz; §3.0). Test sırasında AVB/verification ek olarak kapatılmaz; ana
 `vbmeta` ve `init_boot` bu testlerde değiştirilmez.
 
 ## 1. Aday paketler ve host doğrulaması
@@ -12,10 +14,12 @@ ayrı açık onay ve tam yedek ister. AVB/imza doğrulaması kapatılmaz; ana
 |---|---|---|
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package/` | aosp-boot run `50657632135`, commit `a8624a1e5` | `.freebuff/verify_test_package.py` → `VERIFY OK` |
 | `OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package/` | dlkm-fec run `50681262232`, commit `a8624a1e5`; girdiler `inputs.lock.json` (sha256 `4cc7ebfc...`) | CI `--require-fec-parity` → `VERIFY DLKM OK`; yerel doğrulama geçti (yerel `fec` yok, parite byte kontrolü CI'da) |
-| `OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/` | stok 6.6 OTA `lineage-24.0-20261215-nightly-dodge-signed.zip`; OTA manifest sha256 `0948d86f...` | 10/10 imaj hash + AVB kapsamı geçti; `verify-rollback-set.py --rom-zip ...` OK; manifest sha256 `4d2e97db57c6a5f62647db5a99ed15bfc3f96e3c59e571ce2a824042a65a8ff1` |
+| `OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package/` | stok 6.6 OTA `lineage-24.0-20261215-nightly-dodge-signed.zip`; OTA manifest sha256 `0948d86f...` | 10/10 imaj hash + AVB kapsamı geçti; `verify-rollback-set.py --rom-zip ...` OK; manifest sha256 `65afeef583c63278db67e8f4ceae8568532a95c8d160473f4d96eb8735a942c4` |
 
 Cihaza yazmadan önce çalışma kökünde tek komutla host ön kontrolünü
-çalıştır (`adb`/`fastboot` sürümü, 14 GiB boş alan ve kanıt dosyası dahil):
+çalıştır (`adb`/`fastboot` sürümü, boş alan ve kanıt dosyası dahil; ölçülen
+`super` 15,354,134,528 bayt olduğu için yedekte en az 16 GiB boş alan gerekir;
+host ön kontrolü bu 16 GiB eşiğini arar):
 
 ```bash
 py -3 -B kernel/op13/ack-6.18/host-precheck.py
@@ -85,7 +89,7 @@ AVB doğrulama kapsamı ve durum:
 
 - **Host seti tamam:** 10/10 stok imaj OTA manifest hash'i ile eşleşti;
   `verify-rollback-set.py --rom-zip ...` geçti. `manifest.json` sha256
-  `4d2e97db57c6a5f62647db5a99ed15bfc3f96e3c59e571ce2a824042a65a8ff1`.
+  `65afeef583c63278db67e8f4ceae8568532a95c8d160473f4d96eb8735a942c4`.
   Paket cihaza yüklenmedi.
 - **Yapılan AVB kontrolleri:** `boot`, `vendor_boot`, `dtbo`, `recovery`
   için `avbtool verify_image --key testkey`; `init_boot` için `verify_image`
@@ -101,11 +105,14 @@ AVB doğrulama kapsamı ve durum:
   çalıştırılamadı. Bu iki vbmeta'nın imzası, descriptor sayısı ve DLKM
   descriptor eşleşmesi doğrulandı; diğer büyük imajların içerik hash'i bu
   setle doğrulanamaz.
-- **Eksik: ham `super.img` yedeği.** OTA payload'ı `super`'u tek imaj
-  olarak vermez. Aşama D öncesinde cihazdan salt-okunur ham `super` yedeği
-  alınmalı; beklenen boyut 13,329,498,112 bayt. Yöntem ve geri yükleme
-  aşağıda. Bu yedek alınmadan `device_test_ready=false`; aşama D'ye
-  başlanmaz.
+- **Ham `super.img` yedeği (2026-12-21):** `D:/phone-backup/super-stock-6.6.img`,
+  `15354134528` bayt, SHA256
+  `5431b5901c1605be9ea42dcef9f2dffaeb0ba1c6f50a62ed193ad20328e79b12`;
+  cihaz SHA256 aynı, host precheck PASS. OTA payload'ı `super`'u tek imaj
+  olarak vermez; Aşama A'da ölçülen boyut 15,354,134,528 bayttır (derleme
+  referansı 13,329,498,112; fark +2,024,636,416 bayt, §3.0). Yöntem ve
+  geri yükleme aşağıda. Aşama D'ye başlamak için §3.1 kapıları ve ayrı açık
+  onay gerekir.
 - **Tam 6.6 ROM ZIP'i yerel ve doğrulandı:** çalışma kökündeki
   `lineage-24.0-20261215-nightly-dodge-signed.zip` 3,191,272,844 bayt ve
   sha256 `8125d5094d7ac3aff34b01ac3872660d6031239b9f21ee82d322a19a46e037ad`;
@@ -118,16 +125,18 @@ AVB doğrulama kapsamı ve durum:
 
 ### 2.1 Ham `super` yedeği (ayrı onay, aşama D öncesi zorunlu)
 
-Yedek, cihazda henüz hiçbir yazma yapılmadan önce alınır. PC'de en az 14 GiB
-(15,032,385,536 bayt) boş yer olmalı; `super.img` beklenen boyutu
-13,329,498,112 bayttır. Önce A yöntemini dene; cihaz desteklemiyorsa B'ye geç.
+Yedek, cihazda henüz hiçbir yazma yapılmadan önce alınır. Aşama A'da ölçülen
+`super` partition boyutu **15,354,134,528 bayttır** (14.30 GiB; derleme
+referansı 13,329,498,112 bayttı, fark +2,024,636,416 bayt). PC'de en az 16 GiB
+(17,179,869,184 bayt) boş yer bırak; `super.img` bu ölçülen boyutta olur.
+Önce A yöntemini dene; cihaz desteklemiyorsa B'ye geç.
 
 A) fastbootd `fetch` (cihaz destekliyorsa):
 
 ```bash
 fastboot reboot fastboot
 fastboot getvar is-userspace              # beklenen: yes
-fastboot getvar partition-size:super      # 13329498112 (hex olabilir; çöz)
+fastboot getvar partition-size:super      # 15354134528 (0x3932D8000; Aşama A ölçümü)
 fastboot getvar max-fetch-size            # komut yoksa veya fetch desteklenmiyorsa B'ye geç
 fastboot fetch super super.img
 ```
@@ -140,7 +149,7 @@ B) 6.6 Android'de root ADB veya Lineage recovery root kabuğu:
 ```bash
 adb devices
 # Android'de root:
-adb shell 'su -c "blockdev --getsize64 /dev/block/by-name/super"'   # 13329498112
+adb shell 'su -c "blockdev --getsize64 /dev/block/by-name/super"'   # 15354134528
 adb shell 'su -c "sha256sum /dev/block/by-name/super"'              # cihaz hash'ini kaydet
 adb exec-out "su -c 'cat /dev/block/by-name/super'" > super.img
 # Recovery root kabuğunda su gerekmez:
@@ -150,7 +159,7 @@ adb exec-out "su -c 'cat /dev/block/by-name/super'" > super.img
 Yedek doğrulaması (cihaz dışına kopyalamadan önce):
 
 ```bash
-stat -c %s super.img                  # 13329498112 (macOS: stat -f %z)
+stat -c %s super.img                  # 15354134528 (macOS: stat -f %z)
 sha256sum super.img                   # kaydet; cihaz tarafı hash ile karşılaştır
 mkdir -p /guvenli/offdevice && cp super.img /guvenli/offdevice/super-stock-6.6.img
 sha256sum /guvenli/offdevice/super-stock-6.6.img
@@ -183,13 +192,122 @@ bu yol cihazda henüz denenmedi ve açık risk olarak kayıtlıdır
 Yeni `system_dlkm.img` 16,777,216 bayttır; stok partition 7,561,216 bayttır.
 Fark 9,216,000 bayttır (8.79 MiB). `vendor_dlkm.img` 60,719,104 bayttır ve
 stok partition boyutuna tam sığar; `vendor_dlkm` resize edilmez.
-`vbmeta_system` 8192 ve `vbmeta_vendor` 4096 bayt stok boyutlarıyla aynıdır.
+`vbmeta_system.img` 8192 ve `vbmeta_vendor.img` 4096 bayttır; cihazdaki
+partition kapasiteleri üç vbmeta partition'ında da 65,536 bayttır (bkz. 3.0).
+
+### 3.0 Aşama A cihaz ölçümü (2026-12-20, salt-okunur)
+
+Kaynak kanıtlar: `stage-a-evidence/20261220T225807Z/` (normal sistem) ve
+`stage-a-evidence/recovery-20261220T231641Z/` (recovery). Cihaza hiçbir
+partition yazılmadı.
+
+Ölçülen cihaz: model `PJZ110`, cihaz kodu `OP5D0DL1`, proje `23821`, model
+`Qualcomm Technologies, Inc. Sun MTP,dodge` (standart; T0 değil), slot `a`,
+LineageOS `24.0-20261215-NIGHTLY-dodge`, kernel
+`6.6.164-4k-g2d6daf0b0524`, bootloader `unlocked: yes`, `secure: yes`.
+fastbootd'de mantıksal partition'lar yalnız slot ekli adlarla bulundu:
+`system_dlkm_a` ve `vendor_dlkm_a` (`is-logical: yes`); eklsiz adlar
+`Partition not found` verdi. Dinamik grup `oneplus_dynamic_partitions_a`,
+üst sınır `13,325,303,808` bayt; `super-partition-name: super`.
+
+**Fiziksel partition ölçümleri:**
+
+| Partition | Ölçülen kapasite (bayt) | Derleme/plan referansı (bayt) | Karar |
+|---|---:|---:|---|
+| `super` | 15,354,134,528 (`0x3932D8000`) | 13,329,498,112 | kabul; fiziksel baseline (fark +2,024,636,416) |
+| `boot_a` / `vendor_boot_a` | 100,663,296 | 100,663,296 | eşleşti |
+| `init_boot_a` | 8,388,608 | 8,388,608 | eşleşti |
+| `dtbo_a` | 25,165,824 | 25,165,824 | eşleşti |
+| `recovery_a` | 104,857,600 | 104,857,600 | eşleşti |
+| `vbmeta_a` | 65,536 | 12,288 (imaj) | kabul; kapasite > imaj |
+| `vbmeta_system_a` | 65,536 | 8,192 (imaj) | kabul; kapasite > imaj |
+| `vbmeta_vendor_a` | 65,536 | 4,096 (imaj) | kabul; kapasite > imaj |
+| `userdata` | 491,767,689,216 | 233,871,900,672 | kabul; 512 GB fiziksel baseline |
+
+`vbmeta*` satırlarındaki referans değerler imaj dosya boyutudur; cihaz
+partition kapasitesi üçünde de 65,536 bayttır ve imajlar sığar. `userdata`
+farkı 512 GB cihaz ile 256 GB derleme referansı arasındaki farktır; paketler
+`userdata`'ya dokunmaz. **Fiziksel boyut kararı (2026-12-20):** Bu cihaz için
+fiziksel kapasite baseline'ı Stage A ölçümüdür (`super` 15,354,134,528,
+`vbmeta*` 65,536, `userdata` 491,767,689,216); derleme/plan değerleri build
+referansıdır. Mantıksal partition boyutları, grup üst sınırı ve boş alan
+planla eşleştiği için bu fark yazma blokajı değildir; partition tablosu
+değiştirilmez. `super.img` yedeği ölçülen 15,354,134,528 bayt için alınır.
+
+**Mantıksal partition ölçümleri (lpdump, slot `a`):**
+
+| Mantıksal partition | Ölçülen = plan (bayt) | Durum |
+|---|---:|---|
+| `odm_a` | 2,500,194,304 | eşleşti |
+| `product_a` | 2,563,067,904 | eşleşti |
+| `system_a` | 1,090,596,864 | eşleşti |
+| `system_dlkm_a` | 7,561,216 | eşleşti |
+| `system_ext_a` | 635,969,536 | eşleşti |
+| `vendor_a` | 359,313,408 | eşleşti |
+| `vendor_dlkm_a` | 60,719,104 | eşleşti |
+
+Mantıksal toplam `7,217,422,336`; grup üst sınırı `13,325,303,808`; stok boş
+alan `6,107,881,472`; resize sonrası (`system_dlkm` 16,777,216) kalan boş alan
+`6,098,665,472` bayt. **Mantıksal boyutların tamamı, grup üst sınırı ve boş
+alan planla birebir eşleşiyor.** Fiziksel `super` 2,024,636,416 bayt daha
+büyük olsa da dinamik grup sınırı ve boş alan değişmiyor; resize hesabı
+aynı kalıyor.
+
+**AVB/verification bulgusu (normal boot ve recovery'de doğrulandı):**
+
+- Bootloader iki modda da `verifiedbootstate=orange`, `unlocked: yes`,
+  `secure: yes`, `ro.boot.avb_version=1.4` veriyor; ancak
+  `androidboot.vbmeta.digest` ve `androidboot.veritymode` bootconfig'de,
+  kernel komut satırında ve `/proc/device-tree/chosen/bootargs` içinde yok.
+  `ro.boot.vbmeta.digest`, `ro.boot.veritymode` ve
+  `ro.boot.vbmeta.device_state` property'leri boş.
+- Cihazdaki `vbmeta_a` (ilk 12288 bayt), `vbmeta_system_a` (ilk 8192) ve
+  `vbmeta_vendor_a` (ilk 4096) SHA256 değerleri rollback/OTA paketiyle aynı:
+  `590dc2eb...114f28`, `566c13d7...18c795`, `6e9b857c...615f87`. Yani bu
+  imajlar test tarafından değiştirilmedi. `vbmeta_a` `Flags=3` (bit0
+  `HASHTREE_DISABLED` + bit1 `VERIFICATION_DISABLED`); `vbmeta_system_a` ve
+  `vbmeta_vendor_a` `Flags=0`; chain descriptor flags `0`.
+- `fstab.default` ve recovery fstab'ı mantıksal partition'larda
+  `avb=vbmeta_system` / `avb=vbmeta_vendor`, boot/init_boot/vendor_boot/dtbo/
+  recovery için `avb=vbmeta` istiyor. Buna rağmen normal boot `dmesg` ve
+  recovery `dmesg` aynı hatayı veriyor:
+  `[libfs_avb] Invalid hash size:`, `Failed to verify vbmeta digest`,
+  `Returning avb_handle with status: VerificationDisabled`.
+- Normal boot'ta ardından `/system`, `/system_ext`, `/product`, `/vendor`,
+  `/vendor_dlkm`, `/system_dlkm`, `/odm` için `AVB HASHTREE disabled` yazıyor;
+  bu partition'lar dm-verity olmadan bağlanıyor. Recovery mantıksal
+  partition'ları mount etmiyor; recovery fstab'ı yine AVB istiyor.
+  `/cache/recovery` recovery'de yok; `/tmp/recovery.log` ek AVB bilgisi
+  içermiyor.
+- **Neden kapalı:** İki katman var. (1) Ana `vbmeta_a` imajı `flags=3` ile
+  hashtree ve verification disable bayraklarını taşıyor (bu, mevcut
+  OTA/rollback imajıyla aynı). (2) Bootloader vbmeta özetini (`vbmeta.digest`)
+  ve verity modunu (`veritymode`) sağlamıyor; `libfs_avb` özeti
+  doğrulayamadığı için `VerificationDisabled` dönüyor ve HASHTREE'yi
+  kapatıyor.
+- **Karar (2026-12-20):** Çalışan sistemde ve recovery'de AVB/verification
+  fiilen kapalı; bu durum resmî LineageOS `dodge` derlemesi (`vbmeta`
+  `flags=3`) ve OnePlus bootloader'ının `vbmeta.digest`/`veritymode`
+  sağlamamasından gelir, test paketinden değil. **AVB stok baseline olarak
+  kabul edildi; bu iki konu artık yazma blokajı değildir.** Test sırasında
+  AVB/verification ek olarak kapatılmaz; ana `vbmeta_a` stok SHA256 ve
+  `flags=3` ile sabit kalır; ana `vbmeta` ve `init_boot` flaşlanmaz.
+  `vbmeta_system`/`vbmeta_vendor` Aşama B/C'de stok kalır; Aşama D'de yalnız
+  doğrulanmış DLKM test imajlarıyla değişir (aynı testkey, `flags=0`, geçerli
+  AVB imzası/footer, stok descriptor/FEC uyumu). Tüm test imajları geçerli
+  AVB imzası/footer'ı ve `flags=0` taşır. Stok baseline `dmesg` satırları
+  `[libfs_avb] Invalid hash size:`, `Failed to verify vbmeta digest`,
+  `VerificationDisabled` ve `AVB HASHTREE disabled` satırlarıdır; bunların
+  dışındaki yeni AVB/dm-verity hatası veya mount hatası durdurur.
+  Kanıt: `stage-a-evidence/20261220T225807Z/` ve
+  `stage-a-evidence/recovery-20261220T231641Z/`.
 
 Stok dinamik partition geometrisi (BoardConfig + OTA payload manifesti):
 
 | Değer | Bayt |
 |---|---:|
-| `super` partition boyutu | 13,329,498,112 |
+| Derleme/plan referansı `super` partition boyutu | 13,329,498,112 |
+| Cihazda ölçülen `super` partition boyutu (3.0) | 15,354,134,528 |
 | Ayrılmış üst boşluk (4 MiB) | 4,194,304 |
 | Dinamik group üst sınırı | 13,325,303,808 |
 | Stok `odm` | 2,500,194,304 |
@@ -204,17 +322,22 @@ Stok dinamik partition geometrisi (BoardConfig + OTA payload manifesti):
 | Resize sonrası `system_dlkm` | 16,777,216 |
 | Resize sonrası kalan boş alan | 6,098,665,472 |
 
-Sonuç: statik hesaba göre resize rahatça sığar (`fits=true`, kalan ~5.68 GiB).
-Bu hesap stok BoardConfig ve OTA manifestine dayanır; cihazdaki gerçek `super`
-metadata'sı farklıysa durup yeniden hesapla. Cihaz üzerinde yazma öncesi
-fastbootd'de mevcut partition boyutlarını oku.
+Sonuç: Aşama A ölçümünde mantıksal boyutlar, grup üst sınırı ve boş alan
+planla birebir eşleşti; resize rahatça sığar (`fits=true`, kalan ~5.68 GiB).
+Fiziksel `super` derleme referansından 2,024,636,416 bayt büyüktür; bu Stage A
+fiziksel baseline'ı olarak kabul edildi. Dinamik grup üst sınırı ve boş alan
+değişmediği için resize hesabı aynıdır. AVB stok baseline kabul edildi. Bu
+iki konu yazma blokajı değildir; resize veya flaş yine de ayrı açık onay,
+doğrulanmış `super` yedeği ve §3.1 kapıları ister.
 
 ### 3.1 Aşama D öncesi zorunlu kapılar
 
 1. Host ön kontrolü (§5 tek komut): test, DLKM ve dönüş paketleri hash + AVB
-   kontrollerinden geçmiş, 6.6 ROM ZIP'i doğrulanmış, 14 GiB boş alan ve
-   `adb`/`fastboot` araçları hazır olmalı; `system_dlkm` yeni imaj 16,777,216
-   bayt doğrulanmalı.
+   kontrollerinden geçmiş, 6.6 ROM ZIP'i doğrulanmış, **en az 16 GiB
+   (17,179,869,184 bayt) boş alan** (ölçülen `super` 15,354,134,528 bayt;
+   §2.1) ve `adb`/`fastboot` araçları hazır olmalı; `system_dlkm` yeni imaj
+   16,777,216 bayt doğrulanmalı. `host-precheck.py` en az 16 GiB
+   (17,179,869,184 bayt) boş alanı ve ölçülen `super` boyutunu zorunlu tutar.
 2. Aşama B (ilk 6.18 açılışı, yalnız boot/vendor_boot/dtbo) ve aşama C
    (modül check-only) başarıyla tamamlanmış olmalı. `init_boot`, ana `vbmeta`,
    `vbmeta_system`, `vbmeta_vendor`, DLKM ve `super` bu aşamalarda stok kalır.
@@ -223,7 +346,18 @@ fastbootd'de mevcut partition boyutlarını oku.
    doğrulanmış olmalı; geri yükleme adımları yazılı olmalı. Bu kapı
    kapanmadan D'ye girilmez.
 4. Ayrı açık onay, yeterli batarya ve güvenilir USB bağlantısı olmalı.
-   Bilinmeyen imza veya boyut uyuşmazlığında flaşlama durur.
+   Bilinmeyen imza veya mantıksal/ölçülen baseline dışı boyut
+   uyuşmazlığında flaşlama durur.
+5. AVB stok baseline korunmalı: ana `vbmeta_a` stok OTA/rollback SHA256 ve
+   `flags=3` ile aynı kalmalı; ana `vbmeta` ve `init_boot` flaşlanmamalı.
+   `vbmeta_system_a`/`vbmeta_vendor_a` Aşama B/C'de stok OTA/rollback
+   SHA256 ile aynı kalmalı; Aşama D'de yalnız doğrulanmış DLKM test
+   imajlarıyla değişmeli (aynı testkey, `flags=0`, geçerli AVB footer/imza,
+   stok descriptor/FEC uyumu). Tüm test imajları `flags=0` taşımalı ve test
+   sırasında `disable` bayrağı eklenmemeli. Stokta AVB'nin kapalı olması
+   (LineageOS `flags=3` + bootloader `vbmeta.digest`/`veritymode` yok) kabul
+   edilmiş baseline'dır (3.0); yeni AVB hatası veya bu baseline'dan sapma
+   durdurur.
 
 ### 3.2 fastbootd ön kontrolü ve slot adı tespiti (salt-okunur)
 
@@ -233,30 +367,35 @@ fastboot getvar is-userspace            # beklenen: yes
 fastboot getvar current-slot            # SLOT: a veya b; kaydet
 fastboot getvar slot-count
 fastboot getvar super-partition-name
-fastboot getvar partition-size:super    # 13329498112 (hex olabilir; çöz)
+fastboot getvar partition-size:super    # 15354134528 (0x3932D8000; Aşama A ölçümü)
 
-fastboot getvar has-slot:system_dlkm
-fastboot getvar is-logical:system_dlkm
-fastboot getvar partition-size:system_dlkm
-fastboot getvar is-logical:system_dlkm_<SLOT>      # örn. system_dlkm_a
-fastboot getvar partition-size:system_dlkm_<SLOT>
+SLOT=$(fastboot getvar current-slot 2>&1 | tr -d '\r' | sed -n 's/^current-slot: *//p')
+echo "SLOT=$SLOT (a veya b olmalı)"
 
-fastboot getvar has-slot:vendor_dlkm
-fastboot getvar is-logical:vendor_dlkm
-fastboot getvar partition-size:vendor_dlkm
-fastboot getvar is-logical:vendor_dlkm_<SLOT>
-fastboot getvar partition-size:vendor_dlkm_<SLOT>
+for p in odm product system system_dlkm system_ext vendor vendor_dlkm; do
+  echo "== $p"
+  fastboot getvar "has-slot:$p" 2>&1
+  fastboot getvar "is-logical:$p" 2>&1
+  fastboot getvar "partition-size:$p" 2>&1
+  echo "== ${p}_${SLOT}"
+  fastboot getvar "is-logical:${p}_${SLOT}" 2>&1
+  fastboot getvar "partition-size:${p}_${SLOT}" 2>&1
+done
 
-fastboot getvar has-slot:vbmeta_system
-fastboot getvar is-logical:vbmeta_system
-fastboot getvar partition-size:vbmeta_system
-fastboot getvar has-slot:vbmeta_vendor
-fastboot getvar is-logical:vbmeta_vendor
-fastboot getvar partition-size:vbmeta_vendor
+for p in vbmeta_system vbmeta_vendor; do
+  echo "== $p"
+  fastboot getvar "has-slot:$p" 2>&1
+  fastboot getvar "is-logical:$p" 2>&1
+  fastboot getvar "partition-size:$p" 2>&1
+  echo "== ${p}_${SLOT}"
+  fastboot getvar "is-logical:${p}_${SLOT}" 2>&1
+  fastboot getvar "partition-size:${p}_${SLOT}" 2>&1
+done
 # Cihazda erişilebilirse salt-okunur `lpdump` çıktısını da kaydet.
 ```
 
-- `SLOT` değerini `current-slot` çıktısından al. Bazı fastbootd sürümleri
+- `SLOT` boş veya `a`/`b` dışıysa dur. `SLOT` değerini `current-slot`
+  çıktısından al. Bazı fastbootd sürümleri
   mantıksal partition'ları slot ekli adla (`system_dlkm_a`) saklar ve
   `resize-logical-partition` için bu adı ister; AOSP uyumluluk testi
   `slot-count > 0` iken eki ekler. Bazıları eklsiz adı kabul eder.
@@ -265,17 +404,26 @@ fastboot getvar partition-size:vbmeta_vendor
   ad `yes` ise `SYS=system_dlkm_$SLOT`, `VEN=vendor_dlkm_$SLOT`. İkisi de
   `yes` ise slot ekli adı kullan. Seçilen adları ve tüm çıktıları kaydet.
 - `partition-size` değerleri `system_dlkm` için `7561216`, `vendor_dlkm`
-  için `60719104` ve `super` için `13329498112` değilse DUR; resize yapma.
-  Değerler hex gelirse ondalık karşılığıyla karşılaştır.
+  için `60719104` ve `super` için Aşama A ölçümü `15354134528` değilse DUR;
+  resize yapma. Derleme referansı `13329498112`dir; bu cihazın Stage A fiziksel
+  baseline'ı `15354134528` olduğundan ölçülen değer kullanılır. Değerler hex
+  gelirse ondalık karşılığıyla karşılaştır.
+- Aşama A'da fastbootd eklsiz mantıksal adları (`system_dlkm`, `vendor_dlkm`
+  vb.) `Partition not found` ile reddetti; `system_dlkm_a` ve `vendor_dlkm_a`
+  `is-logical: yes` ve stok boyutlarını verdi. `SLOT=a` seçildi.
+- Aşama A'da `vbmeta_system_a` ve `vbmeta_vendor_a` fiziksel (`is-logical: no`)
+  ve kapasite `65536` ölçüldü; imajlar `8192`/`4096` olduğundan sığar.
+  `vbmeta_a` kapasitesi de `65536`; kapasite ile imaj boyutunu karıştırma.
 - `vbmeta_system`/`vbmeta_vendor` mantıksal çıkarsa aynı kuralı uygula
   (`VBSYS`, `VBVEN` adlarını doğrula); fiziksel A/B ise fastboot varsayılan
   olarak aktif slotu hedefler, `--slot`/`set_active` kullanma.
 
 ### 3.3 Aşama D: resize ve DLKM flaş sırası (yalnız açık onayla)
 
-Bu komutlar hazırlıkta çalıştırılmadı. Değişkenleri doldur:
-`DLKM=OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package`,
-`SYS`/`VEN` = ön kontrolde seçilen doğrulanmış adlar.
+Bu komutlar henüz çalıştırılmadı; Aşama D için §3.1 kapıları ve ayrı açık
+onay gerekir. Değişkenleri doldur:
+`DLKM=OnePlus13-dodge-ACK-6.18-a8624a1e5-dlkm-package`;
+Aşama A'da seçilen adlar `SYS=system_dlkm_a`, `VEN=vendor_dlkm_a` oldu.
 
 ```bash
 # fastbootd'de, tüm kapılar kapalı ve yedekler doğrulanmışken:
@@ -302,7 +450,10 @@ fastboot getvar current-slot
   verirse reboot etme.
 - Flaşlar tamamlandıktan sonra normal reboot et. Başarı kapısı: cihaz açılır,
   `uname -r` tam `6.18.39-4k-dodge-dev-g17b650a4e41b-dirty` olur, `dmesg`'de
-  AVB/dm-verity hatası yoktur, `/system_dlkm` ve `/vendor_dlkm` mount edilir,
+  stok baseline dışında yeni AVB/dm-verity hatası yoktur (`[libfs_avb] Invalid
+  hash size:`, `Failed to verify vbmeta digest`, `VerificationDisabled` ve
+  `AVB HASHTREE disabled` baseline; mount hatası veya verity corruption yeni
+  hatadır), `/system_dlkm` ve `/vendor_dlkm` mount edilir,
   `/proc/modules` içinde beklenen system modülleri yüklenir. Başarısızlıkta
   dur, `pstore`/`dmesg` kaydını al ve aşağıdaki geri dönüşü uygula.
 
@@ -377,7 +528,7 @@ ayrı açık onayla yapılır.
 ```bash
 fastboot reboot bootloader
 fastboot getvar is-userspace            # beklenen: no
-fastboot getvar partition-size:super    # 13329498112 (hex olabilir)
+fastboot getvar partition-size:super    # 15354134528 (0x3932D8000; Aşama A ölçümü)
 fastboot flash super /guvenli/offdevice/super-stock-6.6.img
 ```
 
@@ -389,7 +540,7 @@ atlayıp 2'ye geç (veya yetkinse `img2simg` ile sparse hazırla).
 
 ```bash
 adb devices
-adb shell 'blockdev --getsize64 /dev/block/by-name/super'   # 13329498112
+adb shell 'blockdev --getsize64 /dev/block/by-name/super'   # 15354134528
 adb shell 'dd of=/dev/block/by-name/super bs=4M conv=fsync' < /guvenli/offdevice/super-stock-6.6.img
 adb shell 'sha256sum /dev/block/by-name/super'              # yedek hash ile aynı olmalı
 ```
@@ -548,19 +699,29 @@ başlangıçtaki `SLOT` ile aynı kalmalı.
 
 ## 4. Kısa test sırası ve kanıtlar
 
+**2026-12-20 AVB ve boyut kararı:** AVB stok baseline kabul edildi (resmî
+LineageOS vbmeta `flags=3` + bootloader `vbmeta.digest`/`veritymode` yok;
+§3.0). Fiziksel `super`/`vbmeta*`/`userdata` baseline'ı Stage A ölçümüdür.
+Bu iki konu yazma blokajı değildir. Aşama B/C/D için AVB baseline'ının
+değişmemesi (§3.1 kapı 5), doğrulanmış `super` yedeği ve ayrı açık onay
+gerekir; aşağıdaki B/C/D satırları bu koşullarla geçerlidir.
+
 | Aşama | Ne yapılır | Kapı |
 |---|---|---|
-| A | Host doğrulaması, yedek seti, salt-okunur cihaz envanteri (slot, `uname -r`, build, model/`compatible`, varyant 23821/23893 T0/standart) | Hash/AVB tam; `super` yedeği tamam; cihaz yazılmadı |
-| B | İlk 6.18 açılışı: yalnız `boot`, `vendor_boot`, `dtbo` | ADB açılır; `uname -r` doğru; kritik `dmesg` hatası yok; gerekiyorsa 6.6'ya dön |
+| A | Host doğrulaması, yedek seti, salt-okunur cihaz envanteri (slot, `uname -r`, build, model/`compatible`, varyant 23821/23893 T0/standart). Komutlar ve kanıt şablonu: `device-stage-a-inventory.md`; ölçüm ve AVB bulgusu §3.0 | Hash/AVB tam; `super` yedeği tamam; cihaz yazılmadı. **2026-12-20 geçmiş durumu (güncel durum için satır B'ye bak):** envanter alındı (PJZ110, proje 23821, standart, slot a); AVB stok baseline kabul edildi; fiziksel boyutlar Stage A baseline; `super` yedeği yok; doğrulanmış yedek ve açık onay olmadığı için yazma BLOKE. |
+| B | İlk 6.18 açılışı: yalnız `boot`, `vendor_boot`, `dtbo`; onay/komut/kanıt/geri dönüş paketi `stage-b-approval-package.md` | ADB açılır; `uname -r` doğru; kritik `dmesg` hatası yok; gerekiyorsa 6.6'ya dön. **2026-12-21:** `super` yedeği doğrulandı (`D:/phone-backup/super-stock-6.6.img`, `15354134528` bayt, SHA256 `5431b5901c1605be9ea42dcef9f2dffaeb0ba1c6f50a62ed193ad20328e79b12`); açık onayla yalnız `boot`, `vendor_boot`, `dtbo` yazıldı; açılış kanıtı bekleniyor. |
 | C | `vendor-modules` + `msm_drm.ko` check-only | 12 modül/vermagic/CRC/ön koşul sonucu kaydedilir; `--load` ayrı onay |
-| D | `system_dlkm` resize + DLKM/vbmeta flaş | AVB kabul, mount, `/proc/modules`, FEC testi; hata halinde geri dönüş |
+| D | `system_dlkm` resize + DLKM/vbmeta flaş | AVB baseline değişmedi, mount, `/proc/modules`, FEC testi; hata halinde geri dönüş |
 
 Her aşamada kaydet: komut çıktıları, `getvar`/slot/slot adı seçimi, paket imaj
 SHA256, `super.img` boyut/SHA256 ve harici kopya yolu, tam ROM yerel SHA256 +
 payload manifest doğrulaması, `uname -r`, `/proc/modules`, `dmesg`,
 `pstore`/ramoops, `avbtool` çıktıları.
 Aynı başarısız imajı tekrar tekrar deneme; hata kanıtını alıp dur. Bu runbook
-hazırlanırken cihaza hiçbir komut gönderilmedi ve hiçbir partition yazılmadı.
+ilk hazırlanırken cihaza hiçbir komut gönderilmedi; 2026-12-20'de Aşama A
+salt-okunur envanteri alındı ve hiçbir partition yazılmadı. 2026-12-21'de
+Aşama B test yazımı (`boot`, `vendor_boot`, `dtbo`) açık onayla yapıldı;
+açılış kanıtı bekleniyor.
 
 ## 5. Host ön kontrolü (tek komut, cihazsız)
 
@@ -577,12 +738,15 @@ Kontroller:
 
 - Test paketi: 3 imajın boyut/SHA256 değeri + `.freebuff/verify_test_package.py`.
 - DLKM paketi: 4 imajın boyut/SHA256 değeri + `.freebuff/verify_dlkm_package.py`.
-- Dönüş paketi: manifest sha256 `4d2e97db...ff1`, 10 imaj/README dosya seti +
+- Dönüş paketi: manifest sha256 `65afeef5...42c4`, 10 imaj/README dosya seti +
   `verify-rollback-set.py --rom-zip`.
 - 6.6 ROM ZIP'i: 3,191,272,844 bayt, sha256 `8125d509...037ad`, payload
   manifest ve metadata hash doğrulaması.
-- Boş alan: varsayılan olarak çalışma kökünün diski; en az 14 GiB
-  (15,032,385,536 bayt). Yedek başka diske alınacaksa `--backup-dir` ver.
+- Boş alan: varsayılan olarak çalışma kökünün diski; komut en az 16 GiB
+  (17,179,869,184 bayt) arar ve ölçülen `super` boyutu 15,354,134,528 bayt
+  (0x3932D8000) olarak sabittir. Aşama A'da ölçülen `super` 15,354,134,528
+  bayt olduğundan `super.img` yedeği için en az 16 GiB boş alan bırak.
+  Yedek başka diske alınacaksa `--backup-dir` ver.
 - Araçlar: `adb` ve `fastboot` PATH'te bulunmalı ve `--version` başarılı
   olmalı. PATH dışında bir kopya (Android SDK veya ortak `platform-tools`
   klasöründe) bulunursa FAIL verir ve dizini PATH'e eklemeyi söyler; çünkü

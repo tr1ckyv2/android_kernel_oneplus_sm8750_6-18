@@ -14,7 +14,12 @@ paketleri `origin/port-6.18` üzerindeki ilgili commit/SHA ile doğrula.
 
 ## Değişmeyen güvenlik kuralları
 
-- AVB, imza, şifreleme veya doğrulama kontrolleri kapatılmaz.
+- AVB stok baseline korunur: resmî LineageOS dodge `vbmeta` imajı `flags=3`
+  taşır ve OnePlus bootloader'ı `vbmeta.digest`/`veritymode` sağlamaz
+  (Aşama A, 2026-12-20). Stokta kapalı olan AVB/verification baseline kabul
+  edilir; test sırasında AVB/verification ek olarak kapatılmaz. Ana `vbmeta`
+  ve `init_boot` değiştirilmez. İmza, AVB footer/hashtree kontrolleri
+  kapatılmaz.
 - 6.6 ve 6.18 modülleri karıştırılmaz.
 - İlk 6.18 açılışında servis modülleri ve `msm_drm.ko` yüklenmez.
 - `device-module-check.sh` önce yalnız check-only çalışır; `--load` ayrı ve
@@ -61,8 +66,10 @@ altına eklenir (`qcom-rpmh-regulator-legacy.ko` ve `proxy-consumer.ko` dahil).
 | `vendor_boot.img` | 30171136 | `6e70263da9727f01c3597768956dbc746ebf5e44f4ed5cba8975840f4bde40fb` | `avbtool verify_image`: imza ve hash geçti |
 | `dtbo.img` | 2600960 | `ba5db3769de8ff52cf36befdee0d915a7c08312a1ddd061fca20653578b7b592` | `avbtool verify_image`: imza ve hash geçti |
 
-Üç imaj da AVB footer içerir; doğrulama açıktır. Ana vbmeta zincirinin ve
-bootloader kabulünün cihazda doğrulanması gerekir; bu doğrulama kapatılmaz.
+Üç imaj da AVB footer içerir ve flags `0`'dır; host'ta imza ve hash
+doğrulaması açıktır. Cihazda AVB stok baseline'dır (resmî LineageOS vbmeta
+`flags=3` + bootloader `vbmeta.digest`/`veritymode` yok); test imajları bu
+baseline'ı değiştirmez ve doğrulama ek olarak kapatılmaz.
 Paket `.freebuff/build_avb_package.py` (`--artifact
 .freebuff/aosp-boot-50657632135`), `.freebuff/tools/avbtool.py` ve
 `.freebuff/verify_test_package.py` ile yeniden üretilip doğrulanabilir.
@@ -115,9 +122,11 @@ Risk değerlendirmesi:
   Bootloader kabulü cihazda test edilmedi.
 
 Sonuç: Test paketindeki üç imajın stok ana vbmeta zinciriyle anahtar,
-chain partition ve rollback uyumu kesinleşti. Kalan tek belirsizlik
-bootloader'ın cihazdaki çalışma zamanı kabulüdür; cihaza dokunulmadı.
-AVB doğrulaması açık kalır; ana vbmeta değiştirilmez.
+chain partition ve rollback uyumu kesinleşti. Cihazdaki stok `vbmeta`
+zinciri ve `flags=3` normal boot ve recovery'de doğrulandı; AVB/verification
+stok baseline olarak kabul edildi. Test sırasında AVB/verification ek olarak
+kapatılmaz; ana `vbmeta` ve `init_boot` değiştirilmez. Bootloader'ın test
+imajlarını kabulü Aşama B'de görülecek.
 
 ### DLKM test paketi (`a8624a1e5`, CI FEC)
 
@@ -180,8 +189,9 @@ FEC, resize ve cihaz öncesi koşullar:
   içerir; FEC verisi hashtree'nin hemen ardından gelir (system_dlkm offset
   13,328,384 size 106,496; vendor_dlkm offset 45,191,168 size 360,448).
   Parite baytları CI runner'da `fec --encode --roots 2` ile yeniden
-  hesaplanıp imajdaki baytlarla birebir doğrulandı. AVB hashtree/dm-verity
-  doğrulaması açıktır; FEC'in cihaz tarafında hata düzeltirken çalışması
+  hesaplanıp imajdaki baytlarla birebir doğrulandı. İmajlarda AVB hashtree/FEC
+  footer doğrulaması host'ta açıktır; cihazda dm-verity stok baseline'da
+  kapalıdır (runbook §3.0); FEC'in cihaz tarafında hata düzeltirken çalışması
   henüz test edilmedi. Paket komutu:
   `gh workflow run persistent-baseline.yml --ref port-6.18 -f target=dlkm-fec`.
 - **Girdiler kalıcı sabit ve doğrulanır.** `inputs.lock.json` şunları pinler:
@@ -223,9 +233,10 @@ FEC, resize ve cihaz öncesi koşullar:
   `vendor` descriptor'ları ve tüm property'lar stokla bayt bayt aynı kaldı;
   yalnız `system_dlkm`/`vendor_dlkm` hashtree descriptor'ları yenilendi.
   İmzalar AOSP testkey (`2597c218...`), ana vbmeta değiştirilmedi.
-- Cihazda doğrulanmayan yüzeyler: fastbootd resize ve flaşlama, bootloader
-  AVB kabulü, sıkıştırılmamış EROFS'un dm-verity ile mount'u, DLKM
+- Cihazda doğrulanmayan yüzeyler: fastbootd resize ve flaşlama, bootloader'ın
+  test imajlarını kabulü, sıkıştırılmamış EROFS'un dm-verity ile mount'u, DLKM
   partition'larından modül yükleme ve yeni dosyaların SELinux etiketleri.
+  AVB/verification stok baseline'ı kabul edildi (runbook §3.0).
 
 ### Mevcut artifact içeriği
 
@@ -426,10 +437,11 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    sayılarını karşılaştır. CI artifact'ından yeni staging üret; tüm `ko`
    dosyalarında release/vermagic, SHA256, bağımlılık sırası ve AVB footer
    kontrolü yap.
-6. Cihaz testi kapısı: DLKM imajları AVB doğrulamasından geçmeden flash
-   yapma. Tam stok vbmeta zinciri doğrulandı; bootloader kabulü cihazda test
-   edilmedi. Bu adımların hiçbiri cihaza dokunmaz; cihaz testi ayrı onay
-   ister.
+6. Cihaz testi kapısı: DLKM imajları host AVB doğrulamasından geçmeden
+   flash yapma. Tam stok vbmeta zinciri ve `flags=3` baseline'ı doğrulandı;
+   AVB stok baseline kabul edildi (runbook §3.0); bootloader'ın test
+   imajlarını kabulü Aşama B'de görülecek. Bu adımların hiçbiri cihaza
+   dokunmaz; cihaz testi ayrı onay ister.
 
 ## Güvenli test sırası
 
@@ -457,13 +469,25 @@ listede yoktur (`CONFIG_QCOM_CRM_V2=m`). Önceki artifact'ta derlenmiş
    T0/standart) bu kayıtla eşleştir. Verileri yedekle ve bilinen iyi 6.6
    ROM'a dönüş yolunu doğrula.
 4. Hazır paketi kullanmadan önce `sha256sum` ile üç imajın hash'ini yukarıdaki
-tabloyla karşılaştır ve `avbtool verify_image --key testkey_rsa4096.pem`
-ile AVB imzasını doğrula. `.freebuff/verify_test_package.py` ve
-`.freebuff/verify_dlkm_package.py` bağımsız doğrulamalarını çalıştır. DLKM
-paketini flaşlama yalnız bu doğrulamalar ve `system_dlkm` 16 MiB resize
-onayı + yedek sonrası ayrı cihaz adımıdır; imajlarda FEC (roots 2) ve AVB
-hashtree doğrulaması açıktır. Batarya ve USB bağlantısını kontrol et;
-bilinmeyen/eksik imzayla flaşlama yapma.
+   tabloyla karşılaştır ve `avbtool verify_image --key testkey_rsa4096.pem`
+   ile AVB imzasını doğrula. `.freebuff/verify_test_package.py` ve
+   `.freebuff/verify_dlkm_package.py` bağımsız doğrulamalarını çalıştır. DLKM
+   paketini flaşlama yalnız bu doğrulamalar ve `system_dlkm` 16 MiB resize
+   onayı + yedek sonrası ayrı cihaz adımıdır; imajlarda FEC (roots 2) ve AVB
+   hashtree/FEC footer doğrulaması host'ta açıktır (cihazda dm-verity stok
+   baseline'da kapalıdır). Batarya ve USB bağlantısını kontrol et;
+   bilinmeyen/eksik imzayla flaşlama yapma.
+
+   **Aşama A baseline'ı (2026-12-20, salt-okunur):** model PJZ110, proje
+   23821, standart, slot a. Fiziksel kapasite baseline'ı: `super`
+   15,354,134,528 bayt, `vbmeta*` 65,536 bayt, `userdata` 491,767,689,216
+   bayt. Derleme referansı: `super` 13,329,498,112, `userdata`
+   233,871,900,672; fark yazma blokajı değildir, bu cihazda fiziksel
+   baseline Stage A ölçümüdür. Mantıksal partition'lar, grup üst sınırı
+   13,325,303,808 ve boş alan 6,107,881,472 (resize sonrası 6,098,665,472)
+   planla eşleşir. Ham `super.img` yedeği 15,354,134,528 bayt olur; en az
+   16 GiB boş alan gerekir. AVB stok baseline'dır: vbmeta `flags=3`,
+   bootloader `vbmeta.digest`/`veritymode` sağlamaz (runbook §3.0).
 
 ### B. İlk 6.18 açılışı (modül yüklemeden)
 
@@ -472,8 +496,10 @@ bilinmeyen/eksik imzayla flaşlama yapma.
    yüklenmez.
 6. Başarı kapısı: ADB kabuğu açılıyor, `uname -r` tam olarak
    `6.18.39-4k-dodge-dev-g17b650a4e41b-dirty`, `/proc/modules` içinde 10
-   ön koşul var, `dmesg` içinde kritik hata yok, ramoops/DODGE-STAGE kaydı
-   okunabiliyor. Başarısızsa dur; pstore/dmesg kaydını al ve bilinen iyi 6.6
+   ön koşul var, `dmesg` içinde kritik hata yok (stok AVB baseline
+   `[libfs_avb] Invalid hash size:`, `Failed to verify vbmeta digest`,
+   `VerificationDisabled` ve `AVB HASHTREE disabled` satırları kritik hata
+   değildir), ramoops/DODGE-STAGE kaydı okunabiliyor. Başarısızsa dur; pstore/dmesg kaydını al ve bilinen iyi 6.6
    ortamına dön. Aynı imajı tekrar tekrar deneme.
 
 ### C. Yalnız modül ön kontrolü
@@ -500,7 +526,10 @@ bilinmeyen/eksik imzayla flaşlama yapma.
     çıktılarını kaydet. Cihazda stok `super`/DLKM/vbmeta yedeklerini ve
     bilinen iyi 6.6 ROM dönüşünü doğrula. Cihazda `fastbootd`'de mevcut
     partition boyutlarını oku: `system_dlkm` stok 7,561,216 bayt, yeni imaj
-    16,777,216 bayt. İmajlar stok gibi FEC roots 2 içerir; parite baytları
+    16,777,216 bayt; `super` 15,354,134,528 bayt, `vbmeta*` kapasitesi
+    65,536 bayt (imajlar 12,288/8,192/4,096 sığar). Ham `super` yedeği
+    15,354,134,528 bayt ve en az 16 GiB boş alan gerektirir. İmajlar stok
+    gibi FEC roots 2 içerir; parite baytları
     CI'da `fec` ile doğrulandı. Yine de cihazda FEC hata düzeltme yolu ayrı
     gözlemlenmelidir.
 11. Yalnız ayrı onayla, `fastbootd` üzerinden `resize-logical-partition
@@ -510,7 +539,10 @@ bilinmeyen/eksik imzayla flaşlama yapma.
     Her flaş sonrası `fastboot getvar`/slot durumunu kaydet; doğrulama veya
     imza hatasında dur.
 12. Başarı kapısı: cihaz yeniden başlar, `uname -r` aynı 6.18 release'ini
-    gösterir, `dmesg` içinde dm-verity/AVB hatası yoktur, `system_dlkm` ve
+    gösterir, `dmesg` içinde stok baseline dışında yeni dm-verity/AVB hatası
+    yoktur (stok `[libfs_avb] Invalid hash size:`, `Failed to verify vbmeta
+    digest`, `VerificationDisabled` ve `AVB HASHTREE disabled` baseline;
+    mount hatası veya verity corruption yeni hatadır), `system_dlkm` ve
     `vendor_dlkm` mount edilir, `/proc/modules` içinde `system_dlkm`
     modülleri (ör. `zram`, `rfkill`, `bluetooth`) yüklenir, `vendor_dlkm`
     modülleri için `dmesg`'de vermagic/CRC hatası yoktur. Başarısızsa dur;
@@ -524,8 +556,9 @@ bilinmeyen/eksik imzayla flaşlama yapma.
   vbmeta/DLKM/super yedeklerini doğrula.
   Hangi slotun aktif olduğunu kaydet; slot değiştirme veya bootloader açma
   işlemi yapma.
-- **AVB/imza hatası:** Doğrulamayı kapatma. Dur ve aynı imza zinciriyle
-  imajları yeniden üret; olmazsa bilinen iyi ROM'a dön.
+- **AVB/imza hatası:** Stok AVB baseline'ını değiştirme; doğrulamayı
+  kapatma. Yeni bir AVB/dm-verity hatası veya imza uyuşmazlığında dur ve
+  aynı imza zinciriyle imajları yeniden üret; olmazsa bilinen iyi ROM'a dön.
 - **Açılış yok / ekran siyah / boot döngüsü:** Cihazı bootloader veya
   recovery'ye al; mümkünse pstore/ramoops kaydını oku; bilinen iyi 6.6
   boot/vendor_boot/dtbo veya tam ROM'u geri yükle. Aynı test imajını tekrar

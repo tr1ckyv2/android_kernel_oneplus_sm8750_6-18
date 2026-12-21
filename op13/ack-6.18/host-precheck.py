@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Read-only host precheck before the OnePlus 13 (dodge) 6.18 device test.
 
-Verifies packages, the local 6.6 ROM ZIP and SHA256 values, at least 14 GiB
-of free space for the super.img backup, and adb/fastboot availability. Writes
+Verifies packages, the local 6.6 ROM ZIP and SHA256 values, at least 16 GiB
+of free space for the measured super.img backup (15,354,134,528 bytes), and
+adb/fastboot availability. Writes
 a complete evidence file. Does not run adb devices or fastboot devices and
 never connects to a device.
 """
@@ -22,8 +23,8 @@ ROOT = Path(__file__).resolve().parents[3]
 ROM_NAME = "lineage-24.0-20261215-nightly-dodge-signed.zip"
 ROM_SIZE = 3191272844
 ROM_SHA256 = "8125d5094d7ac3aff34b01ac3872660d6031239b9f21ee82d322a19a46e037ad"
-SUPER_SIZE = 13329498112
-MIN_FREE_BYTES = 14 * 1024 * 1024 * 1024  # 14 GiB (conservative 14 GB requirement)
+SUPER_SIZE = 15354134528  # Stage A measured physical super (0x3932D8000)
+MIN_FREE_BYTES = 16 * 1024 * 1024 * 1024  # 16 GiB minimum for super.img backup
 
 TEST_PKG = "OnePlus13-dodge-ACK-6.18-a8624a1e5-test-package"
 TEST_IMAGES = {
@@ -49,7 +50,7 @@ DLKM_IMAGES = {
 
 ROLLBACK_PKG = "OnePlus13-dodge-ACK-6.18-a8624a1e5-rollback-package"
 ROLLBACK_MANIFEST_SHA256 = (
-    "4d2e97db57c6a5f62647db5a99ed15bfc3f96e3c59e571ce2a824042a65a8ff1")
+    "65afeef583c63278db67e8f4ceae8568532a95c8d160473f4d96eb8735a942c4")
 ROLLBACK_IMAGES = (
     "boot.img", "vendor_boot.img", "dtbo.img", "recovery.img", "init_boot.img",
     "vbmeta.img", "vbmeta_system.img", "vbmeta_vendor.img", "system_dlkm.img",
@@ -323,8 +324,9 @@ def main():
                 detail = (
                     f"yol={backup_dir} (kontrol edilen={probe}); "
                     f"boş={free} bayt ({free / 1024**3:.2f} GiB); "
-                    f"gereken={MIN_FREE_BYTES} bayt (14 GiB); "
-                    f"super.img={SUPER_SIZE} bayt; kalan~{free - SUPER_SIZE} bayt")
+                    f"gereken={MIN_FREE_BYTES} bayt ({MIN_FREE_BYTES // 1024**3} GiB); "
+                    f"super.img={SUPER_SIZE} bayt (Stage A olcumu); "
+                    f"kalan~{free - SUPER_SIZE} bayt")
                 if backup_dir != probe:
                     detail += "; UYARI: hedef klasör henüz yok, üst dizin kontrol edildi"
                     warnings.append("yedek hedef klasörü henüz oluşturulmamış")

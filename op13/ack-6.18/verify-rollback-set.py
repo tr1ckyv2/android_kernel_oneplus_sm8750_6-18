@@ -50,6 +50,7 @@ EXPECTED_FULL_ROM_SHA256 = (
 EXPECTED_FULL_ROM_SIZE = 3191272844
 EXPECTED_FULL_ROM_NAME = "lineage-24.0-20261215-nightly-dodge-signed.zip"
 EXPECTED_STOCK_ROLLBACK = 1796083200
+EXPECTED_SUPER_SIZE = 15354134528  # Stage A measured physical super
 
 
 def check(cond, msg):
@@ -298,7 +299,7 @@ def main():
     # Pre-device requirements pinned in manifest.
     reqs = manifest.get("pre_device_write_requirements", {})
     super_missing = reqs.get("super.img", {})
-    check(super_missing.get("expected_size") == 13329498112,
+    check(super_missing.get("expected_size") == EXPECTED_SUPER_SIZE,
           "super.img expected_size mismatch")
     rom = reqs.get("full_6.6_rom_zip", {})
     check(rom.get("status") == "local_zip_verified_restore_untested",
