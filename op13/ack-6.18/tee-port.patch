@@ -1,0 +1,269 @@
+--- a/drivers/firmware/qcom/qcom_scm.c
++++ b/drivers/firmware/qcom/qcom_scm.c
+@@ -32,6 +32,7 @@
+ 
+ #include "qcom_scm.h"
+ #include "qcom_tzmem.h"
++#include "qtee_shmbridge_internal.h"
+ 
+ static u32 download_mode;
+ 
+@@ -2182,6 +2183,111 @@
+ }
+ EXPORT_SYMBOL(qcom_scm_qtee_callback_response);
+ 
++int qcom_scm_enable_shm_bridge(void)
++{
++	if (!__scm)
++		return -EPROBE_DEFER;
++
++	return qcom_scm_shm_bridge_enable(__scm->dev);
++}
++EXPORT_SYMBOL(qcom_scm_enable_shm_bridge);
++
++int qcom_scm_invoke_smc_legacy(phys_addr_t in_buf, size_t in_buf_size,
++		phys_addr_t out_buf, size_t out_buf_size, int32_t *result,
++		u64 *response_type, unsigned int *data)
++{
++	struct qcom_scm_desc desc = {
++		.svc = QCOM_SCM_SVC_SMCINVOKE,
++		.cmd = QCOM_SCM_SMCINVOKE_INVOKE_LEGACY,
++		.owner = ARM_SMCCC_OWNER_TRUSTED_OS,
++		.args[0] = in_buf,
++		.args[1] = in_buf_size,
++		.args[2] = out_buf,
++		.args[3] = out_buf_size,
++		.arginfo = QCOM_SCM_ARGS(4, QCOM_SCM_RW, QCOM_SCM_VAL,
++					 QCOM_SCM_RW, QCOM_SCM_VAL),
++	};
++	struct qcom_scm_res res;
++	int ret;
++
++	if (!__scm)
++		return -EPROBE_DEFER;
++
++	ret = qcom_scm_call(__scm->dev, &desc, &res);
++	if (result)
++		*result = res.result[1];
++	if (response_type)
++		*response_type = res.result[0];
++	if (data)
++		*data = res.result[2];
++
++	return ret;
++}
++EXPORT_SYMBOL(qcom_scm_invoke_smc_legacy);
++
++int qcom_scm_invoke_smc(phys_addr_t in_buf, size_t in_buf_size,
++		phys_addr_t out_buf, size_t out_buf_size, int32_t *result,
++		u64 *response_type, unsigned int *data)
++{
++	struct qcom_scm_desc desc = {
++		.svc = QCOM_SCM_SVC_SMCINVOKE,
++		.cmd = QCOM_SCM_SMCINVOKE_INVOKE,
++		.owner = ARM_SMCCC_OWNER_TRUSTED_OS,
++		.args[0] = in_buf,
++		.args[1] = in_buf_size,
++		.args[2] = out_buf,
++		.args[3] = out_buf_size,
++		.arginfo = QCOM_SCM_ARGS(4, QCOM_SCM_RW, QCOM_SCM_VAL,
++					 QCOM_SCM_RW, QCOM_SCM_VAL),
++	};
++	struct qcom_scm_res res;
++	int ret;
++
++	if (!__scm)
++		return -EPROBE_DEFER;
++
++	ret = qcom_scm_call(__scm->dev, &desc, &res);
++	if (result)
++		*result = res.result[1];
++	if (response_type)
++		*response_type = res.result[0];
++	if (data)
++		*data = res.result[2];
++
++	return ret;
++}
++EXPORT_SYMBOL(qcom_scm_invoke_smc);
++
++int qcom_scm_invoke_callback_response(phys_addr_t out_buf,
++	size_t out_buf_size, int32_t *result, u64 *response_type,
++	unsigned int *data)
++{
++	struct qcom_scm_desc desc = {
++		.svc = QCOM_SCM_SVC_SMCINVOKE,
++		.cmd = QCOM_SCM_SMCINVOKE_CB_RSP,
++		.owner = ARM_SMCCC_OWNER_TRUSTED_OS,
++		.args[0] = out_buf,
++		.args[1] = out_buf_size,
++		.arginfo = QCOM_SCM_ARGS(2, QCOM_SCM_RW, QCOM_SCM_VAL),
++	};
++	struct qcom_scm_res res;
++	int ret;
++
++	if (!__scm)
++		return -EPROBE_DEFER;
++
++	ret = qcom_scm_call(__scm->dev, &desc, &res);
++	if (result)
++		*result = res.result[1];
++	if (response_type)
++		*response_type = res.result[0];
++	if (data)
++		*data = res.result[2];
++
++	return ret;
++}
++EXPORT_SYMBOL(qcom_scm_invoke_callback_response);
++
+ static void qcom_scm_qtee_free(void *data)
+ {
+ 	struct platform_device *qtee_dev = data;
+@@ -2442,6 +2548,12 @@
+ 	 * This means that there is no need to bring down the whole SCM driver.
+ 	 * Just log the error instead and let SCM live.
+ 	 */
++#if IS_ENABLED(CONFIG_QTEE_SHM_BRIDGE)
++	ret = qtee_shmbridge_driver_init();
++	if (ret)
++		dev_err(scm->dev, "failed to initialize qtee shmbridge: %d\n", ret);
++#endif
++
+ 	ret = qcom_scm_qseecom_init(scm);
+ 	WARN(ret < 0, "failed to initialize qseecom: %d\n", ret);
+ 
+--- a/drivers/firmware/qcom/qcom_scm-smc.c
++++ b/drivers/firmware/qcom/qcom_scm-smc.c
+@@ -13,6 +13,7 @@
+ #include <linux/firmware/qcom/qcom_tzmem.h>
+ #include <linux/arm-smccc.h>
+ #include <linux/dma-mapping.h>
++#include <linux/qtee_shmbridge.h>
+ 
+ #include "qcom_scm.h"
+ 
+@@ -154,7 +155,9 @@
+ {
+ 	int arglen = desc->arginfo & 0xf;
+ 	int i, ret;
+-	void *args_virt __free(qcom_tzmem) = NULL;
++	void *args_virt = NULL;
++	struct qtee_shm shm = {0};
++	bool use_qtee_shmbridge = qtee_shmbridge_is_enabled();
+ 	gfp_t flag = atomic ? GFP_ATOMIC : GFP_KERNEL;
+ 	u32 smccc_call_type = atomic ? ARM_SMCCC_FAST_CALL : ARM_SMCCC_STD_CALL;
+ 	u32 qcom_smccc_convention = (qcom_convention == SMC_CONVENTION_ARM_32) ?
+@@ -172,16 +175,26 @@
+ 		smc.args[i + SCM_SMC_FIRST_REG_IDX] = desc->args[i];
+ 
+ 	if (unlikely(arglen > SCM_SMC_N_REG_ARGS)) {
+-		struct qcom_tzmem_pool *mempool = qcom_scm_get_tzmem_pool();
++		size_t alloc_len = SCM_SMC_N_EXT_ARGS * sizeof(u64);
+ 
+-		if (!mempool)
+-			return -EINVAL;
++		if (use_qtee_shmbridge) {
++			if (!dev)
++				return -EPROBE_DEFER;
+ 
+-		args_virt = qcom_tzmem_alloc(mempool,
+-					     SCM_SMC_N_EXT_ARGS * sizeof(u64),
+-					     flag);
+-		if (!args_virt)
+-			return -ENOMEM;
++			ret = qtee_shmbridge_allocate_shm(alloc_len, &shm);
++			if (ret)
++				return ret;
++			args_virt = shm.vaddr;
++		} else {
++			struct qcom_tzmem_pool *mempool = qcom_scm_get_tzmem_pool();
++
++			if (!mempool)
++				return -EINVAL;
++
++			args_virt = qcom_tzmem_alloc(mempool, alloc_len, flag);
++			if (!args_virt)
++				return -ENOMEM;
++		}
+ 
+ 		if (qcom_smccc_convention == ARM_SMCCC_SMC_32) {
+ 			__le32 *args = args_virt;
+@@ -197,10 +210,29 @@
+ 						      SCM_SMC_FIRST_EXT_IDX]);
+ 		}
+ 
+-		smc.args[SCM_SMC_LAST_REG_IDX] = qcom_tzmem_to_phys(args_virt);
++		if (use_qtee_shmbridge) {
++			shm.paddr = dma_map_single(dev, shm.vaddr, alloc_len,
++						   DMA_TO_DEVICE);
++			if (dma_mapping_error(dev, shm.paddr)) {
++				qtee_shmbridge_free_shm(&shm);
++				return -ENOMEM;
++			}
++			smc.args[SCM_SMC_LAST_REG_IDX] = shm.paddr;
++		} else {
++			smc.args[SCM_SMC_LAST_REG_IDX] = qcom_tzmem_to_phys(args_virt);
++		}
+ 	}
+ 
+ 	ret = __scm_smc_do(dev, &smc, &smc_res, atomic);
++
++	if (use_qtee_shmbridge && shm.vaddr) {
++		dma_unmap_single(dev, shm.paddr,
++				 SCM_SMC_N_EXT_ARGS * sizeof(u64), DMA_TO_DEVICE);
++		qtee_shmbridge_free_shm(&shm);
++	} else if (args_virt) {
++		qcom_tzmem_free(args_virt);
++	}
++
+ 	if (ret)
+ 		return ret;
+ 
+--- a/include/linux/firmware/qcom/qcom_scm.h
++++ b/include/linux/firmware/qcom/qcom_scm.h
+@@ -180,5 +180,15 @@
+ 			     u64 *result, u64 *response_type);
+ int qcom_scm_qtee_callback_response(phys_addr_t buf, size_t buf_size,
+ 				    u64 *result, u64 *response_type);
++int qcom_scm_enable_shm_bridge(void);
++int qcom_scm_invoke_smc_legacy(phys_addr_t in_buf, size_t in_buf_size,
++		phys_addr_t out_buf, size_t out_buf_size, int32_t *result,
++		u64 *response_type, unsigned int *data);
++int qcom_scm_invoke_smc(phys_addr_t in_buf, size_t in_buf_size,
++		phys_addr_t out_buf, size_t out_buf_size, int32_t *result,
++		u64 *response_type, unsigned int *data);
++int qcom_scm_invoke_callback_response(phys_addr_t out_buf,
++	size_t out_buf_size, int32_t *result, u64 *response_type,
++	unsigned int *data);
+ 
+ #endif
+--- a/drivers/firmware/qcom/Makefile
++++ b/drivers/firmware/qcom/Makefile
+@@ -4,7 +4,8 @@
+ #
+ 
+ obj-$(CONFIG_QCOM_SCM)		+= qcom-scm.o
+-qcom-scm-objs += qcom_scm.o qcom_scm-smc.o qcom_scm-legacy.o
++qcom-scm-objs += qcom_scm.o qcom_scm-smc.o qcom_scm-legacy.o qtee_shmbridge.o
+ obj-$(CONFIG_QCOM_TZMEM)	+= qcom_tzmem.o
+ obj-$(CONFIG_QCOM_QSEECOM)	+= qcom_qseecom.o
+ obj-$(CONFIG_QCOM_QSEECOM_UEFISECAPP) += qcom_qseecom_uefisecapp.o
++obj-y += si_core/
+--- a/drivers/firmware/qcom/Kconfig
++++ b/drivers/firmware/qcom/Kconfig
+@@ -74,4 +74,6 @@
+ 	  Select Y here to provide access to EFI variables on the aforementioned
+ 	  platforms.
+ 
++source "drivers/firmware/qcom/si_core/Kconfig"
++
+ endmenu
+--- a/drivers/misc/Makefile
++++ b/drivers/misc/Makefile
+@@ -78,3 +78,5 @@
+ obj-$(CONFIG_MISC_RP1)		+= rp1/
+ obj-$(CONFIG_PKVM_SMC_FILTER)	+= pkvm-smc/
+ obj-$(CONFIG_PKVM_IOMMU_TEMPLATE)  += pkvm-iommu-temp/
++obj-$(CONFIG_QSEECOM_PROXY)	+= qseecom_proxy.o
++obj-$(CONFIG_QCOM_SMCINVOKE)	+= smcinvoke/

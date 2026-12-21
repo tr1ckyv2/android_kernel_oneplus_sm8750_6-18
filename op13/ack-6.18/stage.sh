@@ -419,7 +419,7 @@ for path in $tee_fw/qcom_scm.c $tee_fw/qcom_scm-smc.c \
     git -C "$ack" show "HEAD:$path" > "$tmp/$path"
     sed -i 's/\r$//' "$tmp/$path"
 done
-git -C "$tmp" apply --whitespace=error "$here/tee/tee-port.patch"
+git -C "$tmp" apply --whitespace=error "$here/tee-port.patch"
 
 while IFS= read -r -d '' path; do
     dest="$ack/${path#"$tmp"/}"
