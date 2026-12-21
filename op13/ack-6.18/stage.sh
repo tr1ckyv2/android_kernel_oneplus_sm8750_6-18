@@ -82,6 +82,7 @@ mkdir -p "$tmp/$(dirname "$spmi")"
 git -C "$ack" show "HEAD:$spmi" > "$tmp/$spmi"
 git -C "$tmp" apply --whitespace=error "$here/spmi-dodge.patch"
 python3 "$here/map-dt.py" "$ack" "$tmp/$dt"
+python3 "$here/rpmh-dt.py" "$tmp/$dt"
 cp "$here"/dodge-*.dtsi "$tmp/$dt/"
 for path in qcom/display/display/sun-sde-display-mtp.dtsi \
     qcom/display/oplus/dodge-23821-display-sun-overlay.dtsi; do

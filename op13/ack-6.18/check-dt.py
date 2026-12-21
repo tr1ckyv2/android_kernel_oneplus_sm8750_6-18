@@ -124,11 +124,44 @@ def check(tree):
     for node in ("apps_bcm_voter", "rpmhcc", "rpmhpd"):
         if path(node).rsplit("/", 1)[0] != path("apps_rsc"):
             raise SystemExit(f"RSC cannot populate {node}")
-    reg_parent = "/soc/rsc@16500000/drv@2"
-    reg_nodes = subprocess.check_output(
-        ["fdtget", "-l", str(tree), reg_parent], text=True).split()
-    if any(name.startswith("regulators-") for name in reg_nodes):
-        raise SystemExit(f"{tree.name} still has overlapping ACK regulator parents")
+    rsc = path("apps_rsc")
+    rsc_children = subprocess.check_output(
+        ["fdtget", "-l", str(tree), rsc], text=True).split()
+    drv_children = subprocess.check_output(
+        ["fdtget", "-l", str(tree), rsc + "/drv@2"], text=True).split()
+    # ACK 6.18 rpmh-rsc uses devm_of_platform_populate(&pdev->dev) with the
+    # strict default walk. Only direct children with compatible become
+    # platform devices; the vendor drv@2 container is never populated.
+    if any(name.startswith(("rpmh-regulator-", "regulators-"))
+           for name in drv_children):
+        raise SystemExit(
+            f"{tree.name} keeps RPMh regulators under non-populated drv@2")
+    if any(name.startswith("regulators-") for name in rsc_children):
+        raise SystemExit(
+            f"{tree.name} has wrapper nodes that ACK 6.18 will not recurse into")
+    regulator_compatibles = {
+        "qcom,rpmh-vrm-regulator", "qcom,rpmh-arc-regulator",
+        "qcom,rpmh-xob-regulator", "qcom,rpmh-pbs-regulator",
+    }
+    direct_regs = {name for name in rsc_children
+                   if name.startswith("rpmh-regulator-")}
+    if len(direct_regs) != 78:
+        raise SystemExit(
+            f"{tree.name} expected 78 direct RPMh regulators, found {len(direct_regs)}")
+    for name in sorted(direct_regs):
+        node = rsc + "/" + name
+        props = set(subprocess.check_output(
+            ["fdtget", "-p", str(tree), node], text=True).split())
+        if "compatible" not in props:
+            raise SystemExit(f"{tree.name} missing compatible at {node}")
+        actual = read(node, "compatible")
+        if actual not in regulator_compatibles:
+            raise SystemExit(
+                f"{tree.name} wrong compatible at {node}: {actual}")
+        if "qcom,resource-name" not in props or not read(node, "qcom,resource-name"):
+            raise SystemExit(f"{tree.name} missing RPMh resource-name at {node}")
+        if "status" in props and read(node, "status") not in ("ok", "okay"):
+            continue
     for name, compatible in (
             ("rpmh-regulator-cxlvl", "qcom,rpmh-arc-regulator"),
             ("rpmh-regulator-mmcxlvl", "qcom,rpmh-arc-regulator"),
@@ -139,11 +172,11 @@ def check(tree):
             ("rpmh-regulator-ldog3", "qcom,rpmh-vrm-regulator"),
             ("rpmh-regulator-ldob9", "qcom,rpmh-vrm-regulator"),
             ("rpmh-regulator-vrm-wcal", "qcom,rpmh-pbs-regulator")):
-        if name not in reg_nodes:
-            raise SystemExit(f"{tree.name} missing legacy regulator node {name}")
-        node = reg_parent + "/" + name
-        actual = subprocess.check_output(
-            ["fdtget", str(tree), node, "compatible"], text=True).strip()
+        if name not in direct_regs:
+            raise SystemExit(
+                f"{tree.name} missing direct legacy regulator node {name}")
+        node = rsc + "/" + name
+        actual = read(node, "compatible")
         if actual != compatible:
             raise SystemExit(f"{tree.name} wrong compatible at {node}: {actual}")
     for dma in ("gpi_dma1", "gpi_dma2"):
@@ -247,14 +280,33 @@ def check(tree):
     expect("ufsphy_mem", "resets", "ufshc_mem", 0)
     expect("ufsphy_mem", "power-domains", "gcc", 2)
     expect("ufsphy_mem", "clocks", "rpmhcc", 0, "gcc", 144, "tcsrcc", 1)
-    expect("ufshc_mem", "vcc-supply", "pm_humu_l17")
-    expect("ufshc_mem", "vccq-supply", "pm_v8d_l1")
-    expect("ufsphy_mem", "vdda-phy-supply", "pm_v6j_l1")
-    expect("ufsphy_mem", "vdda-pll-supply", "pm_v8g_l3")
-    expect("ufshc_mem", "qcom,vddp-ref-clk-supply", "pm_v8i_l2")
-    expect("ufshc_mem", "qcom,vccq-parent-supply", "pm_v8i_s7")
-    expect("ufsphy_mem", "vdda-qref-supply", "pm_v8i_l3")
-    expect("ufsphy_mem", "vdda-refgen-supply", "pm_v6f_l1")
+    ufs_suppliers = {}
+    for consumer, prop, label in (
+            ("ufshc_mem", "vcc-supply", "pm_humu_l17"),
+            ("ufshc_mem", "vccq-supply", "pm_v8d_l1"),
+            ("ufshc_mem", "qcom,vccq-proxy-vote-supply", "pm_v8d_l1"),
+            ("ufshc_mem", "qcom,vddp-ref-clk-supply", "pm_v8i_l2"),
+            ("ufshc_mem", "qcom,vccq-parent-supply", "pm_v8i_s7"),
+            ("ufsphy_mem", "vdda-phy-supply", "pm_v6j_l1"),
+            ("ufsphy_mem", "vdda-pll-supply", "pm_v8g_l3"),
+            ("ufsphy_mem", "vdda-qref-supply", "pm_v8i_l3"),
+            ("ufsphy_mem", "vdda-refgen-supply", "pm_v6f_l1")):
+        expect(consumer, prop, label)
+        parent, _, leaf = path(label).rpartition("/")
+        aggregate, _, name = parent.rpartition("/")
+        if aggregate != rsc or name not in direct_regs or not leaf:
+            raise SystemExit(
+                f"{tree.name} {consumer}.{prop} supplier {label} is not "
+                f"a direct apps_rsc RPMh regulator child")
+        aggregate_props = set(subprocess.check_output(
+            ["fdtget", "-p", str(tree), aggregate], text=True).split())
+        if ("status" in aggregate_props and
+                read(aggregate + "/" + name, "status") not in ("ok", "okay")):
+            raise SystemExit(
+                f"{tree.name} {consumer}.{prop} supplier {label} is disabled")
+        ufs_suppliers[label] = name
+    if len(ufs_suppliers) != 8:
+        raise SystemExit(f"{tree.name} expected 8 distinct UFS supply regulators")
     strings("usb0", "compatible", ["qcom,dwc3"])
     expect("usb0", "resets", "gcc", 22)
     expect("usb0", "power-domains", "gcc", 4)

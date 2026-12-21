@@ -375,6 +375,43 @@ class TestBundle(unittest.TestCase):
         self.assertIn("vdd-supply = <&pm_v8d_l2>;", usb)
         self.assertIn("vdd18-supply = <&pm_humu_l15>;", patch)
 
+    def test_rpmh_regulators_are_direct_rsc_children(self):
+        stage = (HERE / "stage.sh").read_text()
+        self.assertIn('python3 "$here/rpmh-dt.py" "$tmp/$dt"', stage)
+        check = (HERE / "check-dt.py").read_text()
+        self.assertIn('rsc + "/drv@2"', check)
+        self.assertIn('direct apps_rsc RPMh regulator child', check)
+        root = self.root / "dt"
+        files = {
+            "qcom/sun-regulators.dtsi": "&apps_rsc_drv2 {\n\trpmh-regulator-test {\n\t\tcompatible = \"qcom,rpmh-vrm-regulator\";\n\t};\n};\n",
+            "oplus/sensor/dodge-sensor-23821.dtsi": "&apps_rsc_drv2 {\n\trpmh-regulator-ldob9 {\n\t\tcompatible = \"qcom,rpmh-vrm-regulator\";\n\t};\n};\n",
+            "oplus/sensor/dodge-sensor-23821-T0.dtsi": "&apps_rsc_drv2 {\n\trpmh-regulator-ldob9 {\n\t\tcompatible = \"qcom,rpmh-vrm-regulator\";\n\t};\n};\n",
+        }
+        (root / "qcom/sun.dtsi").parent.mkdir(parents=True, exist_ok=True)
+        (root / "qcom/sun.dtsi").write_text(
+            "apps_rsc: rsc@16500000 {\n};\n")
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        subprocess.run([sys.executable, "-B", str(HERE / "rpmh-dt.py"),
+                        str(root)], check=True, capture_output=True, text=True)
+        for rel in files:
+            text = (root / rel).read_text()
+            self.assertIn("&apps_rsc {", text)
+            self.assertNotIn("&apps_rsc_drv2", text)
+        bad = self.root / "bad-dt"
+        (bad / "qcom").mkdir(parents=True)
+        (bad / "qcom/sun.dtsi").write_text(
+            "apps_rsc: rsc@16500000 {\n};\n")
+        (bad / "qcom/sun-regulators.dtsi").write_text(
+            "&apps_rsc {\n\trpmh-regulator-test {\n\t};\n};\n")
+        result = subprocess.run(
+            [sys.executable, "-B", str(HERE / "rpmh-dt.py"), str(bad)],
+            capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Expected one &apps_rsc_drv2 block", result.stderr)
+
     def test_native_source_report_ignores_uncommitted_ports(self):
         repo = self.root / "ack"
         repo.mkdir()
